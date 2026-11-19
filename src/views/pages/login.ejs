@@ -1,0 +1,19 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<div class="auth-wrap">
+  <div class="auth-card">
+    <h1>ورود به حساب</h1>
+    <p class="sub">شماره موبایل و رمز عبور خود را وارد کنید</p>
+    <% if (error) { %><div class="flash error"><%= error %></div><% } %>
+    <% if (notice) { %><div class="flash success"><%= notice %></div><% } %>
+    <form method="post" action="/login">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="next" value="<%= next %>">
+      <div class="form-group"><label>شماره موبایل</label><input name="phone" value="<%= phone %>" inputmode="tel" placeholder="09123456789" required></div>
+      <div class="form-group"><label>رمز عبور</label><input type="password" name="password" required></div>
+      <button class="btn btn-primary btn-block" type="submit">ورود</button>
+    </form>
+    <div class="between small mt2"><a class="muted" href="/forgot">رمز عبور را فراموش کرده‌اید؟</a><a href="/register">ثبت‌نام</a></div>
+  </div>
+</div>
+<%- include('../partials/footer') %>

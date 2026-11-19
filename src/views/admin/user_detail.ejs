@@ -1,0 +1,445 @@
+<%- include('../partials/admin_head') %>
+<% var irt = balances.filter(function (b) { return b.symbol === 'IRT'; })[0] || { available: 0, locked: 0, decimals: 0 };
+   var ds = (typeof deskStats !== 'undefined' && deskStats) ? deskStats : { sellCount: 0, sellSum: 0, buyCount: 0, buySum: 0 };
+   var myGroup = (groups || []).filter(function (g) { return Number(g.id) === Number(user.group_id); })[0];
+   var kycOk = user.kyc_status === 'approved';
+   var st = { active: 'success', frozen: 'danger', closed: 'muted' };
+   var avg = function (sum, cnt) { return cnt ? Math.round(Number(sum) / Number(cnt)) : 0; };
+   var panes = [
+     ['info', 'اطلاعات کاربر', 'i-user'],
+     ['docs', 'مدارک آپلود شده', 'i-file'],
+     ['edit', 'ویرایش', 'i-gear'],
+     ['referral', 'رفرال', 'i-users'],
+     ['balance', 'مانده کیف پول', 'i-wallet'],
+     ['transactions', 'تراکنش ها', 'i-chart'],
+     ['orders', 'سفارش‌ها', 'i-list'],
+     ['tickets', 'تیکت ها', 'i-ticket'],
+     ['notes', 'نوت ها', 'i-file'],
+     ['password', 'تغییر رمز', 'i-shield']
+   ];
+   var current = (typeof query !== 'undefined' && query && query.tab) ? String(query.tab) : 'info';
+%>
+<div class="profile">
+  <aside class="profile-side">
+    <div class="ps-head">
+      <span class="avatar-sm" style="width:52px;height:52px;font-size:20px"><%= String(user.full_name || user.phone || '؟').slice(0, 1) %></span>
+      <b><%= user.full_name || 'بدون نام' %></b>
+      <span class="tiny muted ltr"><%= phoneView(user.phone) || '—' %></span>
+      <div class="row" style="justify-content:center;gap:4px;margin-top:6px">
+        <span class="badge <%= st[user.status] || 'muted' %>"><%= helpers.statusFa(user.status) %></span>
+        <span class="badge <%= kycOk ? 'success' : 'warning' %>"><%= helpers.statusFa(user.kyc_status) %></span>
+      </div>
+    </div>
+    <nav class="ps-nav">
+      <% panes.forEach(function (p) { %>
+        <a href="#<%= p[0] %>" data-pane="<%= p[0] %>" class="<%= current === p[0] ? 'active' : '' %>">
+          <svg><use href="#<%= p[2] %>"/></svg><span><%= p[1] %></span>
+        </a>
+      <% }); %>
+    </nav>
+  </aside>
+
+  <section class="profile-main">
+    <div class="pane" id="pane-info" <%= current === 'info' ? '' : 'hidden' %>>      <div class="sum-row">
+        <div class="sum <%= kycOk ? 'green' : 'red' %>">
+          <div class="sum-txt"><b>احراز هویت</b><span><%= helpers.statusFa(user.kyc_status) %></span></div>
+          <div class="sum-ticks">
+            <span class="tick <%= user.kyc1_status === 'approved' ? 'ok' : 'no' %>" title="هویت">✓</span>
+            <span class="tick <%= user.kyc2_status === 'approved' ? 'ok' : 'no' %>" title="مدارک">✓</span>
+            <span class="tick <%= user.kyc3_status === 'approved' ? 'ok' : 'no' %>" title="سلفی">✓</span>
+          </div>
+          <svg class="sum-ico"><use href="#i-id"/></svg>
+        </div>
+        <div class="sum green">
+          <div class="sum-txt"><b>معرفی / دعوت</b><span class="ltr"><%= user.referral_code || '—' %></span></div>
+          <div class="sum-ticks tiny">دعوت شده: <%= helpers.fa(0, 0) %></div>
+          <svg class="sum-ico"><use href="#i-users"/></svg>
+        </div>
+        <div class="sum blue">
+          <div class="sum-txt"><b>ارتباط با کاربر</b><span class="ltr"><%= user.phone || '—' %></span></div>
+          <div class="sum-ticks">
+            <a href="tel:<%= user.phone %>" title="تماس"><svg><use href="#i-user"/></svg></a>
+            <a href="sms:<%= user.phone %>" title="پیامک"><svg><use href="#i-mail"/></svg></a>
+            <a href="/admin/tickets?user=<%= user.id %>" title="تیکت"><svg><use href="#i-ticket"/></svg></a>
+          </div>
+          <svg class="sum-ico"><use href="#i-bell"/></svg>
+        </div>
+      </div>
+
+      <div class="sum-row">
+        <div class="tile"><div class="tile-body"><span>تعداد فروش به کاربر</span><b class="num"><%= helpers.fa(ds.sellCount, 0) %></b></div><span class="tile-ico blue"><svg><use href="#i-cart"/></svg></span></div>
+        <div class="tile"><div class="tile-body"><span>تعداد خرید از کاربر</span><b class="num"><%= helpers.fa(ds.buyCount, 0) %></b></div><span class="tile-ico teal"><svg><use href="#i-tag"/></svg></span></div>
+        <div class="tile"><div class="tile-body"><span>جمع فروش به کاربر</span><b class="num"><%= helpers.fa(ds.sellSum, 0) %> <small>ت</small></b></div><span class="tile-ico green"><svg><use href="#i-up"/></svg></span></div>
+        <div class="tile"><div class="tile-body"><span>جمع خرید از کاربر</span><b class="num"><%= helpers.fa(ds.buySum, 0) %> <small>ت</small></b></div><span class="tile-ico green"><svg><use href="#i-down"/></svg></span></div>
+        <div class="tile"><div class="tile-body"><span>میانگین فروش</span><b class="num"><%= helpers.fa(avg(ds.sellSum, ds.sellCount), 0) %> <small>ت</small></b></div><span class="tile-ico orange"><svg><use href="#i-chart"/></svg></span></div>
+        <div class="tile"><div class="tile-body"><span>میانگین خرید</span><b class="num"><%= helpers.fa(avg(ds.buySum, ds.buyCount), 0) %> <small>ت</small></b></div><span class="tile-ico red"><svg><use href="#i-chart"/></svg></span></div>
+      </div>
+
+      <div class="sum-row">
+        <div class="tile"><div class="tile-body"><span>مانده کیف پول</span><b class="num"><%= helpers.fa(irt.available, 0) %> <small>تومان</small></b></div><span class="tile-ico blue"><svg><use href="#i-wallet"/></svg></span></div>
+        <div class="tile"><div class="tile-body"><span>گروه کاربری</span><b><%= myGroup ? myGroup.name : 'بدون گروه' %></b></div><span class="tile-ico green"><svg><use href="#i-layers"/></svg></span></div>
+        <div class="tile"><div class="tile-body"><span>عضویت</span><b><%= helpers.faDateTime(user.created_at) %></b></div><span class="tile-ico orange"><svg><use href="#i-pulse"/></svg></span></div>
+        <div class="tile"><div class="tile-body"><span>آخرین لاگین</span><b><%= user.last_login_at ? helpers.faDateTime(user.last_login_at) : '—' %></b><small class="ltr"><%= user.last_login_ip || '' %></small></div><span class="tile-ico red"><svg><use href="#i-user"/></svg></span></div>
+        <div class="tile"><div class="tile-body"><span>سطح کاربر</span><b class="num">سطح <%= helpers.fa(user.level, 0) %></b></div><span class="tile-ico blue"><svg><use href="#i-chart"/></svg></span></div>
+      </div>
+    </div>    <div class="pane" id="pane-docs" <%= current === 'docs' ? '' : 'hidden' %>>
+      <div class="card">
+        <div class="card-title"><svg><use href="#i-file"/></svg>مدارک آپلود شده<span class="spacer">وضعیت مراحل احراز هویت</span></div>
+        <div class="detail-grid mb2">
+          <div class="item"><span>هویت (موبایل و کد ملی)</span><b><%= helpers.statusFa(user.kyc1_status || 'none') %></b></div>
+          <div class="item"><span>مدارک</span><b><%= helpers.statusFa(user.kyc2_status || 'none') %></b></div>
+          <div class="item"><span>سلفی</span><b><%= helpers.statusFa(user.kyc3_status || 'none') %></b></div>
+          <div class="item"><span>کد ملی</span><b class="ltr"><%= user.national_id || '—' %></b></div>
+          <div class="item"><span>شماره کارت</span><b class="ltr"><%= user.card_number || '—' %></b></div>
+          <div class="item"><span>شماره شبا</span><b class="ltr tiny"><%= user.sheba || '—' %></b></div>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>#</th><th>سطح</th><th>وضعیت</th><th>تاریخ</th><th>مدارک</th></tr></thead>
+            <tbody>
+            <% (kyc || []).forEach(function (k) { %>
+              <tr>
+                <td class="num tiny"><%= k.id %></td>
+                <td><%= helpers.fa(k.level, 0) %></td>
+                <td><span class="badge <%= k.status === 'approved' ? 'success' : (k.status === 'rejected' ? 'danger' : 'warning') %>"><%= helpers.statusFa(k.status) %></span></td>
+                <td class="tiny muted num"><%= helpers.faDate(k.created_at) %></td>
+                <td class="tiny">
+                  <% if (k.doc_file) { %><a href="<%= k.doc_file %>" target="_blank" rel="noopener">مشاهده مدرک</a><% } %>
+                  <% if (k.selfie_file) { %> · <a href="<%= k.selfie_file %>" target="_blank" rel="noopener">سلفی</a><% } %>
+                  <% if (!k.doc_file && !k.selfie_file) { %><span class="muted">—</span><% } %>
+                </td>
+              </tr>
+            <% }); %>
+            </tbody>
+          </table>
+          <% if (!kyc || !kyc.length) { %><div class="empty">مدرکی آپلود نشده است.</div><% } %>
+        </div>
+        <div class="card mt2">
+          <div class="card-title"><svg><use href="#i-file"/></svg>بارگذاری مدرک توسط ادمین</div>
+          <form method="post" action="/admin/users/<%= user.id %>/documents" enctype="multipart/form-data" class="grid-form">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <div class="form-group"><label>فایل (jpg / png / webp / pdf)</label><input type="file" name="doc" required accept=".jpg,.jpeg,.png,.webp,.pdf"></div>
+            <div class="form-group"><label>نوع مدرک</label>
+              <select name="kind"><option>کارت ملی</option><option>کارت بانکی</option><option>سلفی</option><option>رسید واریز</option><option>سایر</option></select>
+            </div>
+            <div class="form-group"><label>مرحله</label>
+              <select name="stage"><option value="1">1 - هویت</option><option value="2" selected>2 - مدارک</option><option value="3">3 - سلفی</option></select>
+            </div>
+            <div class="form-group"><label>توضیح</label><input name="note" placeholder="اختیاری"></div>
+            <div class="form-group"><label>&nbsp;</label><button class="btn btn-primary btn-block" type="submit"><svg><use href="#i-up"/></svg>بارگذاری مدرک</button></div>
+          </form>
+        </div>
+        <div class="card mt2">
+          <div class="card-title"><svg><use href="#i-file"/></svg>فایل‌های بارگذاری شده</div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>#</th><th>نوع</th><th>مرحله</th><th>وضعیت</th><th>تاریخ</th><th>فایل</th><th>ابزار</th></tr></thead>
+              <tbody>
+              <% (docs || []).forEach(function (doc) { %>
+                <tr>
+                  <td class="num tiny"><%= doc.id %></td>
+                  <td><%= doc.kind || '—' %></td>
+                  <td class="num"><%= helpers.fa(doc.stage, 0) %></td>
+                  <td><span class="badge <%= doc.status === 'approved' ? 'success' : (doc.status === 'rejected' ? 'danger' : 'warning') %>"><%= helpers.statusFa(doc.status) %></span></td>
+                  <td class="tiny muted num"><%= helpers.faDateTime(doc.created_at) %></td>
+                  <td><a href="<%= doc.file %>" target="_blank" rel="noopener">مشاهده</a> <a href="<%= doc.file %>?download=1">دانلود</a></td>
+                  <td>
+                    <form method="post" action="/admin/users/<%= user.id %>/documents/<%= doc.id %>/delete" class="inline-form">
+                      <input type="hidden" name="_csrf" value="<%= csrf %>">
+                      <button class="btn btn-sm btn-danger" type="submit" data-confirm="این فایل حذف شود؟">حذف</button>
+                    </form>
+                  </td>
+                </tr>
+              <% }); %>
+              </tbody>
+            </table>
+          </div>
+          <% if (!docs || !docs.length) { %><div class="empty">فایلی بارگذاری نشده است.</div><% } %>
+        </div>
+        <div class="form-actions" style="justify-content:flex-start">
+          <a class="btn btn-primary" href="/admin/kyc?user=<%= user.id %>"><svg><use href="#i-id"/></svg>بررسی در صفحه احراز هویت</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane" id="pane-edit" <%= current === 'edit' ? '' : 'hidden' %>>
+      <div class="card">
+        <div class="card-title"><svg><use href="#i-gear"/></svg>ویرایش کاربر</div>
+        <div class="grid grid-2">
+          <form method="post" action="/admin/users/<%= user.id %>/status" class="group-form">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <input type="hidden" name="status" value="<%= user.status === 'active' ? 'frozen' : 'active' %>">
+            <div class="field-row"><label>وضعیت حساب</label><div><b><%= helpers.statusFa(user.status) %></b><div class="tiny muted">دسترسی و برداشت کاربر با مسدودسازی قطع می‌شود.</div></div></div>
+            <div class="form-actions" style="justify-content:flex-start">
+              <button class="btn <%= user.status === 'active' ? 'btn-danger' : 'btn-primary' %>" type="submit" data-confirm="وضعیت حساب تغییر کند؟"><svg><use href="#i-<%= user.status === 'active' ? 'x' : 'check' %>"/></svg><%= user.status === 'active' ? 'مسدود کن' : 'فعال کن' %></button>
+            </div>
+          </form>
+          <form method="post" action="/admin/users/<%= user.id %>/level" class="group-form">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <div class="field-row"><label>سطح کاربر</label>
+              <select name="level"><% for (var lv = 0; lv <= 3; lv++) { %><option value="<%= lv %>" <%= Number(user.level) === lv ? 'selected' : '' %>>سطح <%= helpers.fa(lv, 0) %></option><% } %></select>
+            </div>
+            <div class="form-actions" style="justify-content:flex-start"><button class="btn btn-primary" type="submit"><svg><use href="#i-check"/></svg>ثبت و ارسال</button></div>
+          </form>
+          <form method="post" action="/admin/users/<%= user.id %>/group" class="group-form">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <div class="field-row"><label>گروه کاربری</label>
+              <select name="group_id"><option value="">بدون گروه</option><% (groups || []).forEach(function (g) { %><option value="<%= g.id %>" <%= Number(user.group_id) === g.id ? 'selected' : '' %>><%= g.name %></option><% }); %></select>
+            </div>
+            <div class="form-actions" style="justify-content:flex-start"><button class="btn btn-primary" type="submit"><svg><use href="#i-check"/></svg>ثبت و ارسال</button></div>
+          </form>
+          <form method="post" action="/admin/users/<%= user.id %>/reset-2fa" class="group-form">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <div class="field-row"><label>بازنشانی 2FA</label><div class="tiny muted">در صورت از دست دادن دسترسی کاربر به برنامه احراز هویت.</div></div>
+            <div class="form-actions" style="justify-content:flex-start"><button class="btn" type="submit" data-confirm="2FA کاربر حذف شود؟"><svg><use href="#i-x"/></svg>بازنشانی</button></div>
+          </form>
+      <div class="card mt2">
+        <div class="card-title"><svg><use href="#i-gear"/></svg>ویرایش همه اطلاعات کاربر</div>
+        <form method="post" action="/admin/users/<%= user.id %>/edit" class="grid-form">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <div class="form-group"><label>نام و نام خانوادگی</label><input name="full_name" value="<%= user.full_name || '' %>"></div>
+          <div class="form-group"><label>موبایل</label><input name="phone" class="ltr" value="<%= user.phone || '' %>"></div>
+          <div class="form-group"><label>ایمیل</label><input name="email" class="ltr" value="<%= user.email || '' %>"></div>
+          <div class="form-group"><label>کد ملی</label><input name="national_id" class="ltr" maxlength="10" value="<%= user.national_id || '' %>"></div>
+          <div class="form-group"><label>تاریخ تولد (شمسی)</label><input name="birth_date" class="ltr" data-jdate data-jminage="60" value="<%= birthJalali || '' %>" placeholder="1370/05/12"><div class="hint">تقویم شمسی؛ حداکثر 60 سال سن مجاز است.</div></div>
+          <div class="form-group"><label>شماره کارت</label><input name="card_number" class="ltr" maxlength="16" placeholder="16 رقم" value="<%= user.card_number || '' %>"></div>
+          <div class="form-group"><label>شماره شبا</label><input name="sheba" class="ltr" placeholder="IR..." value="<%= user.sheba || '' %>"></div>
+          <div class="form-group"><label>کد رفرال</label><input name="referral_code" class="ltr" value="<%= user.referral_code || '' %>"></div>
+          <div class="form-group"><label>سطح کاربر</label>
+            <select name="level"><% for (var lv2 = 0; lv2 <= 3; lv2++) { %><option value="<%= lv2 %>" <%= Number(user.level) === lv2 ? 'selected' : '' %>>سطح <%= helpers.fa(lv2, 0) %></option><% } %></select>
+          </div>
+          <div class="form-group"><label>گروه کاربری</label>
+            <select name="group_id"><option value="">بدون گروه</option><% (groups || []).forEach(function (g) { %><option value="<%= g.id %>" <%= Number(user.group_id) === g.id ? 'selected' : '' %>><%= g.name %></option><% }); %></select>
+          </div>
+          <div class="form-group"><label>وضعیت حساب</label>
+            <select name="status"><option value="active" <%= user.status === 'active' ? 'selected' : '' %>>فعال</option><option value="frozen" <%= user.status === 'frozen' ? 'selected' : '' %>>مسدود</option><option value="banned" <%= user.status === 'banned' ? 'selected' : '' %>>بن</option></select>
+          </div>
+          <div class="form-group"><label>وضعیت احراز هویت</label>
+            <select name="kyc_status"><% ['none','pending','approved','rejected','mismatch'].forEach(function (v) { %><option value="<%= v %>" <%= user.kyc_status === v ? 'selected' : '' %>><%= helpers.statusFa(v) %></option><% }); %></select>
+          </div>
+          <div class="form-group"><label>مرحله احراز</label><input name="kyc_stage" class="ltr" type="number" min="0" max="3" value="<%= Number(user.kyc_stage) || 0 %>"></div>
+          <div class="form-group"><label>مرحله 1 (هویت)</label>
+            <select name="kyc1_status"><% ['none','pending','approved','rejected','mismatch'].forEach(function (v) { %><option value="<%= v %>" <%= user.kyc1_status === v ? 'selected' : '' %>><%= helpers.statusFa(v) %></option><% }); %></select>
+          </div>
+          <div class="form-group"><label>مرحله 2 (مدارک)</label>
+            <select name="kyc2_status"><% ['none','pending','approved','rejected','mismatch'].forEach(function (v) { %><option value="<%= v %>" <%= user.kyc2_status === v ? 'selected' : '' %>><%= helpers.statusFa(v) %></option><% }); %></select>
+          </div>
+          <div class="form-group"><label>مرحله 3 (سلفی)</label>
+            <select name="kyc3_status"><% ['none','pending','approved','rejected','mismatch'].forEach(function (v) { %><option value="<%= v %>" <%= user.kyc3_status === v ? 'selected' : '' %>><%= helpers.statusFa(v) %></option><% }); %></select>
+          </div>
+          <div class="form-group"><label>نتیجه شاهکار</label>
+            <select name="shahkar_status"><option value="none" <%= user.shahkar_status === 'none' ? 'selected' : '' %>>بررسی نشده</option><option value="match" <%= user.shahkar_status === 'match' ? 'selected' : '' %>>تطابق</option><option value="mismatch" <%= user.shahkar_status === 'mismatch' ? 'selected' : '' %>>عدم تطابق</option><option value="error" <%= user.shahkar_status === 'error' ? 'selected' : '' %>>خطای سرویس</option></select>
+          </div>
+          <div class="form-group"><label>جمله ضد فیشینگ</label><input name="anti_phishing" value="<%= user.anti_phishing || '' %>"></div>
+          <div class="form-group"><label>موبایل تایید شده</label>
+            <label class="check"><input type="checkbox" name="phone_verified" <%= user.phone_verified ? 'checked' : '' %>><span>شماره موبایل تایید شده است</span></label>
+          </div>
+          <div class="form-group" style="grid-column:1/-1"><label>یادداشت داخلی</label><textarea name="admin_note" rows="2"><%= user.admin_note || '' %></textarea></div>
+          <div style="grid-column:1/-1"><button class="btn btn-primary" type="submit" data-confirm="تغییرات کاربر ذخیره شود؟"><svg><use href="#i-check"/></svg>ذخیره همه تغییرات</button></div>
+        </form>
+      </div>
+        </div>
+      </div>
+      <div class="card mt2" style="border-color:#f3c2c2">
+        <div class="card-title" style="color:#b42318"><svg><use href="#i-x"/></svg>حذف کاربر</div>
+        <p class="tiny muted">حذف کامل و بازگشت‌ناپذیر است؛ کیف پول، سفارش‌ها، تیکت‌ها، مدارک و نشست‌های کاربر پاک می‌شود.</p>
+        <form method="post" action="/admin/users/<%= user.id %>/delete" class="grid-form" style="margin-top:8px">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <div class="form-group"><label>برای تایید، شماره موبایل کاربر را وارد کنید</label><input name="confirm_phone" class="ltr" placeholder="<%= user.phone %>" required></div>
+          <div class="form-group"><label>&nbsp;</label><button class="btn btn-danger btn-block" type="submit" data-confirm="این کاربر و همه داده‌هایش حذف شود؟"><svg><use href="#i-x"/></svg>حذف کامل کاربر</button></div>
+        </form>
+      </div>
+    </div>    <div class="pane" id="pane-referral" <%= current === 'referral' ? '' : 'hidden' %>>
+      <div class="card">
+        <div class="card-title"><svg><use href="#i-users"/></svg>رفرال و معرفی</div>
+        <div class="field-row"><label>کد رفرال کاربر</label><input class="ltr" value="<%= user.referral_code || '—' %>" readonly></div>
+        <div class="field-row"><label>لینک دعوت</label><input class="ltr" value="https://saraf.nightmind.ir/register?ref=<%= user.referral_code || '' %>" readonly></div>
+        <div class="field-row"><label>معرفی شده توسط</label><div><%= user.referred_by ? ('کاربر #' + user.referred_by) : '—' %></div></div>
+        <div class="table-wrap mt2">
+          <table class="table">
+            <thead><tr><th>تعداد ورودی</th><th>تعداد ثبت نام</th><th>تعداد سفارشات خرید موفق</th><th>جمع خرید زیرمجموعه‌ها</th><th>سود اضافه شده به کاربر</th></tr></thead>
+            <tbody><tr>
+              <td class="num"><%= helpers.fa(0, 0) %></td>
+              <td class="num"><%= helpers.fa(0, 0) %></td>
+              <td class="num"><%= helpers.fa(0, 0) %></td>
+              <td class="num"><%= helpers.fa(0, 0) %> تومان</td>
+              <td class="num"><%= helpers.fa(0, 0) %> تومان</td>
+            </tr></tbody>
+          </table>
+        </div>
+        <p class="hint mt2">ماژول پاداش رفرال در سایت فعال نیست؛ این اعداد پس از فعال‌سازی سیستم پاداش پر می‌شوند.</p>
+      </div>
+    </div>
+
+    <div class="pane" id="pane-balance" <%= current === 'balance' ? '' : 'hidden' %>>
+      <div class="card">
+        <div class="card-title"><svg><use href="#i-wallet"/></svg>مانده کیف پول<span class="spacer">فقط نمایش — تنظیم موجودی از منوی «کیف پول» انجام می‌شود</span></div>
+        <div class="sum-row">
+          <div class="tile"><div class="tile-body"><span>موجودی کیف پول</span><b class="num"><%= helpers.en(irtTotal, 0) %> <small>تومان</small></b></div><span class="tile-ico blue"><svg><use href="#i-wallet"/></svg></span></div>
+        </div>
+      </div>
+      <div class="card flush mt2">
+        <div class="box-head"><span>تاریخچه خرید و فروش و تراکنش‌ها</span><span class="tiny muted">آخرین 25 تراکنش کیف پول</span></div>
+        <%- include('_ledger_table', { rows: ledger }) %>
+      </div>
+    </div>
+
+    <div class="pane" id="pane-transactions" <%= current === 'transactions' ? '' : 'hidden' %>>
+      <div class="card flush">
+        <div class="box-head"><span>تراکنش‌های کیف پول</span><span class="tiny muted">فقط نمایش — بدون امکان تغییر موجودی</span></div>
+        <%- include('_ledger_table', { rows: ledger }) %>
+      </div>
+    </div>
+
+    <div class="pane" id="pane-orders" <%= current === 'orders' ? '' : 'hidden' %>>
+      <div class="card flush">
+        <div class="box-head"><span>سفارش‌های بازار</span><span class="tiny muted">فقط سفارش‌های همین کاربر</span></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>بازار</th><th>سمت</th><th>قیمت</th><th>مقدار</th><th>وضعیت</th><th>زمان</th></tr></thead>
+            <tbody>
+            <% (orders || []).forEach(function (o) { %>
+              <tr>
+                <td><b><%= o.market_symbol %></b></td>
+                <td><span class="badge <%= o.side === 'buy' ? 'success' : 'danger' %>"><%= helpers.statusFa(o.side) %></span></td>
+                <td class="num"><%= helpers.fa(o.price, 0) %></td>
+                <td class="num"><%= helpers.fixed(o.qty, 4) %></td>
+                <td class="tiny"><%= helpers.statusFa(o.status) %></td>
+                <td class="tiny muted num"><%= helpers.faDateTime(o.created_at) %></td>
+              </tr>
+            <% }); %>
+            </tbody>
+          </table>
+          <% if (!orders || !orders.length) { %><div class="empty">سفارشی ندارد.</div><% } %>
+        </div>
+      </div>
+      <div class="grid grid-2">
+        <div class="card flush">
+          <div class="box-head"><span>واریزها</span></div>
+          <div class="table-wrap"><table class="table">
+            <thead><tr><th>#</th><th>دارایی</th><th>مبلغ</th><th>وضعیت</th></tr></thead>
+            <tbody><% (deposits || []).forEach(function (d) { %>
+              <tr><td class="num tiny"><%= d.id %></td><td><%= d.symbol %></td><td class="num"><%= helpers.fixed(d.amount, 4) %></td>
+                <td><span class="badge <%= d.status === 'confirmed' ? 'success' : (d.status === 'rejected' ? 'danger' : 'warning') %>"><%= helpers.statusFa(d.status) %></span></td></tr>
+            <% }); %></tbody></table>
+            <% if (!deposits || !deposits.length) { %><div class="empty">واریزی ندارد.</div><% } %></div>
+        </div>
+        <div class="card flush">
+          <div class="box-head"><span>برداشت‌ها</span></div>
+          <div class="table-wrap"><table class="table">
+            <thead><tr><th>#</th><th>دارایی</th><th>مبلغ</th><th>وضعیت</th></tr></thead>
+            <tbody><% (withdrawals || []).forEach(function (w) { %>
+              <tr><td class="num tiny"><%= w.id %></td><td><%= w.symbol %></td><td class="num"><%= helpers.fixed(w.amount, 4) %></td>
+                <td><span class="badge <%= w.status === 'done' ? 'success' : (w.status === 'rejected' ? 'danger' : 'warning') %>"><%= helpers.statusFa(w.status) %></span></td></tr>
+            <% }); %></tbody></table>
+            <% if (!withdrawals || !withdrawals.length) { %><div class="empty">برداشتی ندارد.</div><% } %></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane" id="pane-tickets" <%= current === 'tickets' ? '' : 'hidden' %>>
+      <div class="card flush">
+        <div class="box-head"><span>تیکت‌های کاربر</span><a class="btn btn-sm" href="/admin/tickets?user=<%= user.id %>"><svg><use href="#i-list"/></svg>همه تیکت‌ها</a></div>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>#</th><th>موضوع</th><th>وضعیت</th><th>زمان</th></tr></thead>
+          <tbody><% (tickets || []).forEach(function (t) { %>
+            <tr>
+              <td class="num tiny"><a href="/admin/tickets/<%= t.id %>"><%= t.id %></a></td>
+              <td class="right tiny"><a href="/admin/tickets/<%= t.id %>"><%= t.subject %></a></td>
+              <td><span class="badge <%= t.status === 'closed' ? 'muted' : (t.status === 'answered' ? 'success' : 'warning') %>"><%= helpers.statusFa(t.status) %></span></td>
+              <td class="tiny muted num"><%= helpers.faDateTime(t.updated_at || t.created_at) %></td>
+            </tr>
+          <% }); %></tbody></table>
+          <% if (!tickets || !tickets.length) { %><div class="empty">تیکتی ندارد.</div><% } %></div>
+      </div>
+    </div>    <div class="pane" id="pane-notes" <%= current === 'notes' ? '' : 'hidden' %>>
+      <div class="card">
+        <div class="card-title"><svg><use href="#i-file"/></svg>ثبت نوت جدید<span class="spacer"><%= user.full_name || user.phone %></span></div>
+        <form method="post" action="/admin/users/<%= user.id %>/notes">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <div class="form-group"><label>نوت</label>
+            <textarea name="body" rows="3" required placeholder="توضیح تماس، نتیجه بررسی یا هر نکته‌ای درباره این کاربر…"></textarea>
+          </div>
+          <div class="form-actions" style="justify-content:flex-start">
+            <button class="btn btn-primary" type="submit"><svg><use href="#i-check"/></svg>ثبت و ارسال</button>
+            <a class="btn btn-danger" href="/admin/users/<%= user.id %>#notes"><svg><use href="#i-x"/></svg>بازگشت</a>
+          </div>
+        </form>
+        <div class="table-wrap mt2">
+          <table class="table">
+            <thead><tr><th>#</th><th>مدیر</th><th>زمان ثبت</th><th>توضیحات</th><th></th></tr></thead>
+            <tbody>
+            <% (notes || []).forEach(function (n, i) { %>
+              <tr>
+                <td class="num tiny"><%= i + 1 %></td>
+                <td class="tiny"><%= n.admin_name || n.admin_phone || '—' %></td>
+                <td class="tiny muted num"><%= helpers.faDateTime(n.created_at) %></td>
+                <td class="right small" style="white-space:pre-wrap"><%= n.body %></td>
+                <td><form method="post" action="/admin/users/<%= user.id %>/notes/<%= n.id %>/delete" class="inline-form">
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <button class="btn btn-sm btn-ghost" type="submit" data-confirm="این نوت حذف شود؟"><svg><use href="#i-x"/></svg></button>
+                </form></td>
+              </tr>
+            <% }); %>
+            </tbody>
+          </table>
+          <% if (!notes || !notes.length) { %><div class="empty">هنوز نوتی برای این کاربر ثبت نشده است.</div><% } %>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane" id="pane-password" <%= current === 'password' ? '' : 'hidden' %>>
+      <div class="card">
+        <div class="card-title"><svg><use href="#i-shield"/></svg>تغییر رمز عبور</div>
+        <form method="post" action="/admin/users/<%= user.id %>/password" class="group-form">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <div class="field-row"><label>رمز عبور جدید</label><input name="password" type="text" class="ltr" required minlength="8" placeholder="حداقل 8 کاراکتر"></div>
+          <p class="hint">با تغییر رمز، همه نشست‌های فعال کاربر بسته می‌شود.</p>
+          <div class="form-actions"><button class="btn btn-primary" type="submit" data-confirm="رمز عبور کاربر تغییر کند؟"><svg><use href="#i-check"/></svg>تایید و ارسال</button></div>
+        </form>
+      </div>
+
+      <div class="card flush">
+        <div class="box-head"><span>نشست‌های اخیر</span></div>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>آی‌پی</th><th>مرورگر</th><th>ورود</th><th>آخرین فعالیت</th><th>وضعیت</th></tr></thead>
+          <tbody><% (sessions || []).forEach(function (s) { %>
+            <tr>
+              <td class="ltr tiny mono"><%= s.ip %></td>
+              <td class="tiny muted" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><%= (s.user_agent || '').slice(0, 40) %></td>
+              <td class="tiny num"><%= helpers.faDateTime(s.created_at) %></td>
+              <td class="tiny muted"><%= helpers.relative(s.last_seen) %></td>
+              <td><span class="badge <%= s.revoked ? 'danger' : 'success' %>"><%= s.revoked ? 'بسته' : 'فعال' %></span></td>
+            </tr>
+          <% }); %></tbody></table>
+          <% if (!sessions || !sessions.length) { %><div class="empty">نشستی ثبت نشده است.</div><% } %></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  var navs = Array.prototype.slice.call(document.querySelectorAll('.ps-nav a'));
+  var panes = Array.prototype.slice.call(document.querySelectorAll('.pane'));
+  function show(id) {
+    var found = false;
+    panes.forEach(function (p) { var on = p.id === 'pane-' + id; if (on) found = true; p.hidden = !on; });
+    if (!found) return;
+    navs.forEach(function (a) { a.classList.toggle('active', a.getAttribute('data-pane') === id); });
+  }
+  navs.forEach(function (a) {
+    if (!a.hasAttribute('data-pane')) return;
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var id = a.getAttribute('data-pane');
+      show(id);
+      if (history.replaceState) history.replaceState(null, '', '#' + id);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+  var hash = (location.hash || '').replace('#', '');
+  if (hash) show(hash);
+})();
+</script>
+<%- include('../partials/admin_foot') %>

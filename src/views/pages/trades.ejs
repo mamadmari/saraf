@@ -1,0 +1,25 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<div class="container mt3">
+  <div class="split">
+    <%- include('../partials/account_nav', { active: 'trades' }) %>
+    <div class="card">
+      <h1 class="card-title">معاملات من</h1>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>بازار</th><th>نقش</th><th>قیمت</th><th>مقدار</th><th>مبلغ</th><th>کارمزد</th><th>زمان</th></tr></thead>
+        <tbody>
+        <% trades.forEach(function (t) { %>
+          <% var isBuyer = Number(t.buyer_id) === currentUser.id; %>
+          <tr><td><%= t.market_symbol %></td><td><span class="badge <%= isBuyer ? 'success' : 'danger' %>"><%= isBuyer ? 'خریدار' : 'فروشنده' %></span></td>
+            <td class="num"><%= helpers.fa(t.price, 0) %></td><td class="num"><%= helpers.fixed(t.qty, 4) %></td>
+            <td class="num muted"><%= helpers.fa(t.notional, 0) %></td>
+            <td class="num muted"><%= helpers.fixed(isBuyer ? t.buyer_fee : t.seller_fee, 8) %></td>
+            <td class="tiny muted"><%= helpers.faDateTime(t.created_at) %></td></tr>
+        <% }); %>
+        </tbody>
+      </table></div>
+      <% if (!trades.length) { %><div class="empty">معامله‌ای انجام نداده‌اید.</div><% } %>
+    </div>
+  </div>
+</div>
+<%- include('../partials/footer') %>

@@ -1,0 +1,189 @@
+<%- include('../partials/admin_head') %>
+<% var fu = (typeof filterUser !== 'undefined' && filterUser) ? filterUser : null; %>
+<% var bal = (typeof balances !== 'undefined' && balances) ? balances : null; %>
+<% var matches = (typeof userMatches !== 'undefined' && userMatches) ? userMatches : []; %>
+<% var lc = (typeof lastCredit !== 'undefined' && lastCredit) ? lastCredit : null; %>
+
+<div class="card wcard">
+  <% if (!fu) { %>
+  <div class="wal-top">
+    <div>
+      <div class="card-title"><svg><use href="#i-wallet"/></svg>مدیریت موجودی کاربران<span class="spacer">افزایش یا کسر موجودی کیف پول تومانی</span></div>
+      <div class="hint">نام کاربر را جستجو کنید (جستجو با موبایل هم کار می‌کند) و از لیست انتخاب کنید.</div>
+    </div>
+    <form class="wal-search" method="get" action="/admin/wallet">
+      <input name="q" value="<%= q %>" placeholder="جستجوی کاربر..." autofocus>
+      <button class="btn btn-primary" type="submit"><svg><use href="#i-search"/></svg>جستجو</button>
+    </form>
+  </div>
+
+  <% if (matches.length) { %>
+  <div class="wal-users mt2">
+    <% matches.forEach(function (u) { %>
+      <a class="wal-user" href="/admin/wallet?user=<%= u.id %>">
+        <span class="avatar-sm"><%= String(u.full_name || 'کاربر').slice(0, 1) %></span>
+        <span class="wu-meta"><b><%= u.full_name || ('کاربر #' + u.id) %></b></span>
+        <span class="badge <%= u.status === 'active' ? 'ok' : '' %>"><%= helpers.statusFa(u.status) %></span>
+        <span class="btn btn-sm">انتخاب</span>
+      </a>
+    <% }); %>
+  </div>
+  <% } else if (q) { %>
+  <div class="empty mt2"><svg><use href="#i-search"/></svg>کاربری با «<%= q %>» پیدا نشد.</div>
+  <% } %>
+  <% } else { %>
+  <div class="wal-top">
+    <div class="row" style="gap:8px;min-width:0">
+      <span class="avatar-sm"><%= String(fu.full_name || 'کاربر').slice(0, 1) %></span>
+      <div style="min-width:0"><b style="font-size:14px"><%= fu.full_name || ('کاربر #' + fu.id) %></b></div>
+      <% if (bal) { %><span class="bal-chip">موجودی: <b class="num"><%= helpers.en(bal.total, 0) %></b> تومان</span><% } %>
+    </div>
+    <div class="row" style="gap:6px">
+      <a class="btn btn-sm" href="/admin/users/<%= fu.id %>"><svg><use href="#i-user"/></svg>پرونده کاربر</a>
+      <a class="btn btn-sm btn-ghost" href="/admin/wallet"><svg><use href="#i-x"/></svg>بستن</a>
+    </div>
+  </div>
+  <form method="post" action="/admin/users/<%= fu.id %>/balance" class="adj-form"
+        data-lastcredit="<%= lc ? lc.amount : '' %>" data-lastcredit-at="<%= lc ? lc.at : '' %>">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="asset" value="IRT">
+    <input type="hidden" name="back" value="wallet">
+    <div class="adj-line">
+      <label class="adj-lbl" for="adjAmount">مبلغ:</label>
+      <input id="adjAmount" name="amount" class="adj-amount ltr" inputmode="numeric" autocomplete="off" placeholder="0" autofocus required>
+      <span class="adj-unit">تومان</span>
+      <span class="adj-to">به کاربر: <b><%= fu.full_name || fu.phone %></b> بابت</span>
+      <input name="note" class="adj-note" maxlength="140" autocomplete="off" placeholder="توضیحات">
+      <select name="op" class="adj-op">
+        <option value="credit">اضافه</option>
+        <option value="debit">کسر</option>
+        <option value="credit_income">اضافه قابل برداشت</option>
+        <option value="debit_income">کسر از موجودی قابل برداشت</option>
+      </select>
+      <button class="btn btn-primary adj-go" type="submit">انجام</button>
+    </div>
+    <div class="adj-words" id="adjWords"></div>
+  </form>
+  <% } %>
+</div>
+<div class="card flush">
+  <div class="box-head">
+    <span><%= fu ? ('تراکنش‌های ' + (fu.full_name || ('کاربر #' + fu.id))) : 'لیست تراکنش‌های مالی' %></span>
+    <span class="tiny muted">گردش حساب کیف پول تومانی</span>
+  </div>
+
+  <form class="filters" method="get" action="/admin/wallet">
+    <div class="grow">
+      <% if (fu) { %><input type="hidden" name="user" value="<%= fu.id %>"><% } %>
+      <input name="q" value="<%= q %>" placeholder="جستجوی کاربر">
+      <select name="type">
+        <option value="">همه تراکنش‌ها</option>
+        <% types.forEach(function (t) { %><option value="<%= t.type %>" <%= type === t.type ? 'selected' : '' %>><%= helpers.methodFa(t.type) %></option><% }); %>
+      </select>
+      <select name="asset">
+        <option value="">همه دارایی‌ها</option>
+        <% assets.forEach(function (a) { %><option value="<%= a.symbol %>" <%= asset === a.symbol ? 'selected' : '' %>><%= a.symbol %></option><% }); %>
+      </select>
+      <button class="btn btn-primary" type="submit"><svg><use href="#i-search"/></svg>جستجو</button>
+      <a class="btn btn-ghost" href="/admin/wallet<%= fu ? ('?user=' + fu.id) : '' %>"><svg><use href="#i-x"/></svg>حذف فیلتر</a>
+    </div>
+    <div class="grow"><span class="pill">تعداد: <span class="num"><%= helpers.en(totalCount, 0) %></span></span></div>
+  </form>
+
+  <div class="table-wrap">
+    <table class="table wallet-ledger">
+      <colgroup>
+        <col style="width:46px">
+        <col style="width:190px">
+        <col style="width:160px">
+        <col>
+        <col style="width:150px">
+        <col style="width:140px">
+        <col style="width:120px">
+      </colgroup>
+      <thead>
+        <tr><th class="center">#</th><th class="right">کاربر</th><th class="center">زمان</th><th class="right">شرح</th><th class="center">مبلغ (تومان)</th><th class="center">مانده</th><th class="center">توسط</th></tr>
+      </thead>
+      <tbody>
+      <% rows.forEach(function (l, i) { %>
+        <% var positive = helpers.parse(l.amount) >= 0; %>
+        <tr>
+          <td class="num tiny muted center"><%= i + 1 %></td>
+          <td><a href="/admin/users/<%= l.user_id %>"><b><%= l.full_name || ('کاربر #' + l.user_id) %></b></a></td>
+          <td class="tiny muted num center nowrap" dir="ltr"><%= helpers.enDateTime(l.created_at) %></td>
+          <td class="tiny"><%= l.note_text || helpers.methodFa(l.type) %></td>
+          <td class="amt-td nowrap" dir="ltr"><span class="amt-pill <%= positive ? 'up' : 'down' %>"><%= positive ? '+' : '-' %><%= helpers.en(helpers.abs(l.amount), l.decimals) %></span></td>
+          <td class="num muted center nowrap" dir="ltr"><%= helpers.en(l.balance_after, l.decimals) %></td>
+          <td class="tiny center"><%= l.by_admin || '—' %></td>
+        </tr>
+      <% }); %>
+      </tbody>
+    </table>
+    <% if (!rows.length) { %><div class="empty"><svg><use href="#i-list"/></svg>تراکنشی با این فیلترها یافت نشد.</div><% } %>
+  </div>
+</div>
+
+<script>
+(function () {
+  var form = document.querySelector('.adj-form');
+  if (!form) return;
+  var amount = form.querySelector('#adjAmount');
+  var words = document.querySelector('#adjWords');
+  var yekan = ["", "یک", "دو", "سه", "چهار", "پنج", "شش", "هفت", "هشت", "نه"];
+  var dahgan = ["", "", "بیست", "سی", "چهل", "پنجاه", "شصت", "هفتاد", "هشتاد", "نود"];
+  var dahyek = ["ده", "یازده", "دوازده", "سیزده", "چهارده", "پانزده", "شانزده", "هفده", "هجده", "نوزده"];
+  var sadgan = ["", "صد", "دویست", "سیصد", "چهارصد", "پانصد", "ششصد", "هفتصد", "هشتصد", "نهصد"];
+  var scales = ["", " هزار", " میلیون", " میلیارد", " هزار میلیارد"];
+  function three(num) {
+    var out = [];
+    var s = Math.floor(num / 100), d = Math.floor((num % 100) / 10), y = num % 10;
+    if (s) out.push(sadgan[s]);
+    if (d === 1) out.push(dahyek[y]);
+    else { if (d) out.push(dahgan[d]); if (y) out.push(yekan[y]); }
+    return out.join(' و ');
+  }
+  function toWords(n) {
+    if (!n) return '';
+    var groups = [], i = 0;
+    while (n > 0) { groups.push({ v: n % 1000, i: i }); n = Math.floor(n / 1000); i += 1; }
+    var out = [];
+    for (var k = groups.length - 1; k >= 0; k -= 1) {
+      var g = groups[k];
+      if (!g.v) continue;
+      out.push(three(g.v) + (scales[g.i] || ""));
+    }
+    return out.join(' و ');
+  }
+  function render() {
+    var value = Number(String(amount.value || "").replace(/[^0-9]/g, "")) || 0;
+    words.textContent = value ? toWords(value) + ' تومان' : '';
+  }
+  amount.addEventListener("input", render);
+  amount.addEventListener("blur", function () {
+    var raw = String(amount.value || "").replace(/[^0-9]/g, "");
+    if (raw) amount.value = raw.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    render();
+  });
+  render();
+  var confirmed = false;
+  form.addEventListener("submit", function (e) {
+    if (confirmed) { confirmed = false; return; }
+    e.preventDefault();
+    var value = Number(String(amount.value || "").replace(/[^0-9]/g, "")) || 0;
+    if (!value) { window.alert('مبلغ را وارد کنید.'); return; }
+    var op = form.querySelector('select[name="op"]').value;
+    var credit = op === "credit" || op === "credit_income";
+    var label = (credit ? 'افزایش' : 'کسر') + ' ' + value.toLocaleString('en-US') + ' تومان';
+    if (value >= 100000000 && !window.confirm('مبلغ بالاست (' + label + '). ادامه می‌دهید؟')) return;
+    var lastAt = form.getAttribute("data-lastcredit-at");
+    if (credit && lastAt) {
+      var diff = Date.now() - new Date(lastAt).getTime();
+      if (diff >= 0 && diff < 120000 && !window.confirm("به تازگی مبلغی به این کاربر اضافه شده. مطمئنید دوباره اضافه کنید؟")) return;
+    }
+    if (!window.confirm('ثبت ' + label + ' برای این کاربر؟ این عملیات در تاریخچه ثبت می‌شود.')) return;
+    confirmed = true;
+    form.submit();
+  });
+})();
+</script>
+<%- include('../partials/admin_foot') %>

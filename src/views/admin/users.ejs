@@ -1,0 +1,131 @@
+<%- include('../partials/admin_head') %>
+<div class="card" style="padding:0">
+  <div class="box-head" style="padding:11px 14px;margin:0">
+    <span>لیست کاربران</span>
+    <span class="tiny muted">نمایش <%= helpers.fa(rows.length, 0) %> از <%= helpers.fa(total, 0) %> کاربر</span>
+  </div>
+
+  <form class="filters" method="get" action="/admin/users">
+    <div class="grow">
+      <input name="q" value="<%= q %>" placeholder="جستجو (نام، موبایل، کد ملی، ایمیل)">
+      <select name="group">
+        <option value="">همه گروه‌ها</option>
+        <% groups.forEach(function (g) { %><option value="<%= g.id %>" <%= String(group) === String(g.id) ? 'selected' : '' %>><%= g.name %></option><% }); %>
+      </select>
+      <select name="kyc">
+        <option value="">همه وضعیت‌های احراز</option>
+        <option value="approved" <%= kyc === 'approved' ? 'selected' : '' %>>تایید شده</option>
+        <option value="pending" <%= kyc === 'pending' ? 'selected' : '' %>>در انتظار</option>
+        <option value="rejected" <%= kyc === 'rejected' ? 'selected' : '' %>>رد شده</option>
+        <option value="none" <%= kyc === 'none' ? 'selected' : '' %>>ثبت نشده</option>
+      </select>
+      <select name="status">
+        <option value="">همه وضعیت‌ها</option>
+        <option value="active" <%= status === 'active' ? 'selected' : '' %>>فعال</option>
+        <option value="frozen" <%= status === 'frozen' ? 'selected' : '' %>>مسدود</option>
+        <option value="closed" <%= status === 'closed' ? 'selected' : '' %>>بسته</option>
+      </select>
+      <button class="b b-green" type="submit">جستجو</button>
+      <a class="b b-orange" href="/admin/users">لغو جستجو</a>
+    </div>
+    <div class="grow">
+      <% if (typeof newnote !== 'undefined' && newnote) { %><span class="pill">فیلتر: ثبت‌نام جدید بدون نوت</span><% } %>
+      <span class="pill">مجموع: <span class="num"><%= helpers.fa(total, 0) %></span></span>
+      <a class="b" href="/admin/users?kyc=pending">فیلترینگ احراز</a>
+    </div>
+  </form>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>انتخاب</th>
+          <th>#</th>
+          <th>نام و نام خانوادگی</th>
+          <th>رتبه</th>
+          <th>پلتفرم</th>
+          <th>گروه کاربری</th>
+          <th>کد ملی</th>
+          <th>موبایل</th>
+          <th>وضعیت احراز هویت</th>
+          <th>آمار</th>
+          <th>ابزار</th>
+        </tr>
+      </thead>
+      <tbody>
+      <% rows.forEach(function (u) { %>
+        <% var avg = u.buy_count ? (Number(u.buy_sum || 0) / Number(u.buy_count)) : 0; %>
+        <tr>
+          <td><input type="checkbox" data-pick value="<%= u.id %>" title="انتخاب کاربر"></td>
+          <td class="num tiny"><%= u.id %></td>
+          <td class="right" style="min-width:130px">
+            <a href="/admin/users/<%= u.id %>"><b><%= u.full_name || 'بدون نام' %></b></a>
+            <% if (u.role !== 'user') { %><span class="badge info" style="font-size:10px"><%= helpers.statusFa(u.role) %></span><% } %>
+            <% if (u.status !== 'active') { %><span class="badge danger" style="font-size:10px"><%= helpers.statusFa(u.status) %></span><% } %>
+            <div class="tiny muted"><%= u.created_at ? helpers.faDate(u.created_at) : '' %></div>
+          </td>
+          <td class="num"><%= helpers.fa(u.level, 0) %></td>
+          <td class="tiny">سایت</td>
+          <td class="tiny"><%= u.group_name || '—' %></td>
+          <td class="ltr tiny"><%= u.national_id || '—' %></td>
+          <td class="ltr tiny"><%= phoneView(u.phone) %></td>
+          <td style="min-width:128px">
+            <div class="row" style="justify-content:center;gap:3px">
+              <span class="tick <%= u.phone ? 'ok' : 'no' %>" title="شماره موبایل">✓</span>
+              <span class="tick <%= u.national_id ? 'ok' : 'no' %>" title="کد ملی">✓</span>
+              <span class="tick <%= u.card_number ? 'ok' : 'no' %>" title="کارت بانکی">✓</span>
+            </div>
+            <div class="tiny <%= u.kyc_status === 'approved' ? 'up' : (u.kyc_status === 'rejected' ? 'down' : 'muted') %>">
+              <%= u.kyc_status === 'approved' ? 'تطابق موبایل و کد ملی: تایید شده' : (u.kyc_status === 'rejected' ? 'رد شده' : (u.kyc_status === 'pending' ? 'در انتظار بررسی' : 'ثبت نشده')) %>
+            </div>
+            <% if (u.last_login_at) { %><div class="tiny muted">آخرین لاگین: <%= helpers.faDateTime(u.last_login_at) %></div><% } %>
+          </td>
+          <td>
+            <div class="stat-box">
+              <span class="k">تعداد خرید</span><span class="v num"><%= helpers.fa(u.buy_count, 0) %></span>
+              <span class="k">میانگین</span><span class="v num"><%= helpers.fa(avg, 0) %></span>
+              <span class="k">جمع خرید</span><span class="v num"><%= helpers.fa(u.buy_sum, 0) %></span>
+              <span class="k">مانده کیف پول</span><span class="v num"><%= helpers.fa(u.irt_balance, 0) %></span>
+              <span class="k">موجودی تومانی</span><span class="v num"><%= helpers.fa(u.irt_available || 0, 0) %></span>
+              <span class="k">هدیه کوین</span><span class="v num">0</span>
+              <span class="k">باشگاه مشتریان</span><span class="v">—</span>
+              <span class="k">درصد باشگاه</span><span class="v">—</span>
+              <span class="k">جمع خرید باشگاه</span><span class="v">—</span>
+            </div>
+          </td>
+
+          <td>
+            <div class="tools tools-2col">
+<a href="/admin/users/<%= u.id %>#edit"><svg><use href="#i-user"/></svg>پروفایل و ویرایش کاربر</a>
+<a href="/admin/users/<%= u.id %>#notes"><svg><use href="#i-file"/></svg>نوت ها</a>
+<a href="/admin/desk?side=sell_to_user&amp;user=<%= u.id %>"><svg><use href="#i-cart"/></svg>سفارشات فروش به کاربر</a>
+<a href="/admin/desk?side=buy_from_user&amp;user=<%= u.id %>"><svg><use href="#i-tag"/></svg>سفارشات خرید از کاربر</a>
+<a href="/admin/deposits?user=<%= u.id %>&amp;status=confirmed"><svg><use href="#i-down"/></svg>لیست شارژ کیف پول</a>
+<a href="/admin/withdrawals?user=<%= u.id %>"><svg><use href="#i-up"/></svg>لیست برداشت کیف پول</a>
+<a href="/admin/wallet?user=<%= u.id %>"><svg><use href="#i-wallet"/></svg>تراکنش های مالی</a>
+<a href="/admin/users/<%= u.id %>#docs"><svg><use href="#i-card"/></svg>لیست شبا</a>
+<a href="/admin/tickets?user=<%= u.id %>"><svg><use href="#i-ticket"/></svg>تیکت ها</a>
+<a href="/admin/kyc?user=<%= u.id %>"><svg><use href="#i-id"/></svg>احراز هویت</a>
+<a href="/admin/orders?user=<%= u.id %>"><svg><use href="#i-layers"/></svg>باشگاه - لیست خریدها</a>
+<a href="/admin/orders?user=<%= u.id %>&amp;side=buy"><svg><use href="#i-layers"/></svg>باشگاه - لیست هدایا</a>
+</div>
+          </td>
+        </tr>
+      <% }); %>
+      </tbody>
+    </table>
+    <% if (!rows.length) { %><div class="empty">کاربری با این مشخصات یافت نشد.</div><% } %>
+  </div>
+</div>
+
+<% if (totalPages > 1) { %>
+<div class="row mt2">
+  <% var from = Math.max(1, pageNum - 4), to = Math.min(totalPages, pageNum + 4); %>
+  <% if (pageNum > 1) { %><a class="b" href="/admin/users?page=<%= pageNum - 1 %>&q=<%= encodeURIComponent(q || '') %>">قبلی</a><% } %>
+  <% for (var i = from; i <= to; i++) { %>
+    <a class="b <%= i === pageNum ? 'b-teal' : '' %>" href="/admin/users?page=<%= i %>&q=<%= encodeURIComponent(q || '') %>&status=<%= status || '' %>&kyc=<%= kyc || '' %>&group=<%= group || '' %>"><%= helpers.fa(i, 0) %></a>
+  <% } %>
+  <% if (pageNum < totalPages) { %><a class="b" href="/admin/users?page=<%= pageNum + 1 %>&q=<%= encodeURIComponent(q || '') %>">بعدی</a><% } %>
+</div>
+<% } %>
+<%- include('../partials/admin_foot') %>

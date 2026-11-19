@@ -1,0 +1,43 @@
+<%- include('../partials/admin_head') %>
+<div class="card">
+  <div class="box-head"><span>ارسال پیامک به کاربران</span></div>
+  <% if (notice) { %><div style="padding:0 14px"><div class="flash success" style="margin:0 0 10px"><%= notice %></div></div><% } %>
+  <% if (error) { %><div style="padding:0 14px"><div class="flash error" style="margin:0 0 10px"><%= error %></div></div><% } %>
+  <form method="post" action="/admin/sms" style="padding:14px;display:grid;gap:10px;max-width:640px">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="form-group"><label>گیرنده</label>
+      <select name="mode" id="smsMode">
+        <option value="group">گروه کاربری</option>
+        <option value="user">یک کاربر مشخص</option>
+      </select>
+      <div class="hint">شماره موبایل دستی قابل ورود نیست؛ فقط از میان کاربران/گروه‌ها انتخاب کنید.</div>
+    </div>
+    <div class="form-group" id="groupBox"><label>گروه کاربری</label>
+      <select name="group_id">
+        <option value="">انتخاب گروه…</option>
+        <% (groups || []).forEach(function (g) { %><option value="<%= g.id %>"><%= g.name %></option><% }); %>
+      </select>
+    </div>
+    <div class="form-group" id="userBox" style="display:none"><label>کاربر</label>
+      <select name="user_id">
+        <option value="">انتخاب کاربر…</option>
+        <% (users || []).forEach(function (u) { %><option value="<%= u.id %>"><%= (u.full_name || 'بدون‌نام') %> — <%= u.phone %></option><% }); %>
+      </select>
+    </div>
+    <div class="form-group"><label>متن پیامک</label><textarea name="message" rows="4" required maxlength="480" placeholder="متن پیام…"></textarea></div>
+    <button class="btn btn-primary" type="submit" data-confirm="پیامک ارسال شود؟"><svg><use href="#i-bell"/></svg>ارسال پیامک</button>
+  </form>
+</div>
+<script>
+(function () {
+  var mode = document.getElementById('smsMode');
+  if (!mode) return;
+  function sync() {
+    document.getElementById('groupBox').style.display = mode.value === 'group' ? '' : 'none';
+    document.getElementById('userBox').style.display = mode.value === 'user' ? '' : 'none';
+  }
+  mode.addEventListener('change', sync);
+  sync();
+})();
+</script>
+<%- include('../partials/admin_foot') %>

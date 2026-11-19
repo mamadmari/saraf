@@ -1,0 +1,35 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main class="m-wrap">
+  <div class="m-title"><h1>دعوت دوستان</h1></div>
+  <section class="m-card">
+    <p class="m-note" style="margin:0 0 10px">با دعوت دوستان، درصدی از کارمزد معاملات آن‌ها به موجودی شما اضافه می‌شود.</p>
+    <div class="m-row2">
+      <div><div class="m-sub">کد دعوت شما</div><b class="ltr" style="font-size:16px"><%= currentUser.referral_code %></b></div>
+      <div><div class="m-sub">پورسانت دریافتی (تومان)</div><b class="num" style="font-size:16px"><%= helpers.fa(total, 0) %></b></div>
+    </div>
+  </section>
+  <section class="m-sec">
+    <div class="m-sec-head"><h2>دعوت‌شدگان</h2><span class="m-sub"><%= helpers.fa((invitees || []).length, 0) %> نفر</span></div>
+    <% if (!(invitees || []).length) { %><div class="m-empty">هنوز کسی را دعوت نکرده‌اید.</div><% } else { %>
+    <div class="mtbl-wrap"><table class="mtbl">
+      <thead><tr><th>کاربر</th><th>تاریخ عضویت</th></tr></thead>
+      <tbody>
+      <% invitees.forEach(function (u) { %>
+        <tr><td class="ltr"><%= (u.phone || '').replace(/^(\d{4})\d{4}(\d{3})$/, '<bdi>$1****$2</bdi>') %></td><td class="tiny muted"><%= helpers.faDate(u.created_at) %></td></tr>
+      <% }); %>
+      </tbody></table></div>
+    <% } %>
+  </section>
+  <% if ((rows || []).length) { %>
+  <section class="m-sec">
+    <div class="m-sec-head"><h2>پورسانت‌ها</h2></div>
+    <div class="mtbl-wrap"><table class="mtbl">
+      <thead><tr><th>دارایی</th><th>مبلغ</th><th>زمان</th></tr></thead>
+      <tbody>
+      <% rows.forEach(function (r) { %><tr><td class="ltr"><%= r.symbol %></td><td class="num"><%= helpers.fixed(r.amount, 2) %></td><td class="tiny muted"><%= helpers.faDateTime(r.created_at) %></td></tr><% }); %>
+      </tbody></table></div>
+  </section>
+  <% } %>
+</main>
+<%- include('../partials/footer') %>

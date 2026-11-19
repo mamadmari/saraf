@@ -1,0 +1,38 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<div class="container mt3">
+  <h1 style="font-size:24px">کارمزدها و محدودیت‌ها</h1>
+  <div class="card mt2">
+    <h2 class="card-title">کارمزد معاملات</h2>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>بازار</th><th>کارمزد سفارش بازار</th><th>کارمزد سفارش محدود</th><th>حداقل مقدار</th><th>حداقل مبلغ (تومان)</th></tr></thead>
+        <tbody>
+        <% markets.forEach(function (m) { %>
+          <tr>
+            <td><%= m.symbol %></td>
+            <td class="num"><%= (Number(m.taker_fee) * 100).toFixed(2) %>%</td>
+            <td class="num"><%= (Number(m.maker_fee) * 100).toFixed(2) %>%</td>
+            <td class="num"><%= helpers.fixed(m.min_qty, m.qty_scale) %> <%= m.base_symbol %></td>
+            <td class="num"><%= helpers.fa(m.min_notional, 0) %></td>
+          </tr>
+        <% }); %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card mt2">
+    <h2 class="card-title">محدودیت برداشت بر اساس سطح احراز هویت</h2>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>سطح</th><th>سقف برداشت روزانه (تومان)</th><th>سقف معامله روزانه (تومان)</th></tr></thead>
+        <tbody>
+          <tr><td>سطح ۰ (بدون احراز هویت)</td><td class="num"><%= helpers.fa(limits.level0_daily_withdraw_irt, 0) %></td><td class="num"><%= helpers.fa(limits.level0_daily_trade_irt, 0) %></td></tr>
+          <tr><td>سطح ۱ (کد ملی + سلفی)</td><td class="num"><%= helpers.fa(limits.level1_daily_withdraw_irt, 0) %></td><td class="num"><%= helpers.fa(limits.level1_daily_trade_irt, 0) %></td></tr>
+          <tr><td>سطح ۲ (تایید کامل)</td><td class="num"><%= helpers.fa(limits.level2_daily_withdraw_irt, 0) %></td><td class="num"><%= helpers.fa(limits.level2_daily_trade_irt, 0) %></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<%- include('../partials/footer') %>

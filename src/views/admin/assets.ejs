@@ -1,0 +1,33 @@
+<%- include('../partials/admin_head') %>
+<div class="card mb2">
+  <div class="between"><b>منبع قیمت</b><span class="pill">منبع فعال: <%= priceState.source %> · نرخ تتر: <span class="num"><%= helpers.fa(priceState.usdtToman, 0) %></span> تومان</span></div>
+  <% if (priceState.lastError) { %><div class="tiny down mt1"><%= priceState.lastError %></div><% } %>
+  <form method="post" action="/admin/prices/refresh" class="mt1"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm" type="submit">به‌روزرسانی دستی قیمت‌ها</button></form>
+</div>
+<% rows.forEach(function (a) { %>
+  <form method="post" action="/admin/assets/<%= a.id %>" class="card mb2">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="between mb2">
+      <b><%= a.symbol %> <span class="tiny muted"><%= a.name_fa %></span></b>
+      <div class="row tiny">
+        <label class="row" style="margin:0"><input type="checkbox" name="enabled" style="width:auto" <%= a.enabled ? 'checked' : '' %>> فعال</label>
+        <label class="row" style="margin:0"><input type="checkbox" name="deposit_enabled" style="width:auto" <%= a.deposit_enabled ? 'checked' : '' %>> واریز</label>
+        <label class="row" style="margin:0"><input type="checkbox" name="withdraw_enabled" style="width:auto" <%= a.withdraw_enabled ? 'checked' : '' %>> برداشت</label>
+      </div>
+    </div>
+    <div class="detail-grid">
+      <div class="form-group"><label>نام فارسی</label><input name="name_fa" value="<%= a.name_fa %>"></div>
+      <div class="form-group"><label>نام انگلیسی</label><input name="name_en" value="<%= a.name_en %>" class="ltr"></div>
+      <div class="form-group"><label>اعشار</label><input name="decimals" value="<%= a.decimals %>" class="ltr"></div>
+      <div class="form-group"><label>کارمزد برداشت</label><input name="withdraw_fee" value="<%= helpers.fixed(a.withdraw_fee, 8) %>" class="ltr"></div>
+      <div class="form-group"><label>حداقل برداشت</label><input name="min_withdraw" value="<%= helpers.fixed(a.min_withdraw, 8) %>" class="ltr"></div>
+      <div class="form-group"><label>نماد منبع قیمت</label><input name="price_source" value="<%= a.price_source || '' %>" class="ltr"></div>
+      <div class="form-group"><label>ترتیب</label><input name="sort" value="<%= a.sort %>" class="ltr"></div>
+    </div>
+    <div class="form-group"><label>شبکه‌ها و آدرس واریز (JSON)</label><textarea name="networks" rows="3" class="ltr"><%= JSON.stringify(a.networks || []) %></textarea>
+      <div class="hint ltr">[{"network":"TRC20","address":"T...","memo":"","enabled":true}]</div></div>
+    <div class="between"><span class="tiny muted">قیمت: <span class="num"><%= helpers.fa(a.irt_price, 0) %></span> تومان</span>
+      <button class="btn btn-sm btn-primary" type="submit">ذخیره</button></div>
+  </form>
+<% }); %>
+<%- include('../partials/admin_foot') %>

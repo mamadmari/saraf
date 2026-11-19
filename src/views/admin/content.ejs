@@ -1,0 +1,53 @@
+<%- include('../partials/admin_head') %>
+<div class="grid grid-2">
+  <div class="card">
+    <h2 class="card-title">اطلاعیه جدید</h2>
+    <form method="post" action="/admin/content/announcements">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="form-group"><label>عنوان</label><input name="title" required></div>
+      <div class="form-group"><label>متن</label><textarea name="body" rows="3" required></textarea></div>
+      <div class="form-group"><label>نوع</label><select name="kind"><option value="info">اطلاعیه</option><option value="success">خبر خوب</option><option value="warning">هشدار</option></select></div>
+      <button class="btn btn-primary btn-sm" type="submit">ثبت اطلاعیه</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2 class="card-title">اطلاعیه‌های موجود</h2>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>عنوان</th><th>وضعیت</th><th>تاریخ</th><th></th></tr></thead>
+      <tbody><% announcements.forEach(function (a) { %>
+        <tr><td class="small"><%= a.title %></td>
+          <td><span class="badge <%= a.active ? 'success' : 'info' %>"><%= a.active ? 'فعال' : 'غیرفعال' %></span></td>
+          <td class="tiny muted"><%= helpers.faDate(a.created_at) %></td>
+          <td><form method="post" action="/admin/content/announcements/<%= a.id %>/toggle"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm" type="submit">تغییر وضعیت</button></form></td></tr>
+      <% }); %></tbody>
+    </table></div>
+    <% if (!announcements.length) { %><div class="empty">اطلاعیه‌ای ثبت نشده است.</div><% } %>
+  </div>
+</div>
+
+<div class="card mt2">
+  <h2 class="card-title">صفحات سایت</h2>
+  <p class="tiny muted">صفحاتی مانند «درباره ما»، «قوانین» و «سوالات متداول». نامک باید انگلیسی و بدون فاصله باشد.</p>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>نامک</th><th>عنوان</th><th>آخرین ویرایش</th><th></th></tr></thead>
+    <tbody><% pages.forEach(function (p) { %>
+      <tr><td class="ltr"><%= p.slug %></td><td class="small"><%= p.title %></td><td class="tiny muted"><%= helpers.faDate(p.updated_at) %></td>
+        <td><button class="btn btn-sm" type="button" onclick="document.getElementById('e-<%= p.slug %>').style.display='block'">ویرایش</button></td></tr>
+      <tr id="e-<%= p.slug %>" style="display:none"><td colspan="4">
+        <form method="post" action="/admin/content/pages">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="hidden" name="slug" value="<%= p.slug %>">
+          <div class="form-group"><label>عنوان</label><input name="title" value="<%= p.title %>"></div>
+          <div class="form-group"><label>متن</label><textarea name="body" rows="6"><%= p.body %></textarea></div>
+          <button class="btn btn-sm btn-primary" type="submit">ذخیره</button>
+        </form></td></tr>
+    <% }); %></tbody>
+  </table></div>
+  <form method="post" action="/admin/content/pages" class="row mt2">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input name="slug" placeholder="نامک صفحه" class="ltr" style="max-width:180px">
+    <input name="title" placeholder="عنوان" style="max-width:220px">
+    <button class="btn btn-sm" type="submit">افزودن / ذخیره صفحه</button>
+  </form>
+</div>
+<%- include('../partials/admin_foot') %>

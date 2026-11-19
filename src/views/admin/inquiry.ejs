@@ -1,0 +1,25 @@
+<%- include('../partials/admin_head') %>
+<div class="card">
+  <div class="box-head"><span>استعلام شماره کارت و تبدیل به شبا</span></div>
+  <form method="post" action="/admin/inquiry" style="padding:14px;display:grid;gap:10px;max-width:520px">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="form-group"><label>شماره کارت (16 رقم)</label><input name="card" class="ltr" inputmode="numeric" maxlength="19" value="<%= card || '' %>" required placeholder="6037XXXXXXXXXXXX"></div>
+    <button class="btn btn-primary" type="submit"><svg><use href="#i-search"/></svg>استعلام بگیر</button>
+    <div class="hint">نام صاحب کارت و شماره شبا به‌صورت همزمان استعلام می‌شود (سرویس api.ir).</div>
+  </form>
+  <% if (error) { %><div style="padding:0 14px 14px"><div class="flash error" style="margin:0"><%= error %></div></div><% } %>
+</div>
+
+<% if (result) { %>
+<div class="card mt2">
+  <div class="box-head"><span>نتیجه استعلام</span></div>
+  <div class="detail-grid" style="padding:14px">
+    <div class="item"><span class="tiny muted">نام صاحب کارت</span><b><%= (result.iban && result.iban.name) || (result.info && result.info.name) || '—' %></b></div>
+    <div class="item"><span class="tiny muted">شماره شبا</span><b class="ltr"><%= (result.iban && result.iban.iban) || '—' %></b></div>
+    <div class="item"><span class="tiny muted">بانک</span><b><%= (result.iban && result.iban.bankName) || '—' %></b></div>
+    <div class="item"><span class="tiny muted">وضعیت استعلام</span><b><%= (result.iban && result.iban.ok) ? 'موفق' : 'ناموفق' %></b></div>
+  </div>
+  <% if (result.iban && result.iban.message) { %><div class="tiny muted" style="padding:0 14px 14px"><%= result.iban.message %></div><% } %>
+</div>
+<% } %>
+<%- include('../partials/admin_foot') %>

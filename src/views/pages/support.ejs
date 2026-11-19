@@ -1,0 +1,27 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<div class="container mt3">
+  <div class="split">
+    <%- include('../partials/account_nav', { active: 'support' }) %>
+    <div>
+  <div class="between mb2">
+    <h1 style="font-size:24px">پشتیبانی</h1>
+    <a class="btn btn-primary" href="/support/new">تیکت جدید</a>
+  </div>
+  <div class="card">
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>موضوع</th><th>دسته</th><th>وضعیت</th><th>پیام‌ها</th><th>آخرین به‌روزرسانی</th></tr></thead>
+      <tbody>
+      <% rows.forEach(function (t) { %>
+        <tr><td><a href="/support/<%= t.id %>"><%= t.subject %></a></td><td class="tiny muted"><%= t.category %></td>
+          <td><span class="badge <%= t.status === 'closed' ? 'info' : t.status === 'answered' ? 'success' : 'warning' %>"><%= helpers.statusFa(t.status) %></span></td>
+          <td class="num"><%= helpers.fa(t.messages, 0) %></td><td class="tiny muted"><%= helpers.relative(t.updated_at) %></td></tr>
+      <% }); %>
+      </tbody>
+    </table></div>
+    <% if (!rows.length) { %><div class="empty">تیکتی ندارید. برای شروع «تیکت جدید» را بزنید.</div><% } %>
+    </div>
+  </div>
+</div>
+</div>
+<%- include('../partials/footer') %>

@@ -1,0 +1,60 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<% var rows = (typeof allMarkets !== 'undefined' && allMarkets && allMarkets.length ? allMarkets : (markets || [])).slice(0, 10); %>
+<main class="m-wrap">
+  <section class="m-hero">
+    <h1>خرید و فروش رمزارز</h1>
+    <p>لحظه‌ای، امن و با تومان</p>
+    <form class="m-search" action="/markets" method="get">
+      <svg><use href="#si-search"/></svg>
+      <input type="search" name="q" placeholder="جستجوی رمزارز…" aria-label="جستجوی رمزارز">
+    </form>
+    <div class="m-cta">
+      <a class="m-btn m-btn-primary" href="/markets"><svg><use href="#si-swap"/></svg>شروع معامله</a>
+      <% if (currentUser) { %>
+        <a class="m-btn" href="/wallet/deposit"><svg><use href="#si-plus"/></svg>شارژ کیف پول</a>
+      <% } else { %>
+        <a class="m-btn" href="/guide"><svg><use href="#si-file"/></svg>راهنما</a>
+      <% } %>
+    </div>
+  </section>
+
+  <section class="m-quick">
+    <% if (currentUser) { %>
+      <a href="/wallet"><span class="q-ic blue"><svg><use href="#si-wallet"/></svg></span>کیف پول</a>
+      <a href="/wallet/deposit"><span class="q-ic green"><svg><use href="#si-plus"/></svg></span>واریز</a>
+      <a href="/account/kyc"><span class="q-ic amber"><svg><use href="#si-id"/></svg></span>احراز هویت</a>
+      <a href="/guide"><span class="q-ic red"><svg><use href="#si-file"/></svg></span>راهنما</a>
+    <% } else { %>
+      <a href="/markets"><span class="q-ic blue"><svg><use href="#si-chart"/></svg></span>بازارها</a>
+      <a href="/markets"><span class="q-ic green"><svg><use href="#si-grid"/></svg></span>رمزارزها</a>
+      <a href="/guide"><span class="q-ic amber"><svg><use href="#si-file"/></svg></span>راهنما</a>
+      <a href="/support"><span class="q-ic red"><svg><use href="#si-ticket"/></svg></span>پشتیبانی</a>
+    <% } %>
+  </section>
+
+  <section class="m-sec">
+    <div class="m-sec-head"><h2>قیمت لحظه‌ای</h2><a href="/markets">همه <svg><use href="#si-arrow"/></svg></a></div>
+    <div class="m-list">
+      <% rows.forEach(function (m) { %>
+        <% var ic = helpers.icon(m.base_symbol); var chg = Number(m.change_24h) || 0; %>
+        <a class="mrow" href="/markets?symbol=<%= m.symbol %>#trader">
+          <% if (ic) { %><img src="<%= ic %>" alt="<%= m.base_symbol %>" loading="lazy"><% } else { %><span class="mrow-ic"><%= String(m.base_symbol || '').slice(0, 3) %></span><% } %>
+          <div class="mrow-main"><b><%= m.base_name %></b><small class="ltr"><%= m.symbol %></small></div>
+          <div class="mrow-price"><b class="num"><%= helpers.fa(m.last_price, 0) %></b><small>تومان</small></div>
+          <span class="mchg <%= chg >= 0 ? 'up' : 'down' %>"><%= chg >= 0 ? '▲' : '▼' %> <%= helpers.fixed(Math.abs(chg), 2) %>%</span>
+        </a>
+      <% }); %>
+    </div>
+  </section>
+
+  <section class="m-sec">
+    <div class="m-sec-head"><h2>چرا <%= appName %>؟</h2></div>
+    <div class="m-feat">
+      <div><span class="q-ic green"><svg><use href="#si-shield"/></svg></span><b>امنیت چندلایه</b><small>ورود دومرحله‌ای</small></div>
+      <div><span class="q-ic blue"><svg><use href="#si-swap"/></svg></span><b>تسویه آنی</b><small>خرید و فروش لحظه‌ای</small></div>
+      <div><span class="q-ic amber"><svg><use href="#si-id"/></svg></span><b>احراز هویت سریع</b><small>کمتر از چند دقیقه</small></div>
+    </div>
+  </section>
+</main>
+<%- include('../partials/footer') %>

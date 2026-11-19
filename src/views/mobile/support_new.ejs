@@ -1,0 +1,20 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main class="m-wrap">
+  <div class="m-title"><h1>تیکت جدید</h1><a class="m-btn" href="/support">بازگشت</a></div>
+  <% if (typeof error !== 'undefined' && error) { %><div class="m-alert err"><%= error %></div><% } %>
+  <section class="m-card">
+    <form method="post" action="/support/new" class="m-form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="form-group"><label>موضوع</label><input name="subject" required placeholder="خلاصه مشکل"></div>
+      <div class="form-group"><label>دسته‌بندی</label><select name="category">
+        <option value="deposit">واریز</option><option value="withdraw">برداشت</option>
+        <option value="trade">معامله</option><option value="kyc">احراز هویت</option>
+        <option value="security">امنیت</option><option value="other">سایر</option>
+      </select></div>
+      <div class="form-group"><label>متن پیام</label><textarea name="body" rows="6" required placeholder="جزئیات را بنویسید..."></textarea></div>
+      <button class="m-btn m-btn-primary m-btn-block" type="submit">ارسال تیکت</button>
+    </form>
+  </section>
+</main>
+<%- include('../partials/footer') %>

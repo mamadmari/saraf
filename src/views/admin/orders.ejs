@@ -1,0 +1,31 @@
+<%- include('../partials/admin_head') %>
+<div class="tabs-line">
+  <% [['','همه'],['open','باز'],['partially_filled','نیمه انجام'],['filled','انجام شده'],['canceled','لغو شده']].forEach(function (s) { %>
+    <a href="/admin/orders?status=<%= s[0] %>" class="<%= (status || '') === s[0] ? 'active' : '' %>"><%= s[1] %></a>
+  <% }); %>
+</div>
+<div class="card">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>#</th><th>کاربر</th><th>بازار</th><th>سمت</th><th>نوع</th><th>قیمت</th><th>مقدار</th><th>انجام شده</th><th>وضعیت</th><th>زمان</th><th></th></tr></thead>
+    <tbody>
+    <% rows.forEach(function (o) { %>
+      <tr><td><%= o.id %></td><td class="ltr tiny"><a href="/admin/users/<%= o.user_id %>"><%= o.phone %></a></td>
+        <td><%= o.symbol %></td><td class="tiny"><%= helpers.statusFa(o.side) %></td><td class="tiny"><%= helpers.statusFa(o.type) %></td>
+        <td class="num"><%= helpers.fa(o.price, 0) %></td><td class="num"><%= helpers.fixed(o.qty, 6) %></td><td class="num muted"><%= helpers.fixed(o.filled_qty, 6) %></td>
+        <td><span class="badge <%= o.status === 'filled' ? 'success' : o.status === 'canceled' ? 'danger' : 'warning' %>"><%= helpers.statusFa(o.status) %></span></td>
+        <td class="tiny muted"><%= helpers.faDateTime(o.created_at) %></td>
+        <td><% if (['open','partially_filled'].includes(o.status)) { %>
+          <form method="post" action="/admin/orders/<%= o.id %>/cancel"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-danger" type="submit" data-confirm="لغو سفارش؟">لغو</button></form><% } %></td></tr>
+    <% }); %>
+    </tbody>
+  </table></div>
+  <% if (!rows.length) { %><div class="empty">سفارشی وجود ندارد.</div><% } %>
+</div>
+<% if (totalPages > 1) { %>
+<div class="row mt2">
+  <% for (var i = 1; i <= Math.min(totalPages, 20); i++) { %>
+    <a class="btn btn-sm <%= i === pageNum ? 'btn-primary' : '' %>" href="/admin/orders?page=<%= i %><%= status ? '&status=' + status : '' %>"><%= i %></a>
+  <% } %>
+</div>
+<% } %>
+<%- include('../partials/admin_foot') %>

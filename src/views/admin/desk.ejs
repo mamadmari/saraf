@@ -1,0 +1,159 @@
+<%- include('../partials/admin_head') %>
+<% var isSell = side !== 'buy_from_user'; %>
+<div class="card flush">
+  <div class="box-head">
+    <span><%= sideLabel %> <span class="tiny muted">(<%= helpers.fa(counts.all, 0) %> سفارش)</span></span>
+    <div class="row">
+      <a class="btn btn-sm <%= !isSell ? 'btn-primary' : '' %>" href="/admin/desk?side=buy_from_user"><svg><use href="#i-plus"/></svg>خرید از کاربر</a>
+      <a class="btn btn-sm <%= isSell ? 'btn-primary' : '' %>" href="/admin/desk?side=sell_to_user"><svg><use href="#i-minus"/></svg>فروش به کاربر</a>
+      <button class="btn btn-sm btn-warn" type="button" data-toggle-row="new-desk"><svg><use href="#i-plus"/></svg>سفارش جدید</button>
+    </div>
+  </div>
+
+  <div class="filters">
+    <form method="get" action="/admin/desk" class="grow">
+      <input type="hidden" name="side" value="<%= side %>">
+      <% if (status) { %><input type="hidden" name="status" value="<%= status %>"><% } %>
+      <input type="search" name="q" value="<%= q || '' %>" placeholder="شماره سفارش، موبایل، نام یا TxID">
+      <button class="btn btn-sm btn-primary" type="submit"><svg><use href="#i-search"/></svg>جستجو</button>
+      <% if (q || status || filterUser) { %><a class="btn btn-sm" href="/admin/desk?side=<%= side %>">حذف فیلترها</a><% } %>
+      <% if (filterUser) { %><span class="pill">کاربر: <%= filterUser.full_name || filterUser.phone %></span><% } %>
+    </form>
+    <div class="grow">
+      <span class="pill">مجموع مبلغ فهرست: <b><%= helpers.fa(sum ? sum.total : 0, 0) %></b> تومان</span>
+    </div>
+  </div>
+
+  <div style="padding:10px 14px 0">
+    <div class="tabs-line">
+      <a href="/admin/desk?side=<%= side %>" class="<%= !status ? 'active' : '' %>">همه <span class="tiny muted">(<%= helpers.fa(counts.all, 0) %>)</span></a>
+      <a href="/admin/desk?side=<%= side %>&status=pending" class="<%= status === 'pending' ? 'active' : '' %>">در انتظار <span class="tiny muted">(<%= helpers.fa(counts.pending || 0, 0) %>)</span></a>
+      <a href="/admin/desk?side=<%= side %>&status=completed" class="<%= status === 'completed' ? 'active' : '' %>">تحویل داده شده <span class="tiny muted">(<%= helpers.fa(counts.completed || 0, 0) %>)</span></a>
+      <a href="/admin/desk?side=<%= side %>&status=canceled" class="<%= status === 'canceled' ? 'active' : '' %>">لغو شده <span class="tiny muted">(<%= helpers.fa(counts.canceled || 0, 0) %>)</span></a>
+    </div>
+  </div>  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <% if (isSell) { %>
+          <tr>
+            <th>شماره سفارش</th><th>کاربر</th><th>درگاه پرداخت</th><th>IRT</th><th>مقدار ارز</th>
+            <th>مبلغ</th><th>کارمزد</th><th>نوع رمزارز</th><th>وضعیت پرداخت</th><th>وضعیت تحویل</th>
+            <th>زمان</th><th>پلتفرم</th><th>ابزار</th>
+          </tr>
+        <% } else { %>
+          <tr>
+            <th>شماره سفارش</th><th>کاربر</th><th>رمز ارز</th><th>مقدار</th><th>نرخ لحظه</th>
+            <th>نرخ جهانی USD</th><th>مبلغ سفارش - تومان</th><th>تاریخ و زمان</th>
+            <th>کیف پول ارسال کننده / TxID</th><th>وضعیت</th>
+          </tr>
+        <% } %>
+      </thead>
+      <tbody>
+      <% rows.forEach(function (d) { %>
+        <% var usd = (typeof usdtRate !== 'undefined' && usdtRate && Number(usdtRate) > 0) ? (Number(d.rate) / Number(usdtRate)) : 0; %>
+        <% if (isSell) { %>
+          <tr>
+            <td class="num"><a href="/admin/desk/<%= d.id %>"><b><%= d.id %></b></a></td>
+            <td class="right" style="min-width:110px">
+              <a href="/admin/users/<%= d.user_id %>"><b><%= d.full_name || d.phone %></b></a>
+              <div class="tiny muted ltr"><%= d.phone %></div>
+            </td>
+            <td class="tiny"><%= d.pay_method || 'موجودی کیف پول' %></td>
+            <td class="num tiny"><%= helpers.fa(d.deposit_amount || 0, 0) %></td>
+            <td class="num"><%= helpers.fixed(d.amount, d.decimals) %> <span class="tiny muted"><%= d.symbol %></span></td>
+            <td class="num"><b><%= helpers.fa(d.total, 0) %></b></td>
+            <td class="num tiny"><%= helpers.fa(d.fee || 0, 0) %></td>
+            <td class="tiny"><%= d.name_fa %> <span class="muted ltr">(<%= d.symbol %>)</span></td>
+            <td><span class="badge <%= (d.pay_status === 'paid' || d.status === 'completed') ? 'success' : 'warning' %>"><%= (d.pay_status === 'paid' || d.status === 'completed') ? 'پرداخت شده' : 'پرداخت نشده' %></span></td>
+            <td>
+              <span class="badge <%= d.status === 'completed' ? 'success' : (d.status === 'canceled' ? 'danger' : 'warning') %>">
+                <%= d.status === 'completed' ? 'تحویل داده شده' : (d.status === 'canceled' ? 'لغو شده' : 'در انتظار تحویل') %>
+              </span>
+            </td>
+            <td class="tiny muted num"><%= helpers.faDateTime(d.created_at) %></td>
+            <td class="tiny"><%= d.platform || 'سایت' %></td>
+            <td>
+              <div class="form-row" style="justify-content:center">
+                <a class="btn btn-sm btn-info" href="/admin/desk/<%= d.id %>"><svg><use href="#i-eye"/></svg>مشاهده</a>
+                <% if (d.status === 'pending') { %>
+                  <a class="btn btn-sm btn-primary" href="/admin/desk/<%= d.id %>"><svg><use href="#i-check"/></svg>جزئیات و تحویل</a>
+                <% } %>
+              </div>
+            </td>
+          </tr>
+        <% } else { %>
+          <tr>
+            <td class="num"><a href="/admin/desk/<%= d.id %>"><b><%= d.id %></b></a></td>
+            <td class="right" style="min-width:110px">
+              <a href="/admin/users/<%= d.user_id %>"><b><%= d.full_name || d.phone %></b></a>
+              <div class="tiny muted ltr"><%= d.phone %></div>
+            </td>
+            <td class="tiny"><%= d.name_fa %> <span class="muted ltr">(<%= d.symbol %>)</span></td>
+            <td class="num"><%= helpers.fixed(d.amount, d.decimals) %></td>
+            <td class="num"><%= helpers.fa(d.rate, 0) %></td>
+            <td class="num tiny"><%= usd ? Number(usd).toFixed(2) : '—' %></td>
+            <td class="num"><b><%= helpers.fa(d.total, 0) %></b></td>
+            <td class="tiny muted num"><%= helpers.faDateTime(d.created_at) %></td>
+            <td>
+              <div class="txid-box">
+                <span title="<%= d.txid || '' %>"><%= d.txid || '—' %></span>
+                <% if (d.txid) { %><button class="copy-mini" type="button" data-copy-text="<%= d.txid %>" title="کپی"><svg><use href="#i-copy"/></svg></button><% } %>
+              </div>
+            </td>
+            <td>
+              <span class="badge <%= d.status === 'completed' ? 'success' : (d.status === 'canceled' ? 'danger' : 'warning') %>">
+                <%= d.status === 'completed' ? 'واریز به کیف پول کاربر' : (d.status === 'canceled' ? 'رد شده' : 'بررسی نشده') %>
+              </span>
+              <% if (d.status === 'pending') { %>
+                <div class="form-row mt1" style="justify-content:center">
+                  <form method="post" action="/admin/desk/<%= d.id %>/confirm" class="inline-form">
+                    <input type="hidden" name="_csrf" value="<%= csrf %>">
+                    <button class="btn btn-sm btn-primary" type="submit" data-confirm="تایید و واریز مبلغ به کیف پول کاربر؟">تایید و واریز مبلغ</button>
+                  </form>
+                  <a class="btn btn-sm btn-danger" href="/admin/desk/<%= d.id %>"><svg><use href="#i-close"/></svg>رد با علت</a>
+                </div>
+              <% } %>
+            </td>
+          </tr>
+        <% } %>
+      <% }); %>
+      </tbody>
+    </table>
+    <% if (!rows.length) { %><div class="empty">سفارشی با این فیلتر یافت نشد.</div><% } %>
+  </div>
+</div><div class="card new-panel" id="new-desk" hidden>
+  <form method="post" action="/admin/desk" class="grid-form">
+    <div class="card-title"><svg><use href="#i-plus"/></svg>ثبت سفارش جدید (خرید از کاربر / فروش به کاربر)</div>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="form-group"><label>موبایل کاربر</label><input name="phone" class="ltr" required placeholder="09120000000"></div>
+    <div class="form-group"><label>نوع سفارش</label>
+      <select name="side">
+        <option value="sell_to_user" <%= isSell ? 'selected' : '' %>>فروش به کاربر</option>
+        <option value="buy_from_user" <%= !isSell ? 'selected' : '' %>>خرید از کاربر</option>
+      </select>
+    </div>
+    <div class="form-group"><label>رمز ارز</label>
+      <select name="asset"><% (assets || []).forEach(function (a) { %><option value="<%= a.symbol %>"><%= a.name_fa %> (<%= a.symbol %>)</option><% }); %></select>
+    </div>
+    <div class="form-group"><label>مقدار</label><input name="amount" class="ltr" required placeholder="0"></div>
+    <div class="form-group"><label>نرخ (تومان)</label><input name="rate" class="ltr" placeholder="خالی = قیمت لحظه‌ای"></div>
+    <div class="form-group"><label>کارمزد (تومان)</label><input name="fee" class="ltr" placeholder="0"></div>
+    <div class="form-group"><label>شبکه انتقال</label><input name="network" class="ltr" placeholder="TRC20 / BEP20 ..."></div>
+    <div class="form-group"><label>کیف پول ارسال کننده</label><input name="wallet_address" class="ltr" placeholder="آدرس ولت"></div>
+    <div class="form-group"><label>هش تراکنش / TxID</label><input name="txid" class="ltr"></div>
+    <div class="form-group"><label>روش پرداخت</label>
+      <select name="pay_method">
+        <option value="balance">موجودی کیف پول</option>
+        <option value="gateway">درگاه پرداخت</option>
+        <option value="card">کارت به کارت</option>
+      </select>
+    </div>
+    <div class="form-group"><label>پلتفرم</label><input name="platform" value="سایت"></div>
+    <div class="form-group" style="grid-column:1/-1"><label>توضیحات</label><input name="note"></div>
+    <div class="form-footer">
+      <button class="btn btn-primary" type="submit"><svg><use href="#i-check"/></svg>ثبت سفارش</button>
+      <a class="btn btn-danger" href="#" data-toggle-row="new-desk"><svg><use href="#i-x"/></svg>بازگشت</a>
+    </div>
+  </form>
+</div>
+<%- include('../partials/admin_foot') %>

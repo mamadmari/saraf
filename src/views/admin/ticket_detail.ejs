@@ -1,0 +1,48 @@
+<%- include('../partials/admin_head') %>
+<div class="card">
+  <div class="between">
+    <div class="row">
+      <span class="badge <%= ticket.status === 'closed' ? 'muted' : (ticket.status === 'answered' ? 'success' : 'warning') %>"><%= helpers.statusFa(ticket.status) %></span>
+      <h2 style="font-size:15px"><%= ticket.subject %></h2>
+    </div>
+    <div class="row">
+      <span class="chip"><%= ticket.phone || 'مهمان' %></span>
+      <a class="btn btn-sm" href="/admin/tickets"><svg><use href="#i-list"/></svg>لیست تیکت‌ها</a>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title"><svg><use href="#i-ticket"/></svg>گفتگو</div>
+  <div class="thread">
+    <% (messages || []).forEach(function (m) { %>
+      <div class="bubble <%= m.is_staff ? 'staff' : '' %>">
+        <div class="meta">
+          <b><%= m.is_staff ? 'کارشناس' : 'کاربر' %></b>
+          <% if (m.phone) { %><span class="ltr"><%= m.phone %></span><% } %>
+          <span class="num"><%= helpers.faDateTime(m.created_at) %></span>
+        </div>
+        <div class="body"><%= m.body %></div>
+      </div>
+    <% }); %>
+    <% if (!messages || !messages.length) { %><div class="empty">پیامی ثبت نشده است.</div><% } %>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title"><svg><use href="#i-mail"/></svg>پاسخ به تیکت</div>
+  <form method="post" action="/admin/tickets/<%= ticket.id %>/reply">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="form-group">
+      <label>متن پاسخ</label>
+      <textarea name="body" rows="5" required placeholder="پاسخ خود را بنویسید…"></textarea>
+    </div>
+    <div class="row">
+      <button class="btn btn-primary" type="submit"><svg><use href="#i-check"/></svg>ارسال پاسخ</button>
+      <button class="btn btn-danger" type="submit" formaction="/admin/tickets/<%= ticket.id %>/close" data-confirm="تیکت بسته شود؟">
+        <svg><use href="#i-x"/></svg>بستن تیکت
+      </button>
+    </div>
+  </form>
+</div>
+<%- include('../partials/admin_foot') %>

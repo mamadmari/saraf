@@ -1,0 +1,26 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<div class="container mt3">
+  <div class="page-head">
+    <div>
+      <h1>بازارها</h1>
+      <div class="sub">قیمت لحظه‌ای <%= helpers.fa((allMarkets || markets).length, 0) %> بازار ریالی · نمایش و معامله یکسان با صفحه رمزارزها</div>
+    </div>
+    <form class="search-line" method="get" action="/markets">
+      <input type="search" name="q" value="<%= query || '' %>" placeholder="جستجوی رمزارز یا نماد...">
+      <button class="btn btn-sm btn-primary" type="submit"><svg><use href="#si-search"/></svg>جستجو</button>
+      <% if (query) { %><a class="btn btn-sm" href="/markets">همه</a><% } %>
+    </form>
+  </div>
+
+  <%- include('../partials/coin_cards', { cardRows: markets, limit: 4 }) %>
+
+  <div class="card mt3">
+    <div class="sec-head" style="margin-bottom:12px">
+      <h2><%= query ? 'نتیجه جستجو: ' + query : 'همه بازارها' %></h2>
+      <span class="duo-note">بر اساس آخرین قیمت‌های ثبت‌شده بازار</span>
+    </div>
+    <%- include('../partials/market_table', { marketRows: markets }) %>
+  </div>
+</div>
+<%- include('../partials/footer') %>

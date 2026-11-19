@@ -1,0 +1,66 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main class="m-wrap">
+  <div class="m-title"><h1>احراز هویت</h1></div>
+
+  <section class="m-card">
+    <div class="mb-top" style="color:var(--muted)"><span>سطح فعلی</span><b><%= Number(user.level) >= 2 ? 'سطح ۲ - تایید کامل' : (Number(user.level) === 1 ? 'سطح ۱' : 'سطح ۰') %></b></div>
+    <div class="m-kvlist" style="margin-top:10px">
+      <% [['۱','اطلاعات بانکی', user.kyc1_status], ['۲','مدرک شناسایی', user.kyc2_status], ['۳','سلفی با مدرک', user.kyc3_status]].forEach(function (s) { %>
+        <div class="r"><span><%= s[0] %>. <%= s[1] %></span><b class="<%= s[2] === 'approved' ? 'up' : (s[2] === 'pending' ? '' : 'muted') %>"><%= helpers.statusFa(s[2] || 'pending') %></b></div>
+      <% }); %>
+    </div>
+  </section>
+
+  <section class="m-card">
+    <h2 class="m-card-title">مرحله ۱ — کد ملی، کارت و تاریخ تولد</h2>
+    <% if (user.kyc1_status === 'approved') { %>
+      <div class="m-kvlist">
+        <div class="r"><span>کارت بانکی</span><b class="ltr"><%= '**** ' + String(user.card_number || '').slice(-4) %></b></div>
+        <div class="r"><span>شبا</span><b class="ltr tiny"><%= user.sheba || '—' %></b></div>
+        <div class="r"><span>تاریخ تولد</span><b><%= user.birth_date ? helpers.faDate(user.birth_date) : '—' %></b></div>
+      </div>
+    <% } else { %>
+      <p class="m-note" style="margin:0 0 10px">اطلاعات باید به نام خودتان باشد؛ تطابق موبایل و کارت با کد ملی استعلام می‌شود.</p>
+      <form method="post" action="/account/kyc/stage1" class="m-form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="form-group"><label>کد ملی</label><input name="national_id" class="ltr" inputmode="numeric" maxlength="10" value="<%= user.national_id || '' %>" placeholder="0012345678" required></div>
+        <div class="form-group"><label>شماره کارت</label><input name="card_number" class="ltr" inputmode="numeric" maxlength="19" placeholder="6037-9911-1234-5678" required></div>
+        <div class="form-group"><label>تاریخ تولد (شمسی)</label><input name="birth_date" class="ltr" data-jdate data-jminage="60" placeholder="۱۳۷۰/۰۵/۱۲" required></div>
+        <button class="m-btn m-btn-primary m-btn-block" type="submit">ثبت و بررسی تطابق</button>
+      </form>
+    <% } %>
+  </section>
+
+  <section class="m-card">
+    <h2 class="m-card-title">مرحله ۲ — مدرک شناسایی</h2>
+    <% if (user.kyc2_status === 'approved') { %><div class="m-alert ok">مدرک شما تایید شده است.</div>
+    <% } else if (user.kyc2_status === 'pending') { %><div class="m-alert warn">مدرک در صف بررسی است.</div>
+    <% } else if (user.kyc1_status !== 'approved') { %><div class="m-alert warn">ابتدا مرحله ۱ را تکمیل کنید.</div>
+    <% } else { %>
+      <% if (user.kyc2_status === 'rejected' && doc2 && doc2.admin_note) { %><div class="m-alert err">دلیل رد: <%= doc2.admin_note %></div><% } %>
+      <form method="post" action="/account/kyc/stage2?_csrf=<%= csrf %>" enctype="multipart/form-data" class="m-form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="form-group"><label>نوع مدرک</label><select name="kind"><option value="national_card">کارت ملی</option><option value="birth_certificate">شناسنامه</option></select></div>
+        <div class="form-group"><label>تصویر مدرک</label><input type="file" name="doc" accept="image/*,.pdf" required><div class="m-note">jpg / png / pdf — حداکثر ۵ مگابایت</div></div>
+        <button class="m-btn m-btn-primary m-btn-block" type="submit">ارسال برای بررسی</button>
+      </form>
+    <% } %>
+  </section>
+
+  <section class="m-card">
+    <h2 class="m-card-title">مرحله ۳ — سلفی با مدرک</h2>
+    <% if (user.kyc3_status === 'approved') { %><div class="m-alert ok">احراز هویت شما کامل است.</div>
+    <% } else if (user.kyc3_status === 'pending') { %><div class="m-alert warn">سلفی در صف بررسی است.</div>
+    <% } else if (user.kyc2_status !== 'approved') { %><div class="m-alert warn">پس از تایید مدرک (مرحله ۲) می‌توانید سلفی ارسال کنید.</div>
+    <% } else { %>
+      <p class="m-note" style="margin:0 0 10px">عکسی از خودتان به همراه همان مدرک مرحله ۲، بدون ویرایش و با نور کافی.</p>
+      <form method="post" action="/account/kyc/stage3?_csrf=<%= csrf %>" enctype="multipart/form-data" class="m-form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="form-group"><label>تصویر سلفی با مدرک</label><input type="file" name="selfie" accept="image/*" required></div>
+        <button class="m-btn m-btn-primary m-btn-block" type="submit">ارسال برای بررسی</button>
+      </form>
+    <% } %>
+  </section>
+</main>
+<%- include('../partials/footer') %>

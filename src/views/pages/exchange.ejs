@@ -1,0 +1,202 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<% var up = (quote.base.change || 0) >= 0; var myAddrs = (addressBook || []).filter(function (a) { return a.symbol === quote.base.symbol; }); %>
+<div class="container mt3">
+  <div class="hub-tabs">
+    <a href="/account"><svg><use href="#si-grid"/></svg>داشبورد</a>
+    <a href="/trade/USDTIRT" class="active"><svg><use href="#si-swap"/></svg>خرید و فروش</a>
+    <a href="/wallet"><svg><use href="#si-wallet"/></svg>کیف پول</a>
+    <a href="/account/profile"><svg><use href="#si-users"/></svg>حساب کاربری</a>
+  </div>
+
+  <div class="page-head">
+    <div class="row" style="gap:10px">
+      <% if (helpers.icon(quote.base.symbol)) { %><img class="cc-logo" src="<%= helpers.icon(quote.base.symbol) %>" alt="<%= quote.base.symbol %>"><% } %>
+      <div>
+        <h1><%= quote.base.name %> <span class="tiny muted ltr">(<%= quote.base.symbol %>)</span></h1>
+        <div class="sub">خرید و فروش آنی با نرخ بازار · تحویل به ولت شخصی شما</div>
+      </div>
+    </div>
+    <a class="btn btn-sm" href="/markets"><svg><use href="#si-chart"/></svg>بازارها</a>
+  </div>
+
+  <div class="split">
+    <%- include('../partials/account_nav', { active: 'exchange' }) %>
+    <div>
+      <div class="card mb2">
+        <div class="section-title"><h2>انتخاب رمزارز</h2><span class="duo-note"><%= helpers.fa((markets || []).length, 0) %> رمزارز قابل معامله</span></div>
+        <div class="coin-strip">
+          <% (markets || []).forEach(function (m) { %>
+            <a class="coin-chip <%= m.base_symbol === quote.base.symbol ? 'on' : '' %>" href="/trade/<%= m.symbol %>">
+              <% if (m.icon) { %><img src="<%= m.icon %>" alt="<%= m.base_symbol %>"><% } else { %><span class="coin-fallback"><%= m.base_symbol.slice(0, 2) %></span><% } %>
+              <span class="cc-meta"><b><%= m.base_symbol %></b><span class="num"><%= A.toNumber(m.irt_price) > 0 ? helpers.fa(m.irt_price, 0) : '—' %></span></span>
+            </a>
+          <% }); %>
+        </div>
+      </div>
+
+      <div class="instant-grid">
+        <div class="card">
+          <div class="tiny muted">قیمت لحظه‌ای</div>
+          <div class="num" style="font-size:clamp(20px,4vw,28px);font-weight:900"><%= helpers.fa(quote.base.price, 0) %> <span class="tiny muted">تومان</span></div>
+          <div class="row mt1" style="gap:8px">
+            <span class="chg <%= up ? 'up' : 'down' %>"><%= up ? '▲' : '▼' %> <%= Math.abs(quote.base.change || 0).toFixed(2) %>%</span>
+            <span class="pill">کارمزد <%= (A.toNumber(quote.feeRate) * 100).toFixed(2).replace(/\.00$/, '') %>%</span>
+            <span class="pill">حداقل <%= helpers.fa(quote.minNotional, 0) %> تومان</span>
+          </div>
+          <div class="kv-grid" style="padding:12px 0 0;grid-template-columns:1fr">
+            <div class="kv"><span>موجودی تومان</span><b class="num"><%= helpers.fa(balances.irt, 0) %></b></div>
+            <div class="kv"><span>آدرس‌های ثبت‌شده <%= quote.base.symbol %></span><b class="num"><%= helpers.fa(myAddrs.length, 0) %></b></div>
+          </div>
+          <div class="tiny muted mt1">رمزارز خریداری‌شده در صرافی نگهداری نمی‌شود و مستقیم به ولت شما ارسال می‌شود؛ برای فروش، رمزارز را به آدرس صرافی منتقل و هش تراکنش را ثبت کنید.</div>
+        </div>
+
+        <div class="card">
+          <div class="tabs" id="exTabs">
+            <button type="button" class="active buy" data-side="buy">خرید <%= quote.base.symbol %></button>
+            <button type="button" data-side="sell">فروش <%= quote.base.symbol %></button>
+          </div>
+
+          <form method="post" action="/trade/<%= quote.symbol %>/buy" id="buyForm">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <div class="form-group">
+              <label>مبلغ پرداختی (تومان)</label>
+              <input name="amount" id="buyAmount" class="ltr" inputmode="numeric" data-money required placeholder="مثلاً 500,000">
+              <div class="hint">دریافتی تقریبی: <b id="buyOut">—</b> <%= quote.base.symbol %></div>
+            </div>
+            <div class="form-group">
+              <label>شبکه انتقال</label>
+              <select name="network" id="buyNetwork" required>
+                <% (networks || []).forEach(function (n) { if (n.enabled === false) return; %><option value="<%= n.network %>"><%= n.network %></option><% }); %>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>آدرس ولت مقصد</label>
+              <% if (myAddrs.length) { %>
+                <select name="address_id" required>
+                  <% myAddrs.forEach(function (a) { %><option value="<%= a.id %>"><%= a.label %> · <%= a.network %> · <%= a.address.slice(0, 12) %>…</option><% }); %>
+                </select>
+                <div class="hint">آدرس‌های شما در <a href="/account/profile#wallets">حساب کاربری</a> مدیریت می‌شود.</div>
+              <% } else { %>
+                <div class="notice warning"><div class="small">هنوز آدرسی برای <%= quote.base.symbol %> ثبت نکرده‌اید. ابتدا در <a href="/account/profile#wallets"><b>حساب کاربری › آدرس‌های ولت</b></a> یک آدرس ثبت کنید.</div></div>
+              <% } %>
+            </div>
+            <div class="row" style="gap:6px;margin-bottom:10px">
+              <% [100000, 500000, 1000000, 5000000].forEach(function (v) { %>
+                <button class="btn btn-sm" type="button" data-amount="<%= v %>"><%= helpers.fa(v, 0) %> تومان</button>
+              <% }); %>
+            </div>
+            <button class="btn btn-primary btn-block" type="submit" <%= (quote.base.price > 0 && myAddrs.length) ? '' : 'disabled' %>>ثبت سفارش خرید و ارسال به ولت</button>
+          </form>
+
+          <form method="post" action="/trade/<%= quote.symbol %>/sell" id="sellForm" hidden>
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <div class="form-group">
+              <label>مقدار <%= quote.base.symbol %> برای فروش</label>
+              <input name="qty" id="sellQty" class="ltr" inputmode="decimal" required placeholder="0">
+              <div class="hint">دریافتی تقریبی: <b id="sellOut">—</b> تومان</div>
+            </div>
+            <div class="form-group">
+              <label>شبکه انتقال</label>
+              <select name="network" id="sellNetwork" required>
+                <% (networks || []).forEach(function (n) { if (n.enabled === false) return; %><option value="<%= n.network %>"><%= n.network %></option><% }); %>
+              </select>
+            </div>
+            <div class="notice mb1">
+              <div class="tiny muted">آدرس ولت صرافی برای واریز شما</div>
+              <div class="ltr num small" id="ourAddr" style="word-break:break-all">—</div>
+              <button class="btn btn-sm mt1" type="button" id="copyAddr"><svg><use href="#si-copy"/></svg>کپی آدرس</button>
+            </div>
+            <div class="form-group">
+              <label>هش تراکنش (TXID)</label>
+              <input name="txid" class="ltr" required placeholder="0x… / hash" minlength="10">
+              <div class="hint">پس از انتقال رمزارز به آدرس بالا، هش تراکنش را اینجا ثبت کنید.</div>
+            </div>
+            <button class="btn btn-sell btn-block" type="submit">ثبت سفارش فروش</button>
+          </form>
+
+          <% if (!currentUser) { %>
+            <div class="notice warning" style="margin-top:12px">برای ثبت سفارش، ابتدا <a href="/login?next=/trade/<%= quote.symbol %>"><b>وارد حساب</b></a> شوید.</div>
+          <% } %>
+        </div>
+      </div>
+
+      <div class="card mt2" id="history">
+        <div class="section-title"><h2>سفارش‌های من</h2><span class="duo-note">آخرین سفارش‌های <%= quote.base.symbol %></span></div>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>نوع</th><th>مقدار (<%= quote.base.symbol %>)</th><th>مبلغ (تومان)</th><th>شبکه</th><th>وضعیت</th><th>هش تراکنش</th><th>زمان</th><th>عملیات</th></tr></thead>
+          <tbody>
+          <% (orders || []).forEach(function (o) { %>
+            <tr>
+              <td><span class="badge <%= o.side === 'buy' ? 'success' : 'danger' %>"><%= o.side === 'buy' ? 'خرید' : 'فروش' %></span></td>
+              <td class="num"><%= helpers.fixed(o.amount, quote.base.decimals) %></td>
+              <td class="num"><%= helpers.fa(o.total, 0) %></td>
+              <td class="tiny"><%= o.network || '—' %></td>
+              <td><span class="badge <%= o.status === 'done' || o.status === 'completed' ? 'success' : o.status === 'rejected' ? 'danger' : 'warning' %>"><%= helpers.statusFa(o.status) %></span></td>
+              <td class="tiny muted ltr" style="max-width:160px;overflow:hidden;text-overflow:ellipsis"><%= o.txid ? o.txid.slice(0, 16) + '…' : '—' %></td>
+              <td class="tiny muted"><%= helpers.faDateTime(o.created_at) %></td>
+              <td class="tiny"><% if (o.status === 'pending') { %><form method="post" action="/trade/order/<%= o.id %>/cancel" class="inline-form" data-confirm="این سفارش لغو شود؟ مبلغ پرداخت‌شده (در صورت وجود) به کیف پول برمی‌گردد."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-warn cancel-order" type="submit">لغو</button></form><% } else { %>—<% } %></td>
+            </tr>
+          <% }); %>
+          </tbody>
+        </table></div>
+        <% if (!(orders || []).length) { %><div class="empty">هنوز سفارشی ثبت نکرده‌اید.</div><% } %>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var netAddrs = <%- JSON.stringify((networks || []).reduce(function (o, n) { o[n.network] = n.address || ''; return o; }, {})) %>;
+  var buyAmount = document.getElementById('buyAmount');
+  var buyOut = document.getElementById('buyOut');
+  var sellQty = document.getElementById('sellQty');
+  var sellOut = document.getElementById('sellOut');
+  var price = Number('<%= A.toDb(quote.base.price) %>');
+  var feeRate = Number('<%= A.toDb(quote.feeRate) %>');
+  var decimals = <%= quote.base.decimals %>;
+  function fmt(n, d) { try { return Number(n).toLocaleString('en-US', { maximumFractionDigits: d }); } catch (e) { return String(n); } }
+  function calcBuy() {
+    var v = Number(String(buyAmount.value || '').replace(/,/g, ''));
+    if (!v || !price) { buyOut.textContent = '—'; return; }
+    var qty = (v * (1 - feeRate)) / price;
+    buyOut.textContent = fmt(Math.floor(qty * Math.pow(10, decimals)) / Math.pow(10, decimals), decimals);
+  }
+  function calcSell() {
+    var q = Number(String(sellQty.value || '').replace(/,/g, ''));
+    if (!q || !price) { sellOut.textContent = '—'; return; }
+    sellOut.textContent = fmt(Math.floor(q * price * (1 - feeRate)), 0);
+  }
+  if (buyAmount) { buyAmount.addEventListener('input', calcBuy); }
+  if (sellQty) { sellQty.addEventListener('input', calcSell); }
+  document.querySelectorAll('[data-amount]').forEach(function (b) {
+    b.addEventListener('click', function () { buyAmount.value = b.getAttribute('data-amount'); calcBuy(); });
+  });
+  var sellNetwork = document.getElementById('sellNetwork');
+  var ourAddr = document.getElementById('ourAddr');
+  function showAddr() {
+    if (!ourAddr || !sellNetwork) return;
+    var a = netAddrs[sellNetwork.value];
+    ourAddr.textContent = a ? a : 'آدرس این شبکه هنوز تنظیم نشده — با پشتیبانی تماس بگیرید.';
+  }
+  if (sellNetwork) { sellNetwork.addEventListener('change', showAddr); showAddr(); }
+  var copyBtn = document.getElementById('copyAddr');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', function () {
+      var t = ourAddr.textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(t);
+      copyBtn.textContent = 'کپی شد';
+    });
+  }
+  document.querySelectorAll('#exTabs button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('#exTabs button').forEach(function (x) { x.classList.remove('active', 'buy', 'sell'); });
+      var side = b.getAttribute('data-side');
+      b.classList.add('active', side);
+      document.getElementById('buyForm').hidden = side !== 'buy';
+      document.getElementById('sellForm').hidden = side !== 'sell';
+    });
+  });
+})();
+</script>
+<%- include('../partials/footer') %>

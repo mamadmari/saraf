@@ -1,0 +1,12 @@
+<header class="mbar">
+  <a class="mbar-brand" href="/"><span class="bm"><%= String(appName).trim().charAt(0) %></span><b><%= appName %></b></a>
+  <span class="mbar-sp"></span>
+  <button class="mbar-ic" id="mTheme" type="button" aria-label="تغییر تم روز/شب"><svg><use href="#si-sun"/></svg></button>
+  <% if (currentUser) { %>
+    <a class="mbar-bal" href="/wallet"><b class="num"><%= typeof navBalance !== 'undefined' ? navBalance : '۰' %></b><small>تومان</small></a>
+    <form method="post" action="/logout" style="display:contents"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="mbar-ic" type="submit" aria-label="خروج از حساب" title="خروج از حساب"><svg><use href="#si-logout"/></svg></button></form>
+    <a class="mbar-ic" href="/account/notifications" aria-label="اعلان‌ها"><svg><use href="#si-bell"/></svg><% if (unreadCount > 0) { %><i><%= helpers.fa(unreadCount, 0) %></i><% } %></a>
+  <% } else { %>
+    <a class="mbar-login" href="/login">ورود / ثبت‌نام</a>
+  <% } %>
+</header>

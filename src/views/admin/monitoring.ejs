@@ -1,0 +1,98 @@
+<%- include('../partials/admin_head') %>
+<div class="card mb2">
+  <div class="between"><b>وضعیت زنده سیستم</b><span class="pill" id="liveDot">به‌روزرسانی خودکار هر 5 ثانیه</span></div>
+</div>
+<div class="kpi" id="kpi">
+  <div class="stat"><div class="label">پردازنده (CPU)</div><div class="value num" id="cpu"><%= data.host.cpuPercent %>%</div><div class="tiny muted" id="load">load: <%= data.host.load.join(' / ') %></div></div>
+  <div class="stat"><div class="label">حافظه (RAM)</div><div class="value num" id="ram"><%= data.host.memPercent %>%</div><div class="tiny muted" id="ramTxt"><%= Math.round(data.host.memUsed/1048576) %> / <%= Math.round(data.host.memTotal/1048576) %> MB</div></div>
+  <div class="stat"><div class="label">دیسک</div><div class="value num" id="disk"><%= data.host.disk ? data.host.disk.percent : 0 %>%</div><div class="tiny muted" id="diskTxt"><%= data.host.disk ? Math.round(data.host.disk.free/1073741824) : 0 %> GB آزاد</div></div>
+  <div class="stat"><div class="label">آپ‌تایم سرور</div><div class="value num" id="uptime"><%= Math.round(data.host.uptime/3600) %> ساعت</div><div class="tiny muted"><%= data.host.platform %></div></div>
+</div>
+
+<div class="grid grid-2 mb2">
+  <div class="card">
+    <b>فرآیندها (PM2)</b>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>سرویس</th><th>وضعیت</th><th>CPU</th><th>RAM</th><th>ری‌استارت</th></tr></thead>
+      <tbody id="pm2Body">
+      <% (data.pm2 || []).forEach(function (p) { %>
+        <tr><td><%= p.name %></td><td><span class="badge <%= p.status === 'online' ? 'success' : 'danger' %>"><%= p.status %></span></td>
+          <td class="num"><%= p.cpu || 0 %>%</td><td class="num"><%= Math.round((p.memory || 0)/1048576) %>MB</td><td class="num"><%= p.restarts %></td></tr>
+      <% }); %>
+      </tbody>
+    </table></div>
+  </div>
+  <div class="card">
+    <b>آمار پلتفرم (24 ساعت)</b>
+    <div class="detail-grid mt2">
+      <div class="item"><span class="tiny muted">کاربران</span><b class="num" id="users"><%= data.db.users %></b></div>
+      <div class="item"><span class="tiny muted">ثبت‌نام جدید</span><b class="num" id="users24"><%= data.db.users_24h %></b></div>
+      <div class="item"><span class="tiny muted">سفارش‌ها</span><b class="num" id="orders24"><%= data.db.orders_24h %></b></div>
+      <div class="item"><span class="tiny muted">معاملات</span><b class="num" id="trades24"><%= data.db.trades_24h %></b></div>
+      <div class="item"><span class="tiny muted">حجم معاملات (تومان)</span><b class="num" id="volume"><%= helpers.fa(data.trades.volume, 0) %></b></div>
+      <div class="item"><span class="tiny muted">حجم دیتابیس</span><b id="dbsize"><%= data.db.size %></b></div>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-3">
+  <div class="card"><b>صف انتظار</b>
+    <div class="detail-grid mt2">
+      <div class="item"><span class="tiny muted">واریز</span><b class="num" id="pd"><%= data.pending.deposits %></b></div>
+      <div class="item"><span class="tiny muted">برداشت</span><b class="num" id="pw"><%= data.pending.withdrawals %></b></div>
+      <div class="item"><span class="tiny muted">احراز هویت</span><b class="num" id="pk"><%= data.pending.kyc %></b></div>
+      <div class="item"><span class="tiny muted">تیکت</span><b class="num" id="pt"><%= data.pending.tickets %></b></div>
+    </div>
+  </div>
+  <div class="card"><b>منبع قیمت</b>
+    <div class="detail-grid mt2">
+      <div class="item"><span class="tiny muted">منبع</span><b id="psrc"><%= data.prices.source %></b></div>
+      <div class="item"><span class="tiny muted">نرخ تتر</span><b class="num" id="pusdt"><%= helpers.fa(data.prices.usdt, 0) %></b></div>
+      <div class="item"><span class="tiny muted">آخرین به‌روزرسانی</span><b class="small" id="pupd"><%= data.prices.updatedAt ? helpers.relative(new Date(data.prices.updatedAt)) : '—' %></b></div>
+    </div>
+    <% if (data.prices.error) { %><div class="tiny down mt1"><%= data.prices.error %></div><% } %>
+  </div>
+  <div class="card"><b>آخرین رخدادها</b>
+    <div class="table-wrap"><table class="table"><tbody>
+      <% data.audit.forEach(function (a) { %>
+        <tr><td class="tiny"><%= a.action %></td><td class="ltr tiny muted"><%= a.ip %></td><td class="tiny muted"><%= helpers.relative(a.created_at) %></td></tr>
+      <% }); %>
+    </tbody></table></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  function faNum(n, d) { return Number(n || 0).toLocaleString('fa-IR', { maximumFractionDigits: d || 0 }); }
+  setInterval(function () {
+    fetch('/admin/monitoring/data', { headers: { 'Accept': 'application/json' } })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (!res.ok) return;
+        var d = res.data;
+        document.getElementById('cpu').textContent = d.host.cpuPercent + '%';
+        document.getElementById('load').textContent = 'load: ' + d.host.load.join(' / ');
+        document.getElementById('ram').textContent = d.host.memPercent + '%';
+        document.getElementById('ramTxt').textContent = Math.round(d.host.memUsed/1048576) + ' / ' + Math.round(d.host.memTotal/1048576) + ' MB';
+        if (d.host.disk) {
+          document.getElementById('disk').textContent = d.host.disk.percent + '%';
+          document.getElementById('diskTxt').textContent = Math.round(d.host.disk.free/1073741824) + ' GB آزاد';
+        }
+        document.getElementById('users').textContent = d.db.users;
+        document.getElementById('users24').textContent = d.db.users_24h;
+        document.getElementById('orders24').textContent = d.db.orders_24h;
+        document.getElementById('trades24').textContent = d.db.trades_24h;
+        document.getElementById('volume').textContent = faNum(d.trades.volume);
+        document.getElementById('pd').textContent = d.pending.deposits;
+        document.getElementById('pw').textContent = d.pending.withdrawals;
+        document.getElementById('pk').textContent = d.pending.kyc;
+        document.getElementById('pt').textContent = d.pending.tickets;
+        document.getElementById('psrc').textContent = d.prices.source;
+        document.getElementById('pusdt').textContent = faNum(d.prices.usdt);
+        var dot = document.getElementById('liveDot');
+        dot.textContent = 'آخرین دریافت: ' + new Date().toLocaleTimeString('fa-IR');
+      }).catch(function () {});
+  }, 5000);
+})();
+</script>
+<%- include('../partials/admin_foot') %>

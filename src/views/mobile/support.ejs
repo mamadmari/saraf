@@ -1,0 +1,15 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main class="m-wrap">
+  <div class="m-title"><h1>پشتیبانی</h1><% if (currentUser) { %><a class="m-btn m-btn-primary" href="/support/new">تیکت جدید</a><% } %></div>
+  <% if (!(rows || []).length) { %><div class="m-sec m-empty">تیکتی ندارید. برای شروع «تیکت جدید» را بزنید.</div><% } %>
+  <div class="m-list" style="gap:8px">
+    <% (rows || []).forEach(function (t) { %>
+      <a class="m-card" href="/support/<%= t.id %>" style="display:block">
+        <div class="m-sec-head" style="margin-bottom:4px"><h2><%= t.subject %></h2><span class="m-sub"><%= helpers.statusFa(t.status) %></span></div>
+        <div class="m-sub"><%= t.category %> · <%= helpers.fa(t.messages, 0) %> پیام · <%= helpers.relative(t.updated_at) %></div>
+      </a>
+    <% }); %>
+  </div>
+</main>
+<%- include('../partials/footer') %>

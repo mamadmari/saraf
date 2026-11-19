@@ -1,0 +1,55 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<div class="container mt3" style="max-width:900px">
+  <h1 style="font-size:26px"><%= cms ? cms.title : meta.title %></h1>
+  <div class="card mt2">
+    <% var body = cms ? cms.body : ''; %>
+    <% if (body) { %>
+      <% body.split('\n').forEach(function (line) { %>
+        <% if (line.trim()) { %><p class="small" style="line-height:2"><%= line %></p><% } %>
+      <% }); %>
+    <% } else { %>
+      <p class="muted">محتوای این صفحه به‌زودی تکمیل می‌شود.</p>
+    <% } %>
+
+    <% if (slug === 'contact') { %>
+      <div class="detail-grid mt2">
+        <div class="item"><span class="tiny muted">تلفن پشتیبانی</span><b class="num"><%= site.support_phone %></b></div>
+        <div class="item"><span class="tiny muted">ایمیل</span><b class="ltr"><%= site.support_email %></b></div>
+        <div class="item"><span class="tiny muted">آدرس</span><b><%= site.address %></b></div>
+      </div>
+      <form method="post" action="/contact" class="mt3">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="grid grid-2">
+          <div class="form-group"><label>نام شما</label><input name="name" required></div>
+          <div class="form-group"><label>شماره تماس</label><input name="phone" inputmode="tel"></div>
+        </div>
+        <div class="form-group"><label>متن پیام</label><textarea name="message" rows="4" required></textarea></div>
+        <button class="btn btn-primary" type="submit">ارسال پیام</button>
+      </form>
+    <% } %>
+
+    <% if (slug === 'api-docs') { %>
+      <h2 class="card-title mt3">نقطه‌های اتصال عمومی (بدون کلید)</h2>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>مسیر</th><th>توضیح</th></tr></thead>
+        <tbody>
+          <tr><td class="ltr">GET /api/markets</td><td>فهرست بازارها با قیمت و آمار</td></tr>
+          <tr><td class="ltr">GET /api/ticker</td><td>قیمت‌های لحظه‌ای و نرخ تتر</td></tr>
+          <tr><td class="ltr">GET /api/book/{market}</td><td>دفتر سفارش بازار</td></tr>
+          <tr><td class="ltr">GET /api/trades/{market}</td><td>آخرین معاملات</td></tr>
+          <tr><td class="ltr">GET /api/candles/{market}?interval=5m</td><td>کندل‌های قیمتی</td></tr>
+        </tbody>
+      </table></div>
+      <h2 class="card-title mt3">دسترسی با کلید API</h2>
+      <p class="small muted">برای ثبت سفارش و مشاهده کیف پول، از بخش «کلیدهای API» در حساب کاربری کلید بسازید و آن را در هدر <span class="ltr">Authorization: Bearer</span> ارسال کنید.</p>
+    <% } %>
+  
+    <% if (slug === 'terms') { %>
+      <h2 class="card-title mt3" id="privacy">حریم خصوصی</h2>
+      <p class="small" style="line-height:2">حریم خصوصی بخشی از قوانین و مقررات است: اطلاعات هویتی و اسناد احراز هویت فقط برای انجام تعهدات قانونی نگهداری می‌شود، در اختیار اشخاص ثالث قرار نمی‌گیرد و تراکنش‌های حساب تنها در چارچوب مقررات و برای پشتیبانی و پیگیری مورد استفاده قرار می‌گیرد.</p>
+      <p class="small" style="line-height:2">مسئولیت حفظ رمز عبور، کد ورود دومرحله‌ای و کلیدهای API با کاربر است؛ هر فعالیتی که با حساب شما انجام شود به نام شما ثبت می‌شود. برای حذف یا اصلاح اطلاعات، از طریق پشتیبانی تیکت ثبت کنید.</p>
+    <% } %>
+</div>
+</div>
+<%- include('../partials/footer') %>

@@ -1,0 +1,88 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<% var bal = balances.find(function (b) { return b.symbol === asset.symbol; }); %>
+<div class="container mt3">
+  <div class="split">
+    <%- include('../partials/account_nav', { active: 'withdraw' }) %>
+    <div>
+      <div class="hub-tabs">
+        <a href="/wallet"><svg><use href="#si-wallet"/></svg>کیف پول</a>
+        <a href="/wallet/deposit"><svg><use href="#si-plus"/></svg>شارژ کیف پول</a>
+        <a href="/wallet/withdraw" class="active"><svg><use href="#si-minus"/></svg>برداشت</a>
+      </div>
+      <div class="card">
+        <h1 class="card-title">برداشت <%= asset.name_fa %> (<%= asset.symbol %>)</h1>
+        <div class="detail-grid mt2">
+          <div class="item"><span class="tiny muted">کارمزد برداشت</span><b class="num"><%= helpers.fixed(asset.withdraw_fee, asset.decimals) %></b></div>
+        </div>
+
+        <form method="post" action="/wallet/withdraw" class="mt3">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="hidden" name="asset" value="<%= asset.symbol %>">
+          <div class="grid grid-2">
+            <div class="form-group"><label>مبلغ برداشت (<%= asset.symbol %>)</label><input name="amount" inputmode="decimal" required></div>
+            <% if (currentUser && currentUser.totp_enabled) { %><div class="form-group"><label>کد تایید دو مرحله‌ای (2FA)</label><input name="totp" inputmode="numeric" maxlength="6" class="ltr" required placeholder="123456"><div class="hint">برای برداشت، کد برنامه احراز هویت لازم است.</div></div><% } %>
+            <% if (asset.symbol === 'IRT') { %>
+              <% if ((myBankAccounts || []).length) { %>
+                <div class="form-group"><label>کارت/حساب مقصد</label>
+                  <select name="bank_account_id" id="bankAcc" required>
+                    <% myBankAccounts.forEach(function (b) { %>
+                      <option value="<%= b.id %>" data-sheba="<%= b.sheba %>" data-card="<%= b.card_number %>" data-holder="<%= b.holder_name || '' %>"><%= b.label || 'حساب بانکی' %> · <%= String(b.card_number).replace(/(\d{4})(?=\d)/g, '$1-') %></option>
+                    <% }); %>
+                  </select>
+                </div>
+                <div class="form-group"><label>شماره شبا مقصد</label><input class="ltr num" id="accSheba" readonly></div>
+                <div class="form-group"><label>صاحب حساب</label><input id="accHolder" readonly></div>
+                <div class="hint" style="grid-column:1/-1">برداشت فقط به حساب‌های ثبت‌شده به نام خودتان انجام می‌شود. <a href="/account/profile#bank">مدیریت حساب‌های بانکی</a></div>
+              <% } else { %>
+                <div class="notice warning" style="grid-column:1/-1"><div class="small">هنوز حساب بانکی ثبت نکرده‌اید. ابتدا در <a href="/account/profile#bank"><b>حساب کاربری › اطلاعات بانکی</b></a> شماره کارت و شبا خود را ثبت کنید.</div></div>
+              <% } %>
+            <% } else { %>
+              <div class="form-group"><label>آدرس کیف پول مقصد</label><input name="address" class="ltr" required></div>
+              <div class="form-group"><label>شبکه</label><select name="network">
+                <% (asset.networks || []).forEach(function (n) { if (n.enabled === false) return; %><option value="<%= n.network %>"><%= n.network %></option><% }); %>
+              </select></div>
+              <div class="form-group"><label>Memo / Tag (در صورت نیاز)</label><input name="memo" class="ltr"></div>
+            <% } %>
+          </div>
+          <button class="btn btn-primary" type="submit" <%= (asset.symbol === 'IRT' && !(myBankAccounts || []).length) ? 'disabled' : '' %>>ثبت درخواست برداشت</button>
+        </form>
+        <% if (asset.symbol === 'IRT' && currentUser.level < 1) { %>
+          <div class="notice warning mt2">برای برداشت ریالی ابتدا <a href="/account/kyc">احراز هویت</a> را تکمیل کنید.</div>
+        <% } %>
+      </div>
+
+      <div class="card mt2">
+        <h2 class="card-title">تاریخچه برداشت‌ها</h2>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>دارایی</th><th>مبلغ</th><th>کارمزد</th><th>وضعیت</th><th>زمان</th></tr></thead>
+          <tbody>
+          <% list.forEach(function (w) { %>
+            <tr><td><%= w.symbol %></td><td class="num"><%= helpers.fixed(w.amount, w.decimals) %></td><td class="num muted"><%= helpers.fixed(w.fee, w.decimals) %></td>
+              <td><span class="badge <%= w.status === 'done' ? 'success' : w.status === 'rejected' ? 'danger' : 'warning' %>"><%= helpers.statusFa(w.status) %></span></td>
+              <td class="tiny muted"><%= helpers.faDateTime(w.created_at) %></td></tr>
+          <% }); %>
+          </tbody>
+        </table></div>
+        <% if (!list.length) { %><div class="empty">برداشتی ثبت نکرده‌اید.</div><% } %>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+/* round14: bank sync */
+(function () {
+  var sel = document.getElementById('bankAcc');
+  if (!sel) return;
+  var sheba = document.getElementById('accSheba');
+  var holder = document.getElementById('accHolder');
+  function sync() {
+    var o = sel.options[sel.selectedIndex];
+    if (!o) return;
+    if (sheba) sheba.value = o.getAttribute('data-sheba') || '';
+    if (holder) holder.value = o.getAttribute('data-holder') || '';
+  }
+  sel.addEventListener('change', sync); sync();
+})();
+</script>
+<%- include('../partials/footer') %>

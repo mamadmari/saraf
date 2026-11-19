@@ -1,0 +1,107 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<div class="container mt3">
+  <div class="split">
+    <%- include('../partials/account_nav', { active: 'deposit' }) %>
+    <div>
+      <div class="hub-tabs">
+        <a href="/wallet"><svg><use href="#si-wallet"/></svg>کیف پول</a>
+        <a href="/wallet/deposit" class="active"><svg><use href="#si-plus"/></svg>شارژ کیف پول</a>
+        <a href="/wallet/withdraw"><svg><use href="#si-minus"/></svg>برداشت</a>
+      </div>
+      <div class="card">
+        <div class="between mb2">
+          <h1 class="card-title">شارژ کیف پول</h1>
+          <% if (groupName) { %><span class="pill">گروه شما: <%= groupName %></span><% } %>
+        </div>
+        <div class="tabs" id="methodTabs">
+          <button type="button" class="active" data-m="gateway">درگاه بانکی</button>
+          <button type="button" data-m="bank">حواله بانکی</button>
+        </div>
+
+        <div id="m-gateway">
+          <% if (!payments.gateway_enabled) { %>
+            <div class="notice warning">درگاه بانکی در حال حاضر غیرفعال است. لطفاً از حواله بانکی استفاده کنید.</div>
+          <% } else { %>
+            <p class="small muted">پرداخت آنی از طریق درگاه بانکی. مبلغ به کیف پول تومانی شما اضافه می‌شود.</p>
+            <form method="post" action="/wallet/deposit/gateway">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <div class="form-group"><label>مبلغ (تومان)</label><input name="amount" inputmode="numeric" data-money required placeholder="500,000"></div>
+              <button class="btn btn-primary" type="submit">پرداخت از طریق درگاه</button>
+            </form>
+          <% } %>
+        </div>
+
+        <div id="m-bank" style="display:none">
+          <div class="detail-grid mb2">
+            <div class="item"><span class="tiny muted">شماره حساب</span><b class="num" dir="ltr" style="unicode-bidi:isolate"><%= payments.account_number || '—' %></b></div>
+            <div class="item"><span class="tiny muted">شماره کارت</span><b class="num" dir="ltr" style="unicode-bidi:isolate"><%= payments.card_number || '—' %></b></div>
+            <div class="item"><span class="tiny muted">شماره شبا</span><b class="tiny" dir="ltr" style="unicode-bidi:isolate"><%= payments.iban || '—' %></b></div>
+            <div class="item"><span class="tiny muted">صاحب حساب</span><b><%= payments.card_owner || '—' %></b></div>
+          </div>
+          <div class="notice mt2"><div class="small">مبلغ را از کارت ثبت‌شده خودتان به حساب بالا واریز کنید. <b>نیازی به ثبت درخواست یا ارسال رسید نیست</b>؛ سیستم به‌صورت خودکار تشخیص می‌دهد واریزی از طرف چه کسی انجام شده و کیف پول شما شارژ می‌شود.</div></div>
+          <% if ((myBankAccounts || []).length) { %>
+            <div class="tiny muted mt2">کارت‌های ثبت‌شده شما — واریز فقط از کارت تاییدشده به نام خودتان پذیرفته می‌شود:</div>
+            <div class="table-wrap mt1"><table class="table"><thead><tr><th>عنوان حساب</th><th>شماره کارت</th><th>شبا</th></tr></thead><tbody>
+              <% myBankAccounts.forEach(function (b) { %>
+                <tr><td><%= b.label || 'حساب بانکی' %></td><td class="num" dir="ltr" style="unicode-bidi:isolate"><%= b.card_number %></td><td class="tiny" dir="ltr" style="unicode-bidi:isolate"><%= b.sheba || '—' %></td></tr>
+              <% }); %>
+            </tbody></table></div>
+          <% } else { %>
+            <div class="notice warning"><div class="small">هنوز کارتی ثبت نکرده‌اید؛ ابتدا در <a href="/account/profile#bank"><b>حساب کاربری › اطلاعات بانکی</b></a> شماره کارت خود را ثبت کنید.</div></div>
+          <% } %>
+        </div>
+
+        <div id="m-crypto" style="display:none">
+          <div class="row mb2"><% rows.filter(function (r) { return r.symbol !== 'IRT'; }).forEach(function (r) { %>
+            <a class="btn btn-sm <%= r.symbol === asset.symbol ? 'btn-primary' : '' %>" href="/wallet/deposit?asset=<%= r.symbol %>"><%= r.symbol %></a>
+          <% }); %></div>
+          <% (asset.networks || []).forEach(function (n) { if (n.enabled === false) return; %>
+            <div class="notice mb1"><div><b>شبکه <%= n.network %></b><br>آدرس: <span class="ltr num" style="word-break:break-all"><%= n.address %></span><% if (n.memo) { %><br>Memo: <b class="ltr"><%= n.memo %></b><% } %></div></div>
+          <% }); %>
+          <form method="post" action="/wallet/deposit?_csrf=<%= csrf %>" enctype="multipart/form-data" class="mt2">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <input type="hidden" name="asset" value="<%= asset.symbol === 'IRT' ? 'USDT' : asset.symbol %>">
+            <input type="hidden" name="method" value="crypto">
+            <div class="grid grid-2">
+              <div class="form-group"><label>مبلغ</label><input name="amount" inputmode="decimal" required></div>
+              <div class="form-group"><label>هش تراکنش (TxID)</label><input name="tx_hash" class="ltr" required></div>
+            </div>
+            <button class="btn btn-primary" type="submit">ثبت واریز رمزارز</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card mt2">
+        <h2 class="card-title">تاریخچه شارژ</h2>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>دارایی</th><th>مبلغ</th><th>روش</th><th>وضعیت</th><th>زمان</th></tr></thead>
+          <tbody>
+          <% deposits.forEach(function (d) { %>
+            <tr><td><%= d.symbol %></td><td class="num"><%= helpers.fixed(d.amount, 2) %></td>
+              <td><%= helpers.methodFa(d.method) %></td>
+              <td><span class="badge <%= d.status === 'confirmed' ? 'success' : d.status === 'rejected' ? 'danger' : 'warning' %>"><%= helpers.statusFa(d.status) %></span></td>
+              <td class="tiny muted"><%= helpers.faDateTime(d.created_at) %></td></tr>
+          <% }); %>
+          </tbody>
+        </table></div>
+        <% if (!deposits.length) { %><div class="empty">هنوز شارژی ثبت نکرده‌اید.</div><% } %>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  document.querySelectorAll('#methodTabs button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('#methodTabs button').forEach(function (x) { x.classList.remove('active'); });
+      b.classList.add('active');
+      ['gateway', 'bank', 'crypto'].forEach(function (m) {
+        var el = document.getElementById('m-' + m);
+        if (el) el.style.display = m === b.getAttribute('data-m') ? 'block' : 'none';
+      });
+    });
+  });
+})();
+</script>
+<%- include('../partials/footer') %>

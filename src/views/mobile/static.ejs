@@ -1,0 +1,35 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main class="m-wrap">
+  <div class="m-title"><h1><%= cms ? cms.title : meta.title %></h1></div>
+  <section class="m-card">
+    <% var body = cms ? cms.body : ''; %>
+    <% if (body) { %>
+      <% body.split('\n').forEach(function (line) { %><% if (line.trim()) { %><p class="m-note" style="margin:0 0 8px;line-height:2"><%= line %></p><% } %><% }); %>
+    <% } else { %>
+      <p class="m-note">محتوای این صفحه به‌زودی تکمیل می‌شود.</p>
+    <% } %>
+  </section>
+  <% if (slug === 'contact') { %>
+    <section class="m-card">
+      <div class="m-kvlist">
+        <div class="r"><span>تلفن پشتیبانی</span><b class="num"><%= site.support_phone || '—' %></b></div>
+        <div class="r"><span>ایمیل</span><b class="ltr tiny"><%= site.support_email || '—' %></b></div>
+        <div class="r"><span>آدرس</span><b class="tiny"><%= site.address || '—' %></b></div>
+      </div>
+    </section>
+    <section class="m-card">
+      <h2 class="m-card-title">ارسال پیام</h2>
+      <form method="post" action="/contact" class="m-form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="m-row2">
+          <div class="form-group"><label>نام شما</label><input name="name" required></div>
+          <div class="form-group"><label>شماره تماس</label><input name="phone" inputmode="tel"></div>
+        </div>
+        <div class="form-group"><label>متن پیام</label><textarea name="message" rows="4" required></textarea></div>
+        <button class="m-btn m-btn-primary m-btn-block" type="submit">ارسال پیام</button>
+      </form>
+    </section>
+  <% } %>
+</main>
+<%- include('../partials/footer') %>

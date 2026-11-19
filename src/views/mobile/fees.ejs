@@ -1,0 +1,28 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main class="m-wrap">
+  <div class="m-title"><h1>کارمزد و محدودیت</h1></div>
+
+  <section class="m-card">
+    <h2 class="m-card-title">کارمزد معامله</h2>
+    <div class="m-fee-grid">
+      <% (markets || []).forEach(function (m) { %>
+        <div class="m-fee">
+          <b class="ltr"><%= m.base_symbol %>/IRT</b>
+          <span>تیکر <%= (Number(m.taker_fee) * 100).toFixed(2).replace('.00', '') %>٪</span>
+          <small>میکر <%= (Number(m.maker_fee) * 100).toFixed(2).replace('.00', '') %>٪</small>
+        </div>
+      <% }); %>
+    </div>
+  </section>
+
+  <section class="m-card">
+    <h2 class="m-card-title">سقف روزانه بر اساس سطح</h2>
+    <div class="m-limit"><span>سطح ۰ — بدون احراز</span><b class="num"><%= helpers.fa(limits.level0_daily_withdraw_irt, 0) %></b><small>برداشت (تومان)</small></div>
+    <div class="m-limit"><span>سطح ۱ — کد ملی و سلفی</span><b class="num"><%= helpers.fa(limits.level1_daily_withdraw_irt, 0) %></b><small>برداشت (تومان)</small></div>
+    <div class="m-limit"><span>سطح ۲ — تایید کامل</span><b class="num"><%= helpers.fa(limits.level2_daily_withdraw_irt, 0) %></b><small>برداشت (تومان)</small></div>
+  </section>
+
+  <p class="m-note" style="text-align:center">کارمزد از مبلغ هر معامله کسر می‌شود. حداقل مبلغ معامله در صفحه خرید و فروش نمایش داده می‌شود.</p>
+</main>
+<%- include('../partials/footer') %>

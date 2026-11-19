@@ -1,0 +1,21 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main class="m-wrap">
+  <div class="m-auth">
+    <div class="m-auth-head">
+      <span class="bm"><svg style="width:24px;height:24px"><use href="#si-shield"/></svg></span>
+      <h1>تایید دو مرحله‌ای</h1>
+      <div class="m-sub">کد ۶ رقمی برنامه احراز هویت را وارد کنید</div>
+    </div>
+    <% if (typeof error !== 'undefined' && error) { %><div class="m-alert err"><%= error %></div><% } %>
+    <form method="post" action="/login" class="m-form m-card">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="phone" value="<%= phone %>">
+      <input type="hidden" name="password" value="<%= password %>">
+      <input type="hidden" name="next" value="<%= typeof next !== 'undefined' ? next : '' %>">
+      <div class="form-group"><label>کد تایید</label><input name="totp" inputmode="numeric" maxlength="6" class="ltr" placeholder="123456" autofocus required></div>
+      <button class="m-btn m-btn-primary m-btn-block" type="submit">تایید و ورود</button>
+    </form>
+  </div>
+</main>
+<%- include('../partials/footer') %>

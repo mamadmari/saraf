@@ -1,0 +1,74 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<% var bal = (balances || []).find(function (b) { return b.symbol === asset.symbol; }); %>
+<main class="m-wrap">
+  <div class="m-title"><h1>برداشت <%= asset.name_fa %></h1><span class="m-sub ltr"><%= asset.symbol %></span></div>
+
+  <section class="m-card">
+    <div class="m-kvlist" style="margin-bottom:12px">
+      <div class="r"><span>موجودی قابل استفاده</span><b class="num"><%= helpers.fixed(bal ? bal.available : 0, asset.decimals) %> <small><%= asset.symbol %></small></b></div>
+      <div class="r"><span>کارمزد برداشت</span><b class="num"><%= helpers.fixed(asset.withdraw_fee, asset.decimals) %></b></div>
+    </div>
+
+    <form method="post" action="/wallet/withdraw" class="m-form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="asset" value="<%= asset.symbol %>">
+      <div class="form-group"><label>مبلغ برداشت (<%= asset.symbol %>)</label><input name="amount" inputmode="decimal" required></div>
+      <% if (currentUser && currentUser.totp_enabled) { %><div class="form-group"><label>کد تایید دو مرحله‌ای (2FA)</label><input name="totp" inputmode="numeric" maxlength="6" class="ltr" required placeholder="123456"><div class="m-note">برای برداشت، کد برنامه احراز هویت لازم است.</div></div><% } %>
+      <% if (asset.symbol === 'IRT') { %>
+        <% if ((myBankAccounts || []).length) { %>
+          <div class="form-group"><label>کارت / حساب مقصد</label>
+            <select name="bank_account_id" id="bankAcc" required>
+              <% myBankAccounts.forEach(function (b) { %>
+                <option value="<%= b.id %>" data-sheba="<%= b.sheba %>" data-holder="<%= b.holder_name || '' %>"><%= b.label || 'حساب بانکی' %> · <%= String(b.card_number).replace(/(\d{4})(?=\d)/g, '$1-') %></option>
+              <% }); %>
+            </select>
+          </div>
+          <div class="m-row2">
+            <div class="form-group"><label>شبا</label><input class="ltr num" id="accSheba" readonly></div>
+            <div class="form-group"><label>صاحب حساب</label><input id="accHolder" readonly></div>
+          </div>
+        <% } else { %>
+          <div class="m-alert warn">حساب بانکی ثبت نکرده‌اید. ابتدا در <a href="/account/profile#bank">حساب کاربری › اطلاعات بانکی</a> شماره کارت و شبا را ثبت کنید.</div>
+        <% } %>
+      <% } else { %>
+        <div class="form-group"><label>آدرس کیف پول مقصد</label><input name="address" class="ltr" required></div>
+        <div class="form-group"><label>شبکه</label><select name="network"><% (asset.networks || []).forEach(function (n) { if (n.enabled === false) return; %><option value="<%= n.network %>"><%= n.network %></option><% }); %></select></div>
+        <div class="form-group"><label>Memo / Tag (اختیاری)</label><input name="memo" class="ltr"></div>
+      <% } %>
+      <button class="m-btn m-btn-primary m-btn-block" type="submit" <%= (asset.symbol === 'IRT' && !(myBankAccounts || []).length) ? 'disabled' : '' %>>ثبت درخواست برداشت</button>
+    </form>
+    <% if (asset.symbol === 'IRT' && currentUser.level < 1) { %><div class="m-alert warn" style="margin-top:10px">برای برداشت ریالی ابتدا <a href="/account/kyc">احراز هویت</a> را کامل کنید.</div><% } %>
+  </section>
+
+  <section class="m-sec">
+    <div class="m-sec-head"><h2>تاریخچه برداشت‌ها</h2></div>
+    <% if (!(list || []).length) { %><div class="m-empty">برداشتی ثبت نشده است.</div><% } else { %>
+    <div class="mtbl-wrap"><table class="mtbl">
+      <thead><tr><th>دارایی</th><th>مبلغ</th><th>کارمزد</th><th>وضعیت</th><th>زمان</th></tr></thead>
+      <tbody>
+      <% list.forEach(function (w) { %>
+        <tr><td><%= w.symbol %></td><td class="num"><%= helpers.fixed(w.amount, w.decimals) %></td><td class="num muted"><%= helpers.fixed(w.fee, w.decimals) %></td>
+          <td class="<%= w.status === 'done' ? 'up' : (w.status === 'rejected' ? 'down' : '') %>"><%= helpers.statusFa(w.status) %></td>
+          <td class="tiny muted"><%= helpers.faDateTime(w.created_at) %></td></tr>
+      <% }); %>
+      </tbody></table></div>
+    <% } %>
+  </section>
+</main>
+<script>
+(function () {
+  var sel = document.getElementById('bankAcc');
+  if (!sel) return;
+  var sheba = document.getElementById('accSheba');
+  var holder = document.getElementById('accHolder');
+  function sync() {
+    var o = sel.options[sel.selectedIndex];
+    if (!o) return;
+    if (sheba) sheba.value = o.getAttribute('data-sheba') || '';
+    if (holder) holder.value = o.getAttribute('data-holder') || '';
+  }
+  sel.addEventListener('change', sync); sync();
+})();
+</script>
+<%- include('../partials/footer') %>

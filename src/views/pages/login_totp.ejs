@@ -1,0 +1,18 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<div class="auth-wrap">
+  <div class="auth-card">
+    <h1>تایید دو مرحله‌ای</h1>
+    <p class="sub">کد ۶ رقمی برنامه احراز هویت را وارد کنید</p>
+    <% if (error) { %><div class="flash error"><%= error %></div><% } %>
+    <form method="post" action="/login">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="phone" value="<%= phone %>">
+      <input type="hidden" name="password" value="<%= password %>">
+      <input type="hidden" name="next" value="<%= next %>">
+      <div class="form-group"><label>کد تایید</label><input name="totp" inputmode="numeric" maxlength="6" class="ltr" placeholder="123456" autofocus required></div>
+      <button class="btn btn-primary btn-block" type="submit">تایید و ورود</button>
+    </form>
+  </div>
+</div>
+<%- include('../partials/footer') %>

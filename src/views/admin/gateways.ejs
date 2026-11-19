@@ -1,0 +1,81 @@
+<%- include('../partials/admin_head') %>
+<div class="card flush">
+  <div class="box-head">
+    <span>درگاه‌های پرداخت</span>
+    <span class="tiny muted">درگاه‌های متصل به کیف پول ریالی (تونل‌شده از سایت‌های فروشگاهی)</span>
+    <button class="btn btn-sm btn-primary" type="button" data-toggle-row="new-gw">
+      <svg><use href="#i-plus"/></svg>درج درگاه جدید
+    </button>
+  </div>
+
+  <div id="new-gw" class="new-panel" hidden>
+    <form method="post" action="/admin/gateways" class="group-form">
+      <div class="card-title"><svg><use href="#i-card"/></svg>درگاه جدید</div>
+      <p class="hint">درگاه از سایت فروشگاهی (مثلاً وردپرس/ووکامرس) تهیه و با تونل به این سایت متصل می‌شود؛ پین و فیلد یک را از پنل درگاه بگیرید.</p>
+      <%- include('_gateway_form', { g: {}, groups: groups, csrf: csrf }) %>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit"><svg><use href="#i-check"/></svg>تایید و ارسال</button>
+        <a class="btn btn-danger" href="#" data-toggle-row="new-gw"><svg><use href="#i-x"/></svg>بازگشت</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>#</th><th>عنوان</th><th>ماژول</th><th>فیلد یک</th><th>ضریب</th><th>سقف تراکنش</th>
+          <th>وضعیت</th><th>امروز</th><th>گروه</th><th>ابزار</th>
+        </tr>
+      </thead>
+      <tbody>
+      <% rows.forEach(function (g) { %>
+        <tr>
+          <td class="num tiny"><%= g.id %></td>
+          <td class="right" style="min-width:150px"><b><%= g.title %></b>
+            <% if (g.note) { %><div class="tiny muted"><%= g.note %></div><% } %></td>
+          <td class="tiny ltr"><%= g.module %></td>
+          <td class="tiny ltr"><%= g.field1_masked || '—' %></td>
+          <td class="num tiny"><%= g.tx_rate %></td>
+          <td class="num tiny"><%= helpers.fa(g.max_amount, 0) %></td>
+          <td><span class="badge <%= g.enabled ? 'success' : 'muted' %>"><%= g.enabled ? 'فعال' : 'غیرفعال' %></span></td>
+          <td class="num"><%= helpers.fa(g.today_count, 0) %> / <span class="up"><%= helpers.fa(g.today_ok, 0) %></span></td>
+          <td class="tiny"><%= g.group_name || 'همه گروه‌ها' %></td>
+          <td style="min-width:250px">
+            <div class="form-row" style="justify-content:center">
+              <form method="post" action="/admin/gateways/<%= g.id %>/test" class="inline-form">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <button class="btn btn-sm btn-info" type="submit"><svg><use href="#i-pulse"/></svg>تست</button>
+              </form>
+              <a class="btn btn-sm btn-warn" href="#" data-toggle-row="gw-<%= g.id %>"><svg><use href="#i-gear"/></svg>ویرایش</a>
+              <form method="post" action="/admin/gateways/<%= g.id %>/toggle" class="inline-form">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <button class="btn btn-sm" type="submit"><%= g.enabled ? 'غیرفعال' : 'فعال' %></button>
+              </form>
+              <form method="post" action="/admin/gateways/<%= g.id %>/delete" class="inline-form">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <button class="btn btn-sm btn-danger" type="submit" data-confirm="حذف درگاه <%= g.title %>؟"><svg><use href="#i-x"/></svg>حذف</button>
+              </form>
+            </div>
+            <% if (g.last_tested_at) { %><div class="tiny muted mt1">آخرین تست: <%= helpers.faDateTime(g.last_tested_at) %> — <span class="<%= g.last_test_ok ? 'up' : 'down' %>"><%= g.last_test_ok ? 'موفق' : 'ناموفق' %></span></div><% } %>
+          </td>
+        </tr>
+        <tr id="gw-<%= g.id %>" hidden>
+          <td colspan="10" style="background:var(--surface-2)">
+            <form method="post" action="/admin/gateways/<%= g.id %>" class="group-form">
+              <div class="card-title"><svg><use href="#i-card"/></svg>ویرایش درگاه «<%= g.title %>»</div>
+              <%- include('_gateway_form', { g: g, groups: groups, csrf: csrf }) %>
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit"><svg><use href="#i-check"/></svg>تایید و ارسال</button>
+                <a class="btn btn-danger" href="#" data-toggle-row="gw-<%= g.id %>"><svg><use href="#i-x"/></svg>بازگشت</a>
+              </div>
+            </form>
+          </td>
+        </tr>
+      <% }); %>
+      </tbody>
+    </table>
+    <% if (!rows.length) { %><div class="empty">درگاهی ثبت نشده است.</div><% } %>
+  </div>
+</div>
+<%- include('../partials/admin_foot') %>

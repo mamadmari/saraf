@@ -1,0 +1,58 @@
+<%- include('../partials/admin_head') %>
+<div class="card">
+  <div class="box-head">
+    <span>رهگیری فعالیت مدیران <span class="tiny muted">(<%= helpers.fa(total, 0) %> رکورد)</span></span>
+    <span class="tiny muted">هر بازدید، کلیک و ارسال فرم با زمان دقیق، IP و صفحه مبدا ذخیره می‌شود</span>
+  </div>
+  <form method="get" action="/admin/activity" class="filters" style="flex-wrap:wrap">
+    <select name="admin">
+      <option value="">همه کاربران</option>
+      <% (admins || []).forEach(function (a) { %><option value="<%= a.id %>" <%= String(filters.admin) === String(a.id) ? 'selected' : '' %>><%= (a.full_name || a.phone) %> — <%= helpers.statusFa(a.role) %></option><% }); %>
+    </select>
+    <input name="q" value="<%= filters.q %>" placeholder="مسیر صفحه، مثلا /admin/desk" class="ltr">
+    <select name="method">
+      <option value="">همه روش‌ها</option>
+      <option value="GET" <%= filters.method === 'GET' ? 'selected' : '' %>>مشاهده صفحه</option>
+      <option value="POST" <%= filters.method === 'POST' ? 'selected' : '' %>>ارسال فرم</option>
+    </select>
+    <input name="ip" value="<%= filters.ip %>" placeholder="IP" class="ltr" style="max-width:140px">
+    <input name="from" value="<%= filters.from %>" placeholder="از تاریخ 1405-08-01" class="ltr" style="max-width:150px">
+    <input name="to" value="<%= filters.to %>" placeholder="تا تاریخ" class="ltr" style="max-width:130px">
+    <label class="check"><input type="checkbox" name="adminsonly" value="1" <%= filters.adminsonly ? 'checked' : '' %>><span>فقط مدیران</span></label>
+    <button class="btn btn-sm btn-primary" type="submit"><svg><use href="#i-search"/></svg>جستجو</button>
+    <a class="btn btn-sm" href="/admin/activity">حذف فیلترها</a>
+  </form>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>#</th><th>زمان</th><th>مدیر / کاربر</th><th>نقش</th><th>فعالیت</th><th>مسیر صفحه</th><th>روش</th><th>کد</th><th>آی‌پی</th><th>مدت</th></tr></thead>
+      <tbody>
+      <% rows.forEach(function (r) { %>
+        <tr>
+          <td class="num tiny"><%= r.id %></td>
+          <td class="tiny num" dir="ltr"><%= helpers.enDateTimeSec(r.created_at) %></td>
+          <td class="right" style="min-width:130px">
+            <% if (r.user_id) { %><a href="<%= r.actor_link || ('/admin/users/' + r.user_id) %>"><b><%= r.full_name || r.phone || ('#' + r.user_id) %></b></a><div class="tiny muted ltr"><%= r.phone || '' %></div><% } else { %><span class="muted">مهمان</span><% } %>
+          </td>
+          <td class="tiny"><span class="badge info"><%= helpers.statusFa(r.role) %></span></td>
+          <td class="tiny"><% if (r.activity_link) { %><a href="<%= r.activity_link %>" target="_blank" rel="noopener"><%= r.activity %></a><% } else { %><%= r.activity %><% } %></td>
+          <td class="tiny muted ltr" style="max-width:240px;word-break:break-all"><%= r.path %></td>
+          <td class="tiny"><span class="badge <%= r.method === 'GET' ? 'info' : 'warning' %>"><%= r.method === 'GET' ? 'مشاهده صفحه' : 'ارسال فرم' %></span></td>
+          <td class="tiny num"><%= r.status %></td>
+          <td class="tiny ltr"><%= r.ip || '—' %></td>
+          <td class="tiny num"><%= r.ms != null ? r.ms + 'ms' : '—' %></td>
+        </tr>
+      <% }); %>
+      </tbody>
+    </table>
+  </div>
+  <% if (!rows.length) { %><div class="empty">رکوردی یافت نشد.</div><% } %>
+  <% if (totalPages > 1) { %>
+    <div class="pager">
+      <% var qs = function (n) { return '/admin/activity?page=' + n + '&admin=' + filters.admin + '&q=' + encodeURIComponent(filters.q) + '&method=' + filters.method + '&ip=' + encodeURIComponent(filters.ip) + '&from=' + encodeURIComponent(filters.from) + '&to=' + encodeURIComponent(filters.to) + (filters.adminsonly ? '&adminsonly=1' : ''); }; %>
+      <% if (pageNum > 1) { %><a class="btn btn-sm" href="<%= qs(pageNum - 1) %>">قبلی</a><% } %>
+      <span class="tiny muted">صفحه <%= helpers.fa(pageNum, 0) %> از <%= helpers.fa(totalPages, 0) %></span>
+      <% if (pageNum < totalPages) { %><a class="btn btn-sm" href="<%= qs(pageNum + 1) %>">بعدی</a><% } %>
+    </div>
+  <% } %>
+</div>
+<%- include('../partials/admin_foot') %>

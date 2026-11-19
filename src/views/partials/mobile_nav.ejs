@@ -1,0 +1,29 @@
+<nav class="mobile-nav">
+  <a href="/" class="<%= path === '/' ? 'active' : '' %>">
+    <svg><use href="#si-home"/></svg>
+    خانه
+  </a>
+  <a href="/markets" class="<%= (path.indexOf('/markets') === 0 || path.indexOf('/trade') === 0) ? 'active' : '' %>">
+    <svg><use href="#si-swap"/></svg>
+    بازارها
+  </a>
+  <% if (currentUser) { %>
+    <a href="/wallet" class="<%= path.indexOf('/wallet') === 0 ? 'active' : '' %>">
+      <svg><use href="#si-wallet"/></svg>
+      کیف پول
+    </a>
+    <a href="/account" class="<%= path.indexOf('/account') === 0 ? 'active' : '' %>">
+      <svg><use href="#si-users"/></svg>
+      حساب
+    </a>
+  <% } else { %>
+    <a href="/login" class="<%= path.indexOf('/login') === 0 ? 'active' : '' %>">
+      <svg><use href="#si-lock"/></svg>
+      ورود
+    </a>
+    <a href="/guide" class="<%= path.indexOf('/guide') === 0 ? 'active' : '' %>">
+      <svg><use href="#si-file"/></svg>
+      راهنما
+    </a>
+  <% } %>
+</nav>

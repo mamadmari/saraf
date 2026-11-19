@@ -1,0 +1,21 @@
+'<div class="table-wrap">
+  <table class="table wallet-ledger">
+    <colgroup><col style="width:52px"><col style="width:150px"><col style="width:140px"><col><col style="width:140px"><col style="width:130px"></colgroup>
+    <thead><tr><th>#</th><th>زمان</th><th>نوع</th><th>شرح</th><th>مبلغ (تومان)</th><th>مانده</th></tr></thead>
+    <tbody>
+    <% (rows || []).forEach(function (l) { %>
+      <% var positive = helpers.parse(l.amount) >= 0; %>
+      <% var noteText = (l.note || '').indexOf('توسط ') === 0 ? ((l.note || '').split(' — ')[1] || '') : (l.note || ''); %>
+      <tr>
+        <td class="num tiny muted center"><%= l.id %></td>
+        <td class="tiny muted num center nowrap" dir="ltr"><%= helpers.enDateTime(l.created_at) %></td>
+        <td class="tiny center"><%= helpers.methodFa(l.type) %></td>
+        <td class="tiny center"><%= noteText || helpers.methodFa(l.type) %></td>
+        <td class="amt-td nowrap" dir="ltr"><span class="amt-pill <%= positive ? 'up' : 'down' %>"><%= positive ? '+' : '-' %><%= helpers.en(helpers.abs(l.amount), l.decimals) %></span></td>
+        <td class="num muted center nowrap" dir="ltr"><%= helpers.en(l.balance_after, l.decimals) %></td>
+      </tr>
+    <% }); %>
+    </tbody>
+  </table>
+  <% if (!rows || !rows.length) { %><div class="empty">تراکنشی ثبت نشده است.</div><% } %>
+</div>

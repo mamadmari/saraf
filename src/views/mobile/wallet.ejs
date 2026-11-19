@@ -1,0 +1,41 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main class="m-wrap">
+  <section class="m-balance">
+    <div class="mb-top"><span>موجودی کیف پول تومانی</span><a href="/markets">خرید و فروش</a></div>
+    <div class="mb-amount num"><%= helpers.fa(irt.total, 0) %><em>تومان</em></div>
+    <% if (pending && (pending.deposits || pending.withdrawals)) { %>
+      <div class="mb-sub">
+        <% if (pending.deposits) { %>واریز در انتظار: <b class="num"><%= helpers.fa(pending.deposits, 0) %></b><% } %>
+        <% if (pending.deposits && pending.withdrawals) { %> · <% } %>
+        <% if (pending.withdrawals) { %>برداشت در بررسی: <b class="num"><%= helpers.fa(pending.withdrawals, 0) %></b><% } %>
+      </div>
+    <% } %>
+    <div class="mb-actions">
+      <a class="m-btn m-btn-primary" href="/wallet/deposit"><svg><use href="#si-plus"/></svg>شارژ</a>
+      <a class="m-btn" href="/wallet/withdraw"><svg><use href="#si-minus"/></svg>برداشت</a>
+    </div>
+  </section>
+
+  <section class="m-card">
+    <div class="m-sec-head" style="margin-bottom:8px"><h2>تاریخچه</h2><span class="m-sub">۳۰ تراکنش آخر</span></div>
+    <% if (!(history || []).length) { %><div class="m-empty">هنوز تراکنشی ثبت نشده است.</div><% } else { %>
+    <div class="mtbl-wrap">
+      <table class="mtbl fixed cols-3">
+        <colgroup><col style="width:42%"><col style="width:33%"><col style="width:25%"></colgroup>
+        <thead><tr><th>نوع</th><th>مبلغ (تومان)</th><th>زمان</th></tr></thead>
+        <tbody>
+        <% (history || []).forEach(function (h) { %>
+          <tr>
+            <td class="wrap"><%= helpers.methodFa(h.type) %><% if (h.note) { %><small class="m-note" style="display:block"><%= h.note %></small><% } %></td>
+            <td class="num <%= Number(h.amount) >= 0 ? 'up' : 'down' %>"><%= helpers.fa(h.amount, 0) %></td>
+            <td class="tiny muted"><%= helpers.faDate(h.created_at) %></td>
+          </tr>
+        <% }); %>
+        </tbody>
+      </table>
+    </div>
+    <% } %>
+  </section>
+</main>
+<%- include('../partials/footer') %>

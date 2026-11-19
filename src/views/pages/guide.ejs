@@ -1,0 +1,71 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<% var lim = limits || {}; var uniq = {}; (markets || []).forEach(function (m) { uniq[(Number(m.taker_fee) * 100).toFixed(2).replace('.00', '') + '/' + (Number(m.maker_fee) * 100).toFixed(2).replace('.00', '')] = 1; }); var feePairs = Object.keys(uniq); %>
+<div class="container mt3" style="max-width:960px">
+  <div class="page-head">
+    <div><h1>راهنما و قوانین</h1><div class="sub">همه چیز درباره معامله، کارمزد، امنیت و قوانین — در یک صفحه</div></div>
+  </div>
+
+  <div class="g-nav card mt2">
+    <a href="#faq">سوالات متداول</a>
+    <a href="#fees">کارمزد و محدودیت</a>
+    <a href="#about">درباره ما</a>
+    <a href="#security">امنیت</a>
+    <a href="#terms">قوانین و مقررات</a>
+    <a href="#privacy">حریم خصوصی</a>
+    <a href="#contact">تماس با ما</a>
+  </div>
+
+  <section class="card mt2" id="faq">
+    <div class="section-title"><h2>سوالات متداول</h2></div>
+    <% if (!(faqs || []).length) { %><p class="small muted">به‌زودی تکمیل می‌شود.</p><% } %>
+    <% (faqs || []).forEach(function (f) { %>
+      <details class="g-acc"><summary><%= f.q %><i class="chev"></i></summary><div class="g-acc-body"><%= f.a %></div></details>
+    <% }); %>
+  </section>
+
+  <section class="card mt2" id="fees">
+    <div class="section-title"><h2>کارمزد و محدودیت</h2></div>
+    <% feePairs.forEach(function (p) { var t = p.split('/'); %>
+      <div class="g-fee"><b>کارمزد معامله</b><span>تیکر <span class="num"><%= t[0] %></span>٪ · میکر <span class="num"><%= t[1] %></span>٪</span><small>کارمزد از مبلغ هر معامله کسر می‌شود</small></div>
+    <% }); %>
+    <div class="detail-grid mt2">
+      <div class="item"><span class="tiny muted">سقف برداشت روزانه — سطح ۰</span><b class="num"><%= helpers.fa(lim.level0_daily_withdraw_irt, 0) %> تومان</b></div>
+      <div class="item"><span class="tiny muted">سقف برداشت روزانه — سطح ۱</span><b class="num"><%= helpers.fa(lim.level1_daily_withdraw_irt, 0) %> تومان</b></div>
+      <div class="item"><span class="tiny muted">سقف برداشت روزانه — سطح ۲</span><b class="num"><%= helpers.fa(lim.level2_daily_withdraw_irt, 0) %> تومان</b></div>
+    </div>
+  </section>
+
+  <section class="card mt2" id="about">
+    <div class="section-title"><h2>درباره ما</h2></div>
+    <% if (about) { String(about).split('\n').forEach(function (line) { %><% if (line.trim()) { %><p class="small" style="line-height:2"><%= line %></p><% } %><% }); } else { %><p class="small muted">محتوای این بخش به‌زودی تکمیل می‌شود.</p><% } %>
+  </section>
+
+  <section class="card mt2" id="security">
+    <div class="section-title"><h2>امنیت حساب</h2></div>
+    <% if (security) { String(security).split('\n').forEach(function (line) { %><% if (line.trim()) { %><p class="small" style="line-height:2"><%= line %></p><% } %><% }); } %>
+    <p class="small" style="line-height:2">رمز عبور خود را در اختیار دیگران قرار ندهید و ورود دومرحله‌ای را از بخش <a href="/account/security">امنیت حساب</a> فعال کنید.</p>
+  </section>
+
+  <section class="card mt2" id="terms">
+    <div class="section-title"><h2>قوانین و مقررات</h2></div>
+    <% if (terms) { String(terms).split('\n').forEach(function (line) { %><% if (line.trim()) { %><p class="small" style="line-height:2"><%= line %></p><% } %><% }); } else { %><p class="small muted">محتوای این بخش به‌زودی تکمیل می‌شود.</p><% } %>
+  </section>
+
+  <section class="card mt2" id="privacy">
+    <div class="section-title"><h2>حریم خصوصی</h2></div>
+    <% if (privacy) { String(privacy).split('\n').forEach(function (line) { %><% if (line.trim()) { %><p class="small" style="line-height:2"><%= line %></p><% } %><% }); } else { %><p class="small" style="line-height:2">اطلاعات هویتی و اسناد احراز هویت فقط برای انجام تعهدات قانونی نگهداری می‌شود و در اختیار اشخاص ثالث قرار نمی‌گیرد.</p><% } %>
+  </section>
+
+  <section class="card mt2" id="contact">
+    <div class="section-title"><h2>تماس با ما</h2></div>
+    <% if (contact) { String(contact).split('\n').forEach(function (line) { %><% if (line.trim()) { %><p class="small" style="line-height:2"><%= line %></p><% } %><% }); } %>
+    <div class="detail-grid mt2">
+      <div class="item"><span class="tiny muted">تلفن پشتیبانی</span><b class="num"><%= site.support_phone %></b></div>
+      <div class="item"><span class="tiny muted">ایمیل</span><b class="ltr"><%= site.support_email %></b></div>
+      <div class="item"><span class="tiny muted">آدرس</span><b><%= site.address %></b></div>
+    </div>
+    <p class="small mt2">برای پیگیری شخصی، از صفحه <a href="/support">پشتیبانی</a> تیکت ثبت کنید.</p>
+  </section>
+</div>
+<%- include('../partials/footer') %>

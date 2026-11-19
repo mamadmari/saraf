@@ -1,0 +1,25 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main class="m-wrap">
+  <div class="m-auth">
+    <div class="m-auth-head">
+      <span class="bm"><%= String(appName).trim().charAt(0) %></span>
+      <h1>ساخت حساب کاربری</h1>
+      <div class="m-sub">در چند ثانیه حساب بسازید و خرید را شروع کنید</div>
+    </div>
+    <% if (typeof error !== 'undefined' && error) { %><div class="m-alert err"><%= error %></div><% } %>
+    <form method="post" action="/register" class="m-form m-card">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="form-group"><label>نام و نام خانوادگی</label><input name="full_name" value="<%= full_name %>" required placeholder="مطابق کارت ملی"></div>
+      <div class="form-group"><label>کد ملی</label><input name="national_id" value="<%= national_id %>" class="ltr" inputmode="numeric" maxlength="10" required placeholder="0012345678"></div>
+      <div class="form-group"><label>شماره موبایل</label><input name="phone" value="<%= phone %>" inputmode="tel" placeholder="09123456789" required></div>
+      <div class="form-group"><label>رمز عبور</label><input type="password" name="password" required minlength="8" autocomplete="new-password"><div class="m-note">حداقل ۸ کاراکتر، شامل حرف و عدد</div></div>
+      <div class="form-group"><label>تکرار رمز عبور</label><input type="password" name="password2" required minlength="8" autocomplete="new-password"></div>
+      <div class="form-group"><label>کد دعوت (اختیاری)</label><input name="referral" value="<%= referral %>" class="ltr" placeholder="ABCD1234"></div>
+      <label class="m-check"><input type="checkbox" name="terms" required><span>قوانین و مقررات را می‌پذیرم</span></label>
+      <button class="m-btn m-btn-primary m-btn-block" type="submit">دریافت کد تایید</button>
+    </form>
+    <div class="m-auth-links" style="justify-content:center"><a href="/login">حساب دارم، ورود</a></div>
+  </div>
+</main>
+<%- include('../partials/footer') %>

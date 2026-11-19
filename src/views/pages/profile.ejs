@@ -1,0 +1,164 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<div class="container mt3">
+  <div class="page-head">
+    <div><h1>حساب کاربری</h1><div class="sub">اطلاعات حساب، احراز هویت، امنیت و دعوت دوستان — همه در یک‌جا</div></div>
+  </div>
+  <div class="split">
+    <%- include('../partials/account_nav', { active: 'profile' }) %>
+    <div>
+
+
+      <div class="card" id="info">
+        <div class="section-title"><h2>اطلاعات حساب</h2></div>
+        <div class="detail-grid">
+          <div class="item"><span class="tiny muted">شماره موبایل</span><b class="ltr"><%= user.phone %></b></div>
+          <div class="item"><span class="tiny muted">کد دعوت</span><b class="ltr"><%= user.referral_code %></b></div>
+          <div class="item"><span class="tiny muted">تاریخ عضویت</span><b><%= helpers.faDate(user.created_at) %></b></div>
+          <div class="item"><span class="tiny muted">سطح کاربری</span><b>سطح <%= helpers.fa(user.level, 0) %></b></div>
+        </div>
+        <form method="post" action="/account/profile" class="mt3" style="max-width:380px">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <div class="form-group"><label>ایمیل</label><input name="email" class="ltr" value="<%= user.email || '' %>" placeholder="you@example.com"></div>
+          <button class="btn btn-primary" type="submit">ذخیره تغییرات</button>
+        </form>
+      </div>
+
+      <div class="card mt2" id="kyc">
+        <div class="section-title"><h2>احراز هویت</h2>
+          <span class="badge <%= kycStatus.cls %>"><%= kycStatus.label %></span>
+        </div>
+        <div class="duo-note">
+          <% if (kycStatus.level === 0) { %>برای افزایش سقف برداشت تومان و استفاده کامل از صرافی، احراز هویت را تکمیل کنید.<% } %>
+          <% if (kycStatus.level === 1) { %>اطلاعات پایه شما ثبت شده است. برای برداشت بیشتر، مراحل بعدی را تکمیل کنید.<% } %>
+          <% if (kycStatus.level >= 2) { %>هویت شما تایید شده است؛ سقف برداشت تومان شما فعال است.<% } %>
+          <% if (kycStatus.pending) { %> مدارک ارسالی شما در حال بررسی است.<% } %>
+        </div>
+        <div class="balance-actions">
+          <a class="btn btn-primary" href="/account/kyc"><svg><use href="#si-id"/></svg>تکمیل / مشاهده احراز هویت</a>
+        </div>
+      </div>
+
+      <div class="card mt2" id="security">
+        <div class="section-title"><h2>امنیت حساب</h2>
+          <span class="badge <%= secrets.totp_enabled ? 'success' : 'danger' %>"><%= secrets.totp_enabled ? 'ورود دومرحله‌ای فعال' : 'ورود دومرحله‌ای غیرفعال' %></span>
+        </div>
+        <div class="duo-note">
+          رمز عبور، ورود دومرحله‌ای (Google Authenticator)، عبارت ضد فیشینگ و دستگاه‌های فعال را از این بخش مدیریت کنید.
+          <% if (!secrets.anti_phishing) { %> عبارت ضد فیشینگ تنظیم نشده است.<% } %>
+        </div>
+        <div class="balance-actions">
+          <a class="btn btn-primary" href="/account/security"><svg><use href="#si-lock"/></svg>مدیریت امنیت حساب</a>
+        </div>
+      </div>
+
+      <div class="card mt2" id="bank">
+        <div class="section-title"><h2>اطلاعات بانکی</h2><span class="duo-note">برای شارژ و برداشت تومان استفاده می‌شود</span></div>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>عنوان</th><th>شماره کارت</th><th>شماره شبا</th><th>صاحب حساب</th><th>وضعیت</th><th></th></tr></thead>
+          <tbody>
+          <% (bankAccounts || []).forEach(function (b) { %>
+            <tr>
+              <td><%= b.label || 'حساب بانکی' %></td>
+              <td class="ltr num"><%= String(b.card_number).replace(/(\d{4})(?=\d)/g, '$1-') %></td>
+              <td class="ltr tiny"><%= b.sheba %></td>
+              <td class="tiny"><%= b.holder_name || '—' %></td>
+              <td><span class="badge <%= b.status === 'approved' ? 'success' : 'warning' %>"><%= b.status === 'approved' ? 'تایید شده' : 'در انتظار' %></span></td>
+              <td><form method="post" action="/account/bank-accounts/<%= b.id %>/delete" onsubmit="return confirm('این حساب حذف شود؟')"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm" type="submit">حذف</button></form></td>
+            </tr>
+          <% }); %>
+          </tbody>
+        </table></div>
+        <% if (!(bankAccounts || []).length) { %><div class="empty">هنوز اطلاعات بانکی ثبت نکرده‌اید.</div><% } %>
+        <form method="post" action="/account/bank-accounts" class="mt3">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <div class="grid grid-2">
+
+
+            <div class="form-group"><label>شماره کارت (به نام خودتان)</label><input name="card_number" class="ltr" inputmode="numeric" required placeholder="6037XXXXXXXXXXXX" maxlength="19"><div class="hint">فقط شماره کارت را وارد کنید؛ نام صاحب حساب و شماره شبا از بانک استعلام و عنوان حساب به‌صورت خودکار (نام بانک) ثبت می‌شود.</div></div>
+          </div>
+          <button class="btn btn-primary" type="submit">ثبت اطلاعات بانکی</button>
+          <div class="hint">فقط کارت به نام خودتان مجاز است؛ شبا خودکار ثبت می‌شود.</div>
+        </form>
+      </div>
+      <div class="card mt2" id="wallets">
+        <div class="section-title"><h2>آدرس‌های ولت من</h2><span class="duo-note">خرید رمزارز فقط به این آدرس‌ها ارسال می‌شود</span></div>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>نام</th><th>رمزارز</th><th>شبکه</th><th>آدرس</th><th>وضعیت</th><th>تاریخ</th><th></th></tr></thead>
+          <tbody>
+          <% (addressBook || []).forEach(function (a) { %>
+            <tr>
+              <td><%= a.label %></td>
+              <td class="ltr"><%= a.symbol %></td>
+              <td class="tiny"><%= a.network %></td>
+              <td class="ltr tiny" style="max-width:220px;overflow:hidden;text-overflow:ellipsis"><%= a.address %></td>
+              <td><span class="badge <%= a.status === 'approved' ? 'success' : 'warning' %>"><%= a.status === 'approved' ? 'تایید شده' : 'در انتظار' %></span></td>
+              <td class="tiny muted"><%= helpers.faDate(a.created_at) %></td>
+              <td>
+                <form method="post" action="/account/addresses/<%= a.id %>/delete" onsubmit="return confirm('این آدرس حذف شود؟')">
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <button class="btn btn-sm" type="submit">حذف</button>
+                </form>
+              </td>
+            </tr>
+          <% }); %>
+          </tbody>
+        </table></div>
+        <% if (!(addressBook || []).length) { %><div class="empty">هنوز آدرسی ثبت نکرده‌اید.</div><% } %>
+
+        <form method="post" action="/account/addresses" class="mt3">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <div class="grid grid-2">
+            <div class="form-group"><label>نام دلخواه آدرس</label><input name="label" required maxlength="40" placeholder="مثلاً ولت اصلی"></div>
+            <div class="form-group"><label>رمزارز</label>
+              <select name="symbol" id="addrSymbol" required>
+                <option value="">انتخاب کنید…</option>
+                <% (coinAssets || []).forEach(function (c) { %><option value="<%= c.symbol %>"><%= c.name_fa %> (<%= c.symbol %>)</option><% }); %>
+              </select>
+            </div>
+            <div class="form-group"><label>شبکه</label><select name="network" id="addrNetwork" required><option value="">ابتدا رمزارز را انتخاب کنید</option></select></div>
+            <div class="form-group"><label>آدرس ولت</label><input name="address" class="ltr" required minlength="10" placeholder="آدرس ولت خود را وارد کنید"></div>
+          </div>
+          <button class="btn btn-primary" type="submit">ثبت و تایید آدرس</button>
+          <div class="hint">آدرس باید به شبکه انتخاب‌شده تعلق داشته باشد؛ ارسال به آدرس اشتباه قابل بازگشت نیست.</div>
+        </form>
+        <script>
+        (function () {
+          var nets = <%- JSON.stringify((coinAssets || []).reduce(function (o, c) { o[c.symbol] = (c.networks || []).map(function (n) { return n.network; }); return o; }, {})) %>;
+          var sym = document.getElementById('addrSymbol');
+          var net = document.getElementById('addrNetwork');
+          function fill() {
+            var list = nets[sym.value] || [];
+            net.innerHTML = '';
+            if (!list.length) { var o = document.createElement('option'); o.value = ''; o.textContent = 'شبکه‌ای تعریف نشده'; net.appendChild(o); return; }
+            list.forEach(function (n) { var o = document.createElement('option'); o.value = n; o.textContent = n; net.appendChild(o); });
+          }
+          if (sym) { sym.addEventListener('change', fill); fill(); }
+        })();
+        </script>
+      </div>
+      <div class="card mt2" id="invite">
+        <div class="section-title"><h2>دعوت از دوستان</h2><span class="duo-note">درصدی از کارمزد معاملات دوستان شما</span></div>
+        <div class="detail-grid">
+          <div class="item"><span class="tiny muted">تعداد دعوت‌شده</span><b class="num"><%= helpers.fa(refCount, 0) %></b></div>
+          <div class="item"><span class="tiny muted">درآمد از دعوت</span><b class="num"><%= helpers.fa(refEarnings, 0) %> <span class="tiny muted">تومان</span></b></div>
+          <div class="item"><span class="tiny muted">کد دعوت شما</span><b class="ltr"><%= user.referral_code %></b></div>
+        </div>
+        <div class="form-group mt2" style="max-width:560px">
+          <label>لینک دعوت اختصاصی شما</label>
+          <div class="row">
+            <input class="ltr" id="refLinkInput" readonly value="<%= refLink %>">
+            <button type="button" class="btn btn-primary copy-btn" data-copy="refLinkInput"><svg><use href="#si-link"/></svg>کپی</button>
+          </div>
+        </div>
+        <% if ((invitees || []).length) { %>
+          <div class="table-wrap mt2"><table class="table">
+            <thead><tr><th>کاربر دعوت‌شده</th><th>تاریخ عضویت</th></tr></thead>
+            <tbody><% invitees.forEach(function (u) { %><tr><td class="ltr"><%= String(u.phone || "").slice(0, 4) %>***<%= String(u.phone || "").slice(-3) %></td><td><%= helpers.faDate(u.created_at) %></td></tr><% }); %></tbody>
+          </table></div>
+        <% } else { %><p class="tiny muted mt2">هنوز کسی با لینک شما ثبت‌نام نکرده است. لینک را برای دوستانتان بفرستید.</p><% } %>
+      </div>
+    </div>
+  </div>
+</div>
+<%- include('../partials/footer') %>

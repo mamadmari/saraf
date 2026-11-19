@@ -1,0 +1,97 @@
+<%- include('../partials/admin_head') %>
+
+<div class="card mb2">
+  <h2 class="card-title">اطلاعات سایت</h2>
+  <form method="post" action="/admin/settings/site">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="detail-grid">
+      <div class="form-group"><label>نام سایت</label><input name="name" value="<%= data.site.name %>"></div>
+      <div class="form-group"><label>شعار</label><input name="tagline" value="<%= data.site.tagline %>"></div>
+      <div class="form-group"><label>تلفن پشتیبانی</label><input name="support_phone" value="<%= data.site.support_phone %>" class="ltr"></div>
+      <div class="form-group"><label>ایمیل پشتیبانی</label><input name="support_email" value="<%= data.site.support_email %>" class="ltr"></div>
+      <div class="form-group"><label>آدرس</label><input name="address" value="<%= data.site.address %>"></div>
+      <div class="form-group"><label>اینستاگرام</label><input name="instagram" value="<%= data.site.instagram %>" class="ltr"></div>
+      <div class="form-group"><label>تلگرام</label><input name="telegram" value="<%= data.site.telegram %>" class="ltr"></div>
+      <div class="form-group"><label>متن پایین سایت</label><input name="footer_note" value="<%= data.site.footer_note %>"></div>
+    </div>
+    <button class="btn btn-primary btn-sm" type="submit">ذخیره</button>
+  </form>
+</div>
+
+<div class="card mb2">
+  <h2 class="card-title">تنظیمات معاملات</h2>
+  <form method="post" action="/admin/settings/trade">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="detail-grid">
+      <div class="form-group"><label>حداقل مبلغ سفارش (تومان)</label><input name="min_order_toman" value="<%= data.trade.min_order_toman %>" class="ltr"></div>
+      <div class="form-group"><label>اسپرد پیش‌فرض</label><input name="instant_spread" value="<%= data.trade.instant_spread %>" class="ltr"></div>
+      <div class="form-group"><label>عمق نقدینگی (USDT)</label><input name="mm_depth_usdt" value="<%= data.trade.mm_depth_usdt %>" class="ltr"></div>
+      <div class="form-group"><label>کارمزد تیکر</label><input name="taker_fee" value="<%= data.trade.taker_fee %>" class="ltr"></div>
+      <div class="form-group"><label>کارمزد میکر</label><input name="maker_fee" value="<%= data.trade.maker_fee %>" class="ltr"></div>
+      <div class="form-group"><label>حداکثر سفارش باز هر کاربر</label><input name="max_open_orders" value="<%= data.trade.max_open_orders %>" class="ltr"></div>
+    </div>
+    <button class="btn btn-primary btn-sm" type="submit">ذخیره</button>
+  </form>
+</div>
+
+<div class="card mb2">
+  <h2 class="card-title">محدودیت سطوح (تومان)</h2>
+  <form method="post" action="/admin/settings/limits">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="detail-grid">
+      <% [['level0_daily_withdraw_irt','برداشت روزانه سطح 0'],['level1_daily_withdraw_irt','برداشت روزانه سطح 1'],['level2_daily_withdraw_irt','برداشت روزانه سطح 2'],['level0_daily_trade_irt','معامله روزانه سطح 0'],['level1_daily_trade_irt','معامله روزانه سطح 1'],['level2_daily_trade_irt','معامله روزانه سطح 2']].forEach(function (f) { %>
+        <div class="form-group"><label><%= f[1] %></label><input name="<%= f[0] %>" value="<%= data.limits[f[0]] %>" class="ltr"></div>
+      <% }); %>
+    </div>
+    <button class="btn btn-primary btn-sm" type="submit">ذخیره</button>
+  </form>
+</div>
+
+<div class="card mb2">
+  <h2 class="card-title">پرداخت و درگاه</h2>
+  <form method="post" action="/admin/settings/payments">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="detail-grid">
+      <div class="form-group"><label>شماره حساب</label><input name="account_number" value="<%= data.payments.account_number || '' %>" class="ltr"></div>
+      <div class="form-group"><label>شماره کارت واریز</label><input name="card_number" value="<%= data.payments.card_number %>" class="ltr"></div>
+      <div class="form-group"><label>صاحب کارت</label><input name="card_owner" value="<%= data.payments.card_owner %>"></div>
+      <div class="form-group"><label>شبا</label><input name="iban" value="<%= data.payments.iban %>" class="ltr"></div>
+      <div class="form-group"><label>نام درگاه</label><input name="gateway_name" value="<%= data.payments.gateway_name %>"></div>
+      <div class="form-group"><label>شناسه پذیرنده درگاه</label><input name="gateway_merchant_id" value="<%= data.payments.gateway_merchant_id %>" class="ltr"></div>
+    </div>
+    <label class="row small mb1"><input type="checkbox" name="gateway_enabled" style="width:auto" <%= data.payments.gateway_enabled ? 'checked' : '' %>> درگاه پرداخت فعال باشد</label>
+    <button class="btn btn-primary btn-sm" type="submit">ذخیره</button>
+  </form>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h2 class="card-title">امنیت</h2>
+    <form method="post" action="/admin/settings/security">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="form-group"><label>حداکثر تلاش ورود</label><input name="login_max_attempts" value="<%= data.security.login_max_attempts %>" class="ltr"></div>
+      <div class="form-group"><label>بازه زمانی (دقیقه)</label><input name="login_window_minutes" value="<%= data.security.login_window_minutes %>" class="ltr"></div>
+      <button class="btn btn-primary btn-sm" type="submit">ذخیره</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2 class="card-title">حالت تعمیرات</h2>
+    <form method="post" action="/admin/settings/maintenance">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label class="row small mb1"><input type="checkbox" name="enabled" style="width:auto" <%= data.maintenance.enabled ? 'checked' : '' %>> فعال باشد</label>
+      <div class="form-group"><label>پیام</label><textarea name="message" rows="3"><%= data.maintenance.message %></textarea></div>
+      <button class="btn btn-primary btn-sm" type="submit">ذخیره</button>
+    </form>
+  </div>
+</div>
+
+<div class="card mt2">
+  <h2 class="card-title">برنامه دعوت</h2>
+  <form method="post" action="/admin/settings/referral">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label class="row small mb1"><input type="checkbox" name="enabled" style="width:auto" <%= data.referral.enabled ? 'checked' : '' %>> فعال</label>
+    <div class="form-group" style="max-width:240px"><label>درصد پورسانت</label><input name="commission_percent" value="<%= data.referral.commission_percent %>" class="ltr"></div>
+    <button class="btn btn-primary btn-sm" type="submit">ذخیره</button>
+  </form>
+</div>
+<%- include('../partials/admin_foot') %>

@@ -1,0 +1,29 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<div class="container mt3">
+  <div class="page-h">
+    <div><h1>اعلان‌های من</h1><div class="sub">فقط برای حساب شما و پس از ورود قابل مشاهده است.</div></div>
+    <div class="toolbar"><a class="btn btn-sm" href="/account"><svg><use href="#si-grid"/></svg>داشبورد</a></div>
+  </div>
+  <div class="split">
+    <%- include('../partials/account_nav', { active: 'notifications' }) %>
+    <div>
+      <div class="card">
+        <% if (!rows.length) { %>
+          <div class="empty"><svg style="width:34px;height:34px;opacity:.5"><use href="#si-bell"/></svg><div class="mt1">اعلانی ندارید.</div></div>
+        <% } %>
+        <% rows.forEach(function (n) { %>
+          <div class="notice <%= n.kind === 'success' ? 'success' : (n.kind === 'warning' || n.kind === 'error') ? 'warning' : '' %>" style="<%= n.read_at ? '' : 'border-color:var(--brand)' %>;align-items:flex-start">
+            <svg style="flex:0 0 auto;margin-top:3px;color:var(--brand)"><use href="#si-bell"/></svg>
+            <div style="flex:1;min-width:0">
+              <div class="row" style="gap:6px"><b><%= n.title %></b><% if (!n.read_at) { %><span class="badge danger" style="font-size:9px">جدید</span><% } %></div>
+              <div class="small" style="margin-top:2px"><%= n.body %></div>
+              <div class="tiny muted" style="margin-top:3px"><%= helpers.faDateTime(n.created_at) %></div>
+            </div>
+          </div>
+        <% }); %>
+      </div>
+    </div>
+  </div>
+</div>
+<%- include('../partials/footer') %>

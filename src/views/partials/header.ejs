@@ -1,0 +1,125 @@
+<% var appMode = currentUser && ['account','wallet','trade','support','notifications'].indexOf(typeof page !== 'undefined' ? String(page) : '') !== -1; %>
+<% if (isMobileView) { %>
+<%- include('mheader') %>
+<% if (typeof flash !== 'undefined' && flash) { %><div class="m-wrap" style="padding-bottom:0"><div class="m-alert <%= flash.type === 'error' ? 'err' : 'ok' %>"><%= flash.text %></div></div><% } %>
+<% } else { %>
+<% if (appMode) { %>
+<header class="app-bar">
+  <div class="container in">
+    <a class="brand" href="/account"><span class="brand-mark"><%= String(appName).trim().charAt(0) %></span><span style="font-size:14px;font-weight:800"><%= appName %></span></a>
+    <span class="sp"></span>
+    <a class="bal-chip" href="/wallet" title="موجودی تومانی شما"><svg><use href="#si-wallet"/></svg><b class="num"><%= typeof navBalance !== 'undefined' ? navBalance : '۰' %></b><small>تومان</small></a>
+    <a class="icon-btn" href="/account/notifications" title="اعلان‌ها"><svg><use href="#si-bell"/></svg>
+      <% if (unreadCount > 0) { %><span class="dot"><%= helpers.fa(unreadCount, 0) %></span><% } %>
+    </a>
+    <% if (isStaff) { %><a class="btn btn-sm btn-ghost hide-sm" href="<%= adminBase %>">پنل مدیریت</a><% } %>
+    <a class="nav-user" href="/account/profile"><span class="av"><%= String(currentUser.full_name || currentUser.phone || 'U').trim().charAt(0) %></span><span class="uname hide-sm"><%= (currentUser.full_name || currentUser.phone || 'حساب من') %></span></a>
+    <button class="icon-btn" id="themeToggle" type="button" aria-label="تغییر تم"><svg><use href="#si-moon"/></svg></button>
+    <form method="post" action="/logout" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="icon-btn" type="submit" title="خروج" aria-label="خروج"><svg><use href="#si-logout"/></svg></button></form>
+  </div>
+</header>
+<% } else { %>
+<header class="site-header" id="siteHeader">
+  <div class="top-strip">
+    <div class="container in">
+      <span class="ts-item"><svg><use href="#si-phone"/></svg>پشتیبانی: <a class="num" href="tel:<%= (site.support_phone || '').replace(/\s/g, '') %>"><%= site.support_phone || '—' %></a></span>
+      <span class="ts-item hide-sm"><svg><use href="#si-shield"/></svg>احراز هویت آنی · تسویه لحظه‌ای</span>
+      <span class="sp"></span>
+      <a href="/guide" class="hide-sm">راهنما و قوانین</a>
+      <a href="/support"><span class="ts-item"><svg><use href="#si-ticket"/></svg>پشتیبانی</span></a>
+    </div>
+  </div>
+
+  <% if (typeof tickerRows !== 'undefined' && tickerRows.length) { %>
+  <div class="ticker"><div class="ticker-track">
+    <% const list = tickerRows.concat(tickerRows); list.forEach(function (m) { %>
+      <a class="ticker-item" href="/trade/<%= m.symbol %>">
+        <b><%= m.base_symbol %></b>
+        <span class="num"><%= helpers.fa(m.last_price, 0) %></span>
+        <span class="<%= Number(m.change_24h) >= 0 ? 'up' : 'down' %>"><%= Number(m.change_24h).toFixed(2) %>%</span>
+      </a>
+    <% }); %>
+  </div></div>
+  <% } %>  <div class="container nav">
+    <a class="brand" href="/"><span class="brand-mark"><%= String(appName).trim().charAt(0) %></span><span><%= appName %><small>خرید و فروش رمزارز</small></span></a>
+
+    <nav class="nav-links" id="navLinks">
+      <a href="/trade/USDTIRT" class="<%= typeof page !== 'undefined' && page === 'trade' ? 'active' : '' %>">خرید و فروش</a>
+      <a href="/markets" class="<%= typeof page !== 'undefined' && page === 'markets' ? 'active' : '' %>">بازارها</a>
+      <a href="/guide#fees">کارمزدها</a>
+      <a href="/support" class="<%= typeof page !== 'undefined' && page === 'support' ? 'active' : '' %>">پشتیبانی</a>
+      <a href="/guide#about">درباره ما</a>
+    </nav>
+
+    <div class="nav-actions">
+      <% if (currentUser) { %>
+        <a class="bal-chip" href="/wallet" title="موجودی تومانی شما"><svg><use href="#si-wallet"/></svg><b class="num"><%= typeof navBalance !== 'undefined' ? navBalance : '۰' %></b><small>تومان</small></a>
+        <a class="icon-btn" href="/account/notifications" title="اعلان‌ها" aria-label="اعلان‌ها">
+          <svg><use href="#si-bell"/></svg>
+          <% if (unreadCount > 0) { %><span class="dot"><%= helpers.fa(unreadCount, 0) %></span><% } %>
+        </a>
+        <% if (isStaff) { %><a class="btn btn-sm btn-ghost hide-sm" href="<%= adminBase %>" title="پنل مدیریت">پنل مدیریت</a><% } %>
+        <a class="nav-user" href="/account" title="حساب کاربری">
+          <span class="av"><%= String(currentUser.full_name || currentUser.phone || 'U').trim().charAt(0) %></span>
+          <span class="uname"><%= (currentUser.full_name || currentUser.phone || 'حساب من') %></span>
+        </a>
+        <form method="post" action="/logout" class="hide-sm" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-ghost" type="submit">خروج</button></form>
+      <% } else { %>
+        <a class="btn btn-primary btn-sm" href="/login">ورود / ثبت‌نام</a>
+      <% } %>
+      <button class="icon-btn" id="themeToggle" type="button" aria-label="تغییر تم" title="حالت روشن / تاریک"><svg><use href="#si-moon"/></svg></button>
+      <button class="icon-btn burger" id="burger" type="button" aria-label="منو" aria-expanded="false"><svg><use href="#si-menu"/></svg></button>
+    </div>
+  </div>
+</header><div class="drawer-overlay" id="drawerOverlay"></div>
+<aside class="nav-drawer" id="navDrawer" aria-hidden="true">
+  <div class="dr-head">
+    <a class="brand" href="/" style="font-size:15px"><span class="brand-mark" style="width:30px;height:30px;border-radius:9px;font-size:14px"><%= String(appName).trim().charAt(0) %></span><%= appName %></a>
+    <button class="icon-btn" id="drawerClose" type="button" aria-label="بستن"><svg><use href="#si-close"/></svg></button>
+  </div>
+
+  <% if (currentUser) { %>
+    <a class="bal-chip dr-bal" href="/wallet" title="موجودی تومانی شما"><svg><use href="#si-wallet"/></svg><b class="num"><%= typeof navBalance !== 'undefined' ? navBalance : '۰' %></b><small>تومان</small></a>
+    <a class="dr-user" href="/account">
+      <span class="av"><%= String(currentUser.full_name || currentUser.phone || 'U').trim().charAt(0) %></span>
+      <span style="min-width:0"><b><%= currentUser.full_name || 'کاربر صراف' %></b><span class="num ltr"><%= currentUser.phone || '' %></span></span>
+    </a>
+  <% } else { %>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px 14px 0">
+      <a class="btn btn-primary btn-sm" href="/login">ورود / ثبت‌نام</a>
+    </div>
+  <% } %>
+
+  <div class="dr-sec">
+    <div class="lbl">دسترسی سریع</div>
+    <a class="dr-link <%= path === '/' ? 'on' : '' %>" href="/"><svg><use href="#si-home"/></svg>صفحه اصلی</a>
+    <a class="dr-link <%= path.indexOf('/markets') === 0 || path.indexOf('/trade') === 0 ? 'on' : '' %>" href="/markets"><svg><use href="#si-chart"/></svg>بازارها</a>
+    <a class="dr-link <%= path.indexOf('/trade') === 0 ? 'on' : '' %>" href="/trade/USDTIRT"><svg><use href="#si-swap"/></svg>خرید و فروش</a>
+    <% if (currentUser) { %>
+      <a class="dr-link <%= path.indexOf('/wallet') === 0 ? 'on' : '' %>" href="/wallet"><svg><use href="#si-wallet"/></svg>کیف پول</a>
+      <a class="dr-link <%= path.indexOf('/account') === 0 ? 'on' : '' %>" href="/account/profile"><svg><use href="#si-users"/></svg>حساب کاربری</a>
+      <a class="dr-link" href="/account/notifications"><svg><use href="#si-bell"/></svg>اعلان‌ها<% if (unreadCount > 0) { %> <span class="badge danger" style="margin-inline-start:auto"><%= helpers.fa(unreadCount, 0) %></span><% } %></a>
+    <% } %>
+  </div>
+
+  <div class="dr-sec">
+    <div class="lbl">راهنما و قوانین</div>
+    <a class="dr-link" href="/support"><svg><use href="#si-ticket"/></svg>پشتیبانی و تیکت</a>
+    <a class="dr-link" href="/guide#fees"><svg><use href="#si-card"/></svg>کارمزدها</a>
+    <a class="dr-link" href="/guide"><svg><use href="#si-file"/></svg>راهنما و قوانین</a>
+    <% if (isStaff) { %><a class="dr-link" href="<%= adminBase %>"><svg><use href="#si-grid"/></svg>پنل مدیریت</a><% } %>
+  </div>
+
+  <div class="dr-foot">
+    <% if (currentUser) { %>
+      <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-danger btn-block" type="submit"><svg><use href="#si-logout"/></svg>خروج از حساب</button></form>
+    <% } %>
+    <div class="tiny muted center"><%= site.tagline || 'صرافی رمزارز' %></div>
+  </div>
+</aside>
+<% } %>
+
+<% if (typeof flash !== 'undefined' && flash) { %>
+<div class="container"><div class="flash <%= flash.type %>"><%= flash.text %></div></div>
+<% } %>
+<% } %>

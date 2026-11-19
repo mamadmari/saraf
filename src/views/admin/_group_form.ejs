@@ -1,0 +1,87 @@
+<%
+  var v = g || {};
+  function sel(name, cur, opts) {
+    return opts.map(function (o) {
+      return '<option value="' + o[0] + '"' + (String(cur) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
+    }).join('');
+  }
+  var onOff = [['on', 'فعال'], ['off', 'غیرفعال']];
+  var gwPolicies = [['enabled', 'همه درگاه‌های فعال'], ['fixed', 'فقط درگاه ثابت'], ['disabled', 'درگاه مسدود']];
+%>
+<input type="hidden" name="_csrf" value="<%= csrf %>">
+<div class="field-row">
+  <label>نام گروه</label>
+  <input name="name" value="<%= v.name || '' %>" required placeholder="تست ادمین سایت">
+</div>
+<div class="field-row">
+  <label>حداقل مبلغ شارژ کیف پول در هر تراکنش</label>
+  <div>
+    <input name="min_deposit" class="ltr" value="<%= v.min_deposit !== undefined ? v.min_deposit : (v.min_amount || 0) %>" placeholder="1000">
+    <div class="tiny muted">تومان</div>
+    <label class="tiny" style="display:flex;align-items:center;gap:6px;margin-top:4px">
+      <input type="checkbox" name="apply_min_all" style="width:auto"> آپدیت همه گروه‌ها با این عدد
+    </label>
+  </div>
+</div>
+<div class="field-row">
+  <label>حداکثر مجموع افزایش موجودی بدون احراز هویت</label>
+  <div>
+    <input name="max_sum_without_kyc" class="ltr" value="<%= v.max_sum_without_kyc || 0 %>" placeholder="0">
+    <div class="tiny muted">تومان — صفر یعنی غیرفعال</div>
+  </div>
+</div>
+<div class="field-row">
+  <label>اجازه ثبت سفارشات ووچر</label>
+  <select name="voucher_enabled"><%- sel('voucher_enabled', v.voucher_enabled === false ? 'off' : 'on', onOff) %></select>
+</div>
+<div class="field-row">
+  <label>نحوه پرداخت — آفلاین</label>
+  <select name="pay_offline"><%- sel('pay_offline', v.pay_offline === false ? 'off' : 'on', onOff) %></select>
+</div>
+<div class="field-row">
+  <label>نحوه پرداخت — حواله بانکی</label>
+  <select name="pay_bank_transfer"><%- sel('pay_bank_transfer', v.pay_bank_transfer === false ? 'off' : 'on', onOff) %></select>
+</div>
+<div class="field-row">
+  <label>نحوه پرداخت — کیف پول</label>
+  <select name="pay_wallet"><%- sel('pay_wallet', v.pay_wallet === false ? 'off' : 'on', onOff) %></select>
+</div>
+<div class="field-row">
+  <label>درگاه</label>
+  <select name="gateway_policy"><%- sel('gateway_policy', v.gateway_policy || 'enabled', gwPolicies) %></select>
+</div>
+<div class="field-row">
+  <label>گروه کاربری پیش‌فرض</label>
+  <label class="tiny" style="display:flex;align-items:center;gap:6px">
+    <input type="checkbox" name="is_default" style="width:auto" <%= v.is_default ? 'checked' : '' %>> این گروه به عنوان گروه پیش‌فرض کاربران جدید استفاده شود
+  </label>
+</div>
+<div class="field-row">
+  <label>درگاه ثابت</label>
+  <label class="tiny" style="display:flex;align-items:center;gap:6px">
+    <input type="checkbox" name="fixed_gateway" style="width:auto" <%= v.fixed_gateway ? 'checked' : '' %>> استفاده از درگاه ثابت این گروه
+  </label>
+</div>
+<div class="field-row">
+  <label>اجازه خودکار ووچر پس از شارژ آفلاین</label>
+  <select name="auto_voucher_offline"><%- sel('auto_voucher_offline', v.auto_voucher_offline === false ? 'off' : 'on', onOff) %></select>
+</div>
+<div class="field-row">
+  <label>مدیر گروه</label>
+  <input name="manager" value="<%= v.manager || '' %>" placeholder="نام مسئول">
+</div>
+<div class="field-row">
+  <label>حداقل / حداکثر مبلغ (تومان)</label>
+  <div class="row">
+    <input name="min_amount" class="ltr" style="max-width:170px" value="<%= v.min_amount || 0 %>" placeholder="حداقل">
+    <input name="max_amount" class="ltr" style="max-width:170px" value="<%= v.max_amount || 0 %>" placeholder="حداکثر">
+  </div>
+</div>
+<div class="field-row">
+  <label>IP های مجاز</label>
+  <input name="ip_whitelist" class="ltr" value="<%= (v.ip_whitelist || []).join(', ') %>" placeholder="1.2.3.4, 5.6.7.8">
+</div>
+<div class="field-row">
+  <label>توضیح</label>
+  <input name="note" value="<%= v.note || '' %>">
+</div>

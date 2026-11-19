@@ -1,0 +1,37 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main class="m-wrap">
+  <% if (typeof quote !== 'undefined' && quote) { %>
+    <%- include('_trader') %>
+  <% } else { %>
+    <div class="m-alert err">این بازار در دسترس نیست. یک رمزارز دیگر انتخاب کنید.</div>
+  <% } %>
+
+  <form class="m-search light" action="/markets" method="get">
+    <svg><use href="#si-search"/></svg>
+    <input type="search" name="q" value="<%= query || '' %>" placeholder="جستجوی رمزارز…" aria-label="جستجوی بازار">
+  </form>
+
+  <section class="m-sec">
+    <div class="m-sec-head"><h2>بازارها</h2><span class="m-sub"><%= helpers.fa((markets || []).length, 0) %> بازار</span></div>
+    <div class="m-list m-list-gap">
+      <% (markets || []).forEach(function (m) { %>
+        <% var ic = helpers.icon(m.base_symbol); var chg = Number(m.change_24h) || 0; %>
+        <a class="m-market <%= (typeof quote !== 'undefined' && quote && quote.symbol === m.symbol) ? 'on' : '' %>" href="/markets?symbol=<%= m.symbol %>#trader">
+          <div class="mm-top">
+            <% if (ic) { %><img src="<%= ic %>" alt="<%= m.base_symbol %>" loading="lazy"><% } else { %><span class="mrow-ic"><%= String(m.base_symbol || '').slice(0, 3) %></span><% } %>
+            <b><%= m.base_name %></b>
+            <span class="mchg <%= chg >= 0 ? 'up' : 'down' %>"><%= chg >= 0 ? '▲' : '▼' %> <%= helpers.fixed(Math.abs(chg), 2) %>%</span>
+          </div>
+          <div class="mm-bot">
+            <span class="num"><%= helpers.fa(m.last_price, 0) %> <small>تومان</small></span>
+            <span class="num muted" dir="ltr">$<%= helpers.fixed(m.usd || 0, m.usd >= 1 ? 2 : 4) %></span>
+            <span class="mm-act">معامله</span>
+          </div>
+        </a>
+      <% }); %>
+      <% if (!markets || !markets.length) { %><div class="m-empty">بازاری با این جستجو پیدا نشد.</div><% } %>
+    </div>
+  </section>
+</main>
+<%- include('../partials/footer') %>

@@ -1,0 +1,55 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<div class="container mt3">
+  <div class="page-head">
+    <div><h1>کیف پول</h1><div class="sub">کیف پول تومانی صرافی · شارژ، برداشت و تاریخچه تراکنش‌ها</div></div>
+  </div>
+  <div class="split">
+    <%- include('../partials/account_nav', { active: 'wallet' }) %>
+    <div>
+      <div class="hub-tabs">
+        <a href="/wallet" class="active"><svg><use href="#si-wallet"/></svg>کیف پول</a>
+        <a href="/wallet/deposit"><svg><use href="#si-plus"/></svg>شارژ کیف پول</a>
+        <a href="/wallet/withdraw"><svg><use href="#si-minus"/></svg>برداشت</a>
+      </div>
+
+      <div class="balance-card mb2">
+        <div class="tiny muted">موجودی کل (تومان)</div>
+        <div class="amt num"><%= helpers.fa(irt.total, 0) %><em>تومان</em></div>
+        <div class="duo-note mt1" style="margin-top:8px">
+        </div>
+
+      </div>
+
+      <% if (pending && (pending.deposits || pending.withdrawals)) { %>
+        <div class="notice">
+          <div class="small">
+            <% if (pending.deposits) { %>درخواست واریز در انتظار تایید: <b class="num"><%= helpers.fa(pending.deposits, 0) %></b><% } %>
+            <% if (pending.deposits && pending.withdrawals) { %> · <% } %>
+            <% if (pending.withdrawals) { %>درخواست برداشت در انتظار بررسی: <b class="num"><%= helpers.fa(pending.withdrawals, 0) %></b><% } %>
+          </div>
+        </div>
+      <% } %>
+
+      <div class="card" id="history">
+        <div class="section-title"><h2>تاریخچه کیف پول</h2><span class="duo-note">آخرین ۳۰ تراکنش تومانی</span></div>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>نوع</th><th>مبلغ (تومان)</th><th>موجودی پس از تراکنش</th><th>توضیح</th><th>زمان</th></tr></thead>
+          <tbody>
+          <% (history || []).forEach(function (h) { %>
+            <tr>
+              <td><%= helpers.methodFa(h.type) %></td>
+              <td class="num <%= Number(h.amount) >= 0 ? 'up' : 'down' %>"><%= helpers.fa(h.amount, 0) %></td>
+              <td class="num muted"><%= helpers.fa(h.balance_after, 0) %></td>
+              <td class="tiny muted"><%= h.note || '—' %></td>
+              <td class="tiny muted"><%= helpers.faDateTime(h.created_at) %></td>
+            </tr>
+          <% }); %>
+          </tbody>
+        </table></div>
+        <% if (!(history || []).length) { %><div class="empty">هنوز تراکنشی در کیف پول شما ثبت نشده است.</div><% } %>
+      </div>
+    </div>
+  </div>
+</div>
+<%- include('../partials/footer') %>

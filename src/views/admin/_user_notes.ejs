@@ -1,0 +1,38 @@
+<div class="card" id="notes">
+  <div class="card-title"><svg><use href="#i-file"/></svg>ثبت نوت جدید<span class="spacer"><%= user.full_name || user.phone %></span></div>
+  <form method="post" action="/admin/users/<%= user.id %>/notes">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="form-group">
+      <label>نوت</label>
+      <textarea name="body" rows="3" required placeholder="توضیح تماس، نتیجه بررسی یا هر نکته‌ای درباره این کاربر…"></textarea>
+    </div>
+    <div class="form-actions" style="justify-content:flex-start">
+      <button class="btn btn-primary" type="submit"><svg><use href="#i-check"/></svg>ثبت و ارسال</button>
+      <a class="btn btn-danger" href="/admin/users/<%= user.id %>"><svg><use href="#i-x"/></svg>بازگشت</a>
+    </div>
+  </form>
+
+  <div class="card-title mt3"><svg><use href="#i-list"/></svg>نوت‌های ثبت شده برای کاربر</div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>#</th><th>مدیر</th><th>زمان ثبت</th><th>توضیحات</th><th></th></tr></thead>
+      <tbody>
+      <% (notes || []).forEach(function (n, i) { %>
+        <tr>
+          <td class="num tiny"><%= i + 1 %></td>
+          <td class="tiny"><%= n.admin_name || n.admin_phone || '—' %></td>
+          <td class="tiny muted num"><%= helpers.faDateTime(n.created_at) %></td>
+          <td class="right small" style="white-space:pre-wrap"><%= n.body %></td>
+          <td>
+            <form method="post" action="/admin/users/<%= user.id %>/notes/<%= n.id %>/delete" class="inline-form">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <button class="btn btn-sm btn-ghost" type="submit" data-confirm="این نوت حذف شود؟"><svg><use href="#i-x"/></svg></button>
+            </form>
+          </td>
+        </tr>
+      <% }); %>
+      </tbody>
+    </table>
+    <% if (!notes || !notes.length) { %><div class="empty">هنوز نوتی برای این کاربر ثبت نشده است.</div><% } %>
+  </div>
+</div>

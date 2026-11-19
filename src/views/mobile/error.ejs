@@ -1,0 +1,11 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main class="m-wrap">
+  <div class="m-card" style="text-align:center;padding:26px 16px">
+    <div style="font-size:34px;margin-bottom:8px">⚠️</div>
+    <h1 class="m-title" style="justify-content:center;font-size:18px"><%= title %></h1>
+    <p class="m-note" style="margin:8px 0 16px"><%= typeof message !== 'undefined' ? message : '' %></p>
+    <a class="m-btn m-btn-primary m-btn-block" href="/">بازگشت به خانه</a>
+  </div>
+</main>
+<%- include('../partials/footer') %>

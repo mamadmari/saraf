@@ -1,0 +1,17 @@
+<div class="card">
+  <div class="card-title"><svg><use href="#i-grid"/></svg>ابزار<span class="spacer">همه‌چیز مربوط به همین کاربر</span></div>
+  <div class="tools-grid">
+    <a href="#profile"><svg><use href="#i-user"/></svg>پروفایل و ویرایش کاربر</a>
+    <a href="#notes"><svg><use href="#i-file"/></svg>نوت‌ها <span class="badge"><%= helpers.fa((notes || []).length, 0) %></span></a>
+    <a href="/admin/desk?side=sell_to_user&amp;user=<%= user.id %>"><svg><use href="#i-cart"/></svg>سفارشات فروش به کاربر</a>
+    <a href="/admin/desk?side=buy_from_user&amp;user=<%= user.id %>"><svg><use href="#i-tag"/></svg>سفارشات خرید از کاربر</a>
+    <a href="/admin/deposits?user=<%= user.id %>&amp;status=confirmed"><svg><use href="#i-down"/></svg>لیست شارژ کیف پول</a>
+    <a href="/admin/withdrawals?user=<%= user.id %>"><svg><use href="#i-up"/></svg>لیست برداشت کیف پول</a>
+    <a href="/admin/wallet?user=<%= user.id %>"><svg><use href="#i-wallet"/></svg>تراکنش‌های مالی</a>
+    <a href="#profile"><svg><use href="#i-card"/></svg>لیست شبا و کارت</a>
+    <a href="/admin/kyc?user=<%= user.id %>"><svg><use href="#i-id"/></svg>احراز هویت</a>
+    <a href="/admin/tickets?user=<%= user.id %>"><svg><use href="#i-ticket"/></svg>تیکت‌ها</a>
+    <a href="/admin/orders?user=<%= user.id %>"><svg><use href="#i-list"/></svg>سفارش‌های بازار</a>
+    <a href="/admin/wallet?user=<%= user.id %>"><svg><use href="#i-chart"/></svg>گردش حساب و مانده</a>
+  </div>
+</div>

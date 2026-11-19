@@ -1,0 +1,26 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main class="m-wrap">
+  <div class="m-auth">
+    <div class="m-auth-head">
+      <span class="bm"><svg style="width:24px;height:24px"><use href="#si-phone"/></svg></span>
+      <h1>تایید شماره موبایل</h1>
+      <div class="m-sub">کد ارسال‌شده به <%= phone %> را وارد کنید</div>
+    </div>
+    <% if (typeof error !== 'undefined' && error) { %><div class="m-alert err"><%= error %></div><% } %>
+    <% if (typeof devCode !== 'undefined' && devCode) { %><div class="m-alert warn">کد تست: <b class="ltr"><%= devCode %></b></div><% } %>
+    <% if (typeof bypassCode !== 'undefined' && bypassCode) { %><div class="m-alert warn">کد عبور پیش‌فرض: <b class="ltr"><%= bypassCode %></b></div><% } %>
+    <form method="post" action="/verify" class="m-form m-card">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="phone" value="<%= phone %>">
+      <div class="form-group"><label>کد تایید</label><input name="code" class="ltr" inputmode="numeric" maxlength="6" autofocus required placeholder="123456" style="text-align:center;letter-spacing:6px;font-size:18px"></div>
+      <button class="m-btn m-btn-primary m-btn-block" type="submit">تایید و ادامه</button>
+    </form>
+    <form method="post" action="/verify/resend">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="phone" value="<%= phone %>">
+      <button class="m-btn m-btn-block" type="submit">ارسال مجدد کد</button>
+    </form>
+  </div>
+</main>
+<%- include('../partials/footer') %>

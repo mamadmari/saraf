@@ -1,0 +1,120 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<div class="container mt3">
+  <div class="wallet-band">
+    <div>
+      <div class="wb-label">موجودی کیف پول تومانی</div>
+      <div class="wb-amount num"><%= helpers.fa(irtBalance, 0) %><em>تومان</em></div>
+      <% if (typeof hasCrypto !== 'undefined' && hasCrypto) { %>
+      <div class="wb-meta"><span>ارزش رمزارزها: <b class="num"><%= helpers.fa(cryptoValue, 0) %></b> تومان</span><span>ارزش کل دارایی‌ها: <b class="num"><%= helpers.fa(total, 0) %></b> تومان</span></div>
+      <% } %>
+      <div class="wb-meta">
+        <span><svg><use href="#si-id"/></svg>وضعیت احراز هویت: <b><%= helpers.statusFa(currentUser.kyc_status || 'none') %></b></span>
+        <span><svg><use href="#si-chart"/></svg>حجم ۳۰ روز: <b class="num"><%= helpers.fa(volume.v, 0) %></b> تومان</span>
+        <span><svg><use href="#si-bell"/></svg>اعلان خوانده‌نشده: <b class="num"><%= helpers.fa(unread || 0, 0) %></b></span>
+      </div>
+    </div>
+    <div class="wb-actions">
+      <a class="btn btn-sm btn-solid" href="/wallet/deposit"><svg><use href="#si-plus"/></svg>شارژ کیف پول</a>
+      <a class="btn btn-sm" href="/wallet/withdraw"><svg><use href="#si-minus"/></svg>برداشت</a>
+      <a class="btn btn-sm" href="/markets"><svg><use href="#si-chart"/></svg>معامله</a>
+      <a class="btn btn-sm" href="/wallet/transactions"><svg><use href="#si-file"/></svg>تراکنش‌ها</a>
+    </div>
+  </div>
+
+  <div class="split">
+    <%- include('../partials/account_nav', { active: 'dashboard' }) %>
+    <div>
+      <% if (currentUser.kyc_status !== 'approved') { %>
+        <div class="notice warning"><div>احراز هویت شما تکمیل نشده است. برای برداشت ریالی و افزایش سقف معاملات <a href="/account/kyc"><b>احراز هویت کنید</b></a>.</div></div>
+      <% } %>
+
+      <div class="tiles mb2">
+        <a class="tile" href="/wallet/deposit"><span class="ti"><svg><use href="#si-plus"/></svg></span><span><b>شارژ کیف پول</b><span>واریز ریالی / رمزارز</span></span></a>
+        <a class="tile t-blue" href="/trade/USDTIRT"><span class="ti"><svg><use href="#si-swap"/></svg></span><span><b>خرید و فروش</b><span>لحظه‌ای با نرخ بازار</span></span></a>
+        <a class="tile t-amber" href="/account/orders"><span class="ti"><svg><use href="#si-file"/></svg></span><span><b>سفارش‌های من</b><span><%= helpers.fa((orders || []).length, 0) %> سفارش اخیر</span></span></a>
+        <a class="tile t-red" href="/account/kyc"><span class="ti"><svg><use href="#si-id"/></svg></span><span><b>احراز هویت</b><span><%= helpers.statusFa(currentUser.kyc_status || 'none') %></span></span></a>
+      </div>      <% if (typeof markets !== 'undefined' && markets.length) { %>
+      <div class="card mb2">
+        <div class="sec-head" style="margin-bottom:12px"><h2>قیمت لحظه‌ای</h2><a class="more" href="/markets">همه بازارها <svg><use href="#si-arrow"/></svg></a></div>
+        <div class="coin-grid">
+          <% markets.forEach(function (m) { %>
+            <% var ic = helpers.icon(m.base_symbol); %>
+            <div class="coin-card">
+              <div class="cc-top">
+                <div class="cc-id">
+                  <% if (ic) { %><img class="cc-logo" src="<%= ic %>" alt="<%= m.base_symbol %>" loading="lazy"><% } else { %><span class="cc-logo" style="display:grid;place-items:center;color:#0b1b2b;font-size:12px;font-weight:800"><%= String(m.base_symbol).slice(0,3) %></span><% } %>
+                  <span><b><%= m.base_name %></b><span class="ltr"><%= m.base_symbol %> / IRT</span></span>
+                </div>
+                <a class="dots" href="/trade/<%= m.symbol %>" aria-label="معامله"><svg><use href="#si-chart"/></svg></a>
+              </div>
+              <div class="cc-price">
+                <div class="tmn"><span class="num"><%= helpers.fa(m.last_price, 0) %></span><em>تومان</em></div>
+              </div>
+              <div class="cc-foot">
+                <span class="chg <%= Number(m.change_24h) >= 0 ? 'up' : 'down' %>"><%= Number(m.change_24h) >= 0 ? '▲' : '▼' %> <%= Math.abs(Number(m.change_24h)).toFixed(2) %>%</span>
+                <a class="btn btn-sm btn-primary" href="/trade/<%= m.symbol %>?side=buy">خرید</a>
+              </div>
+            </div>
+          <% }); %>
+        </div>
+      </div>
+      <% } %>      <div class="card mb2">
+        <div class="sec-head" style="margin-bottom:12px"><h2>دارایی‌های من</h2><a class="more" href="/wallet">کیف پول <svg><use href="#si-arrow"/></svg></a></div>
+        <div class="table-wrap"><table class="table">
+          <tbody>
+          <% balances.filter(function (b) { return b.has_balance; }).sort(function (a, b) { return a.symbol === 'IRT' ? -1 : (b.symbol === 'IRT' ? 1 : 0); }).forEach(function (b) { %>
+            <tr>
+              <td><div class="coin"><%- helpers.icon(b.symbol) ? '<img class="coin-logo" src="' + helpers.icon(b.symbol) + '" alt="' + b.symbol + '" loading="lazy">' : '<span class="coin-ic">' + String(b.symbol).slice(0,4) + '</span>' %><div><b><%= b.name_fa %></b><br><span class="tiny muted"><%= b.symbol %></span></div></div></td>
+              <td class="num"><%= helpers.fa(b.available_big, b.decimals) %></td>
+              <td class="num"><%= helpers.fa(b.value_big, 0) %></td>
+              <td><% if (b.symbol === 'IRT') { %><a class="btn btn-sm btn-ghost" href="/wallet/deposit">شارژ</a><% } else { %><a class="btn btn-sm btn-ghost" href="/trade/<%= b.symbol %>IRT">معامله</a><% } %></td>
+            </tr>
+          <% }); %>
+          </tbody>
+        </table></div>
+        <% if (!balances.filter(function (b) { return b.has_balance; }).length) { %>
+          <div class="empty">هنوز دارایی‌ای ندارید. <a href="/wallet/deposit">شروع شارژ کیف پول</a></div>
+        <% } %>
+      </div>      <div class="grid grid-2 mb2">
+        <div class="card">
+          <div class="sec-head" style="margin-bottom:8px"><h2 style="font-size:14px">آخرین سفارش‌های من</h2><a class="more" href="/account/orders">همه <svg><use href="#si-arrow"/></svg></a></div>
+          <% if (!orders.length) { %><div class="empty" style="padding:22px 8px">هنوز سفارشی ثبت نکرده‌اید.</div><% } %>
+          <% orders.slice(0, 6).forEach(function (o) { %>
+            <div class="trade-item">
+              <div class="ti-main"><b><%= o.market_symbol %></b><span><%= helpers.relative(o.created_at) %> · <%= helpers.statusFa(o.status) %></span></div>
+              <div class="amt"><span class="num"><%= helpers.fixed(o.qty, 4) %></span><div><span class="badge <%= o.side === 'buy' ? 'success' : 'danger' %>"><%= helpers.statusFa(o.side) %></span></div></div>
+            </div>
+          <% }); %>
+        </div>
+        <div class="card">
+          <div class="sec-head" style="margin-bottom:8px"><h2 style="font-size:14px">آخرین معاملات من</h2><a class="more" href="/account/trades">همه <svg><use href="#si-arrow"/></svg></a></div>
+          <% if (!trades.length) { %><div class="empty" style="padding:22px 8px">معامله‌ای انجام نداده‌اید.</div><% } %>
+          <% trades.slice(0, 6).forEach(function (t) { %>
+            <% var isBuyer = Number(t.buyer_id) === currentUser.id; %>
+            <div class="trade-item">
+              <div class="ti-main"><b><%= t.market_symbol %></b><span><%= helpers.faDateTime(t.created_at) %></span></div>
+              <div class="amt"><span class="num"><%= helpers.fixed(t.qty, 4) %></span><div><span class="badge <%= isBuyer ? 'success' : 'danger' %>"><%= isBuyer ? 'خرید' : 'فروش' %></span></div></div>
+            </div>
+          <% }); %>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-head" style="margin-bottom:6px"><h2>همکاری در فروش</h2><a class="more" href="/account/profile#invite">جزئیات <svg><use href="#si-arrow"/></svg></a></div>
+        <p class="small muted" style="margin:0 0 4px">تا به حال <b class="num"><%= helpers.fa(referralCount || 0, 0) %></b> نفر توسط شما معرفی شده‌اند. از هر معامله آن‌ها پورسانت می‌گیرید.</p>
+        <div class="ref-card">
+          <div class="ref-line">
+            <input id="refInput" class="ltr" readonly value="/register?ref=<%= currentUser.referral_code || '' %>">
+            <button class="copy-btn" type="button" data-copy="refInput" aria-label="کپی لینک معرف"><svg><use href="#si-copy"/></svg></button>
+          </div>
+          <div class="hint">کد معرف: <b class="ltr"><%= currentUser.referral_code || '—' %></b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){var i=document.getElementById('refInput');if(i&&i.value&&i.value.charAt(0)==='/'){i.value=location.origin+i.value;}})();
+</script>
+<%- include('../partials/footer') %>

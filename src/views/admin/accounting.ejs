@@ -1,0 +1,108 @@
+<%- include('../partials/admin_head') %>
+<div class="kpi mb2">
+  <div class="stat"><div class="label">درآمد کارمزد</div><div class="value num"><%= helpers.fa(pnl.income, 0) %></div><div class="tiny muted">تومان</div></div>
+  <div class="stat"><div class="label">هزینه‌ها</div><div class="value num"><%= helpers.fa(pnl.expense, 0) %></div><div class="tiny muted">تومان</div></div>
+  <div class="stat"><div class="label">سود / زیان</div><div class="value num <%= pnl.profit >= 0 ? 'up' : 'down' %>"><%= helpers.fa(pnl.profit, 0) %></div><div class="tiny muted">تومان</div></div>
+  <div class="stat"><div class="label">تعداد اسناد</div><div class="value num"><%= helpers.fa(entries.length, 0) %></div><div class="tiny muted">آخرین اسناد</div></div>
+</div>
+
+<div class="grid grid-2 mb2">
+  <div class="card">
+    <b>تراز آزمایشی</b>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>کد</th><th>حساب</th><th>بدهکار</th><th>بستانکار</th><th>مانده</th></tr></thead>
+      <tbody>
+      <% trial.forEach(function (r) { %>
+        <tr><td class="ltr tiny"><%= r.code %></td><td class="small"><%= r.name %></td>
+          <td class="num"><%= helpers.fa(r.debit, 0) %></td><td class="num"><%= helpers.fa(r.credit, 0) %></td>
+          <td class="num <%= r.balance >= 0 ? '' : 'down' %>"><%= helpers.fa(r.balance, 0) %></td></tr>
+      <% }); %>
+      </tbody>
+    </table></div>
+    <% if (!trial.length) { %><div class="empty">سندی ثبت نشده است.</div><% } %>
+  </div>
+  <div class="card">
+    <b>ثبت سند دستی</b>
+    <form method="post" action="/admin/accounting/entry" class="mt2">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="detail-grid">
+        <div class="form-group"><label>حساب بدهکار</label><select name="debit"><% chart.forEach(function (c) { %><option value="<%= c.code %>"><%= c.code %> - <%= c.name %></option><% }); %></select></div>
+        <div class="form-group"><label>حساب بستانکار</label><select name="credit"><% chart.forEach(function (c) { %><option value="<%= c.code %>"><%= c.code %> - <%= c.name %></option><% }); %></select></div>
+        <div class="form-group"><label>مبلغ</label><input name="amount" class="ltr" required></div>
+        <div class="form-group"><label>ارز</label><input name="currency" class="ltr" value="IRT"></div>
+        <div class="form-group"><label>تاریخ (YYYY-MM-DD)</label><input name="date" class="ltr" placeholder="خالی = امروز"></div>
+        <div class="form-group"><label>شرح</label><input name="description"></div>
+      </div>
+      <button class="btn btn-sm btn-primary" type="submit">ثبت سند</button>
+    </form>
+  </div>
+</div>
+
+<div class="card mb2">
+  <div class="between mb2"><b>حساب‌های بانکی و بانکداری باز</b>
+    <form method="post" action="/admin/accounting/sync"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-primary" type="submit">همگام‌سازی همه حساب‌ها</button></form>
+  </div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>عنوان</th><th>بانک</th><th>شبا</th><th>سرویس</th><th>وضعیت</th><th>آخرین همگام‌سازی</th><th></th></tr></thead>
+    <tbody>
+    <% accounts.forEach(function (b) { %>
+      <tr><td><%= b.title %></td><td class="tiny"><%= b.bank_name || '—' %></td><td class="ltr tiny"><%= b.iban || '—' %></td>
+        <td class="tiny"><%= b.provider || '—' %></td>
+        <td><span class="badge <%= b.enabled ? 'success' : 'info' %>"><%= b.enabled ? 'فعال' : 'غیرفعال' %></span></td>
+        <td class="tiny muted"><%= b.last_sync_at ? helpers.relative(b.last_sync_at) : '—' %></td>
+        <td class="row">
+          <form method="post" action="/admin/accounting/sync"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="account_id" value="<%= b.id %>"><button class="btn btn-sm" type="submit">همگام‌سازی</button></form>
+          <form method="post" action="/admin/accounting/bank/<%= b.id %>/toggle"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="enabled" value="<%= b.enabled ? 'off' : 'on' %>"><button class="btn btn-sm <%= b.enabled ? 'btn-danger' : '' %>" type="submit"><%= b.enabled ? 'غیرفعال' : 'فعال' %></button></form>
+        </td></tr>
+    <% }); %>
+    </tbody>
+  </table></div>
+  <details class="mt2"><summary class="small muted" style="cursor:pointer">افزودن حساب بانکی / اتصال به سرویس بانکداری باز</summary>
+    <form method="post" action="/admin/accounting/bank" class="mt2">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="detail-grid">
+        <div class="form-group"><label>عنوان حساب</label><input name="title" required></div>
+        <div class="form-group"><label>نام بانک</label><input name="bank_name"></div>
+        <div class="form-group"><label>شبا</label><input name="iban" class="ltr" placeholder="IR..."></div>
+        <div class="form-group"><label>سرویس‌دهنده</label><input name="provider" class="ltr" placeholder="bankino / finnotech / sadad"></div>
+        <div class="form-group"><label>آدرس API</label><input name="base_url" class="ltr" placeholder="https://api.provider.ir/v1"></div>
+        <div class="form-group"><label>Client ID</label><input name="client_id" class="ltr"></div>
+        <div class="form-group"><label>Client Secret / Token</label><input name="client_secret" class="ltr"></div>
+      </div>
+      <label class="row small mb2"><input type="checkbox" name="enabled" style="width:auto"> فعال باشد</label>
+      <button class="btn btn-sm btn-primary" type="submit">ذخیره حساب</button>
+    </form>
+  </details>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <b>آخرین اسناد حسابداری</b>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>#</th><th>تاریخ</th><th>بدهکار</th><th>بستانکار</th><th>مبلغ</th><th>شرح</th></tr></thead>
+      <tbody>
+      <% entries.forEach(function (e) { %>
+        <tr><td><%= e.id %></td><td class="tiny"><%= helpers.faDate(e.entry_date) %></td>
+          <td class="tiny"><%= e.debit_account %></td><td class="tiny"><%= e.credit_account %></td>
+          <td class="num"><%= helpers.fa(e.amount, 0) %></td><td class="tiny muted"><%= e.description || '—' %></td></tr>
+      <% }); %>
+      </tbody>
+    </table></div>
+  </div>
+  <div class="card">
+    <b>تراکنش‌های بانکی</b>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>#</th><th>حساب</th><th>مبلغ</th><th>جهت</th><th>وضعیت</th><th>تاریخ</th></tr></thead>
+      <tbody>
+      <% bankTx.forEach(function (t) { %>
+        <tr><td><%= t.id %></td><td class="tiny"><%= t.title %></td><td class="num"><%= helpers.fa(t.amount, 0) %></td>
+          <td class="tiny"><%= t.direction === 'in' ? 'واریز' : 'برداشت' %></td>
+          <td><span class="badge <%= t.status === 'matched' ? 'success' : 'warning' %>"><%= t.status === 'matched' ? 'تطبیق شده' : 'تطبیق نشده' %></span></td>
+          <td class="tiny muted"><%= helpers.faDate(t.tx_date) %></td></tr>
+      <% }); %>
+      </tbody>
+    </table></div>
+    <% if (!bankTx.length) { %><div class="empty">تراکنش بانکی وارد نشده است.</div><% } %>
+  </div>
+</div>
+<%- include('../partials/admin_foot') %>

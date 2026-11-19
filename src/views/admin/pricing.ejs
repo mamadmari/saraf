@@ -1,0 +1,51 @@
+<%- include('../partials/admin_head') %>
+<div class="grid grid-2 mb2">
+  <div class="card">
+    <div class="between mb2"><b>وضعیت منابع قیمت</b><span class="pill">منبع فعال: <%= priceState.source %></span></div>
+    <div class="detail-grid">
+      <div class="item"><span class="tiny muted">نرخ تتر (تومان)</span><b class="num"><%= helpers.fa(priceState.usdtToman, 0) %></b></div>
+      <div class="item"><span class="tiny muted">منبع نرخ تتر</span><b class="small"><%= priceState.usdtSource === 'manual-setting' ? 'تعریف دستی (تنظیمات)' : (priceState.usdtSource === 'manual' ? 'قیمت دستی USDT' : (priceState.usdtSource === 'wallex' ? 'بازار (ولکس)' : (priceState.usdtSource === 'tabdeal' ? 'بازار (تبدیل)' : 'قبلی'))) %></b></div>
+      <div class="item"><span class="tiny muted">آخرین به‌روزرسانی</span><b class="small"><%= priceState.updatedAt ? helpers.relative(new Date(priceState.updatedAt)) : '—' %></b></div>
+    </div>
+    <form method="post" action="/admin/pricing/refresh" class="mt2"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-primary" type="submit">به‌روزرسانی فوری همه قیمت‌ها</button></form>
+    <% if (priceState.lastError) { %><div class="tiny down mt1"><%= priceState.lastError %></div><% } %>
+  </div>
+  <div class="card">
+    <b>تنظیمات موتور قیمت</b>
+    <form method="post" action="/admin/pricing/config" class="mt2">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="detail-grid">
+        <div class="form-group"><label>فاصله به‌روزرسانی (ثانیه)</label><input name="refresh_seconds" class="ltr" value="<%= cfg.refresh_seconds %>"></div>
+        <div class="form-group"><label>نرخ تتر (تومان) — تعریف دستی</label><input name="usdt_toman" class="ltr" data-money value="<%= cfg.usdt_toman || '' %>" placeholder="خالی = نرخ بازار"><div class="hint">اگر پر شود، همه قیمت‌های تومانی با همین نرخ محاسبه می‌شوند.</div></div>
+        <div class="form-group"><label>حداکثر نوسان مجاز (%)</label><input name="max_change_percent" class="ltr" value="<%= cfg.max_change_percent %>"></div>
+      </div>
+      <label class="row small mb2"><input type="checkbox" name="auto_refresh" style="width:auto" <%= cfg.auto_refresh ? 'checked' : '' %>> به‌روزرسانی خودکار</label>
+      <button class="btn btn-sm btn-primary" type="submit">ذخیره</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <b>قیمت هر دارایی</b>
+  <p class="tiny muted">اگر «قیمت دستی» را پر کنید، قیمت همان لحظه اعمال و منبع دارایی روی MANUAL قفل می‌شود. برای بازگشت به قیمت خودکار، فیلد منبع را پر و قیمت دستی را خالی بگذارید.</p>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>دارایی</th><th>قیمت فعلی (تومان)</th><th>قیمت دلاری</th><th>منبع</th><th>قیمت دستی</th><th>فعال</th><th></th></tr></thead>
+    <tbody>
+    <% assets.forEach(function (a) { %>
+      <tr>
+        <form method="post" action="/admin/pricing/<%= a.id %>">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <td><b><%= a.symbol %></b> <span class="tiny muted"><%= a.name_fa %></span></td>
+          <td class="num"><%= helpers.fa(a.irt_price, 0) %></td>
+          <td class="num muted"><%= a.usd_price ? helpers.fixed(a.usd_price, 4) : '—' %></td>
+          <td><input name="price_source" value="<%= a.price_source || '' %>" class="ltr" style="max-width:110px"></td>
+          <td><input name="manual_price" class="ltr" style="max-width:150px" placeholder="خالی"></td>
+          <td><input type="checkbox" name="enabled" style="width:auto" <%= a.enabled ? 'checked' : '' %>></td>
+          <td><button class="btn btn-sm" type="submit">ذخیره</button></td>
+        </form>
+      </tr>
+    <% }); %>
+    </tbody>
+  </table></div>
+</div>
+<%- include('../partials/admin_foot') %>

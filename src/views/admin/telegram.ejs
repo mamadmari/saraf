@@ -1,0 +1,31 @@
+<%- include('../partials/admin_head') %>
+<div class="card mb2">
+  <b>اتصال ربات تلگرام</b>
+  <p class="tiny muted">با ساخت ربات در @BotFather توکن را بگیرید، ربات را در گروه/چت ادمین‌ها ادمین کنید و Chat ID را وارد کنید (برای گروه، منفی است).</p>
+  <form method="post" action="/admin/telegram" class="mt2">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="detail-grid">
+      <div class="form-group"><label>توکن ربات</label><input name="token" class="ltr" value="<%= cfg.token %>" placeholder="123456:ABC-DEF..."></div>
+      <div class="form-group"><label>Chat ID ها (با کاما جدا کنید)</label><input name="chat_ids" class="ltr" value="<%= (cfg.chat_ids || []).join(', ') %>" placeholder="-1001234567890, 123456789"></div>
+    </div>
+    <div class="grid grid-4 mt2">
+      <% Object.entries(events).forEach(function (e) { %>
+        <label class="row small" style="margin:0"><input type="checkbox" name="event_<%= e[0] %>" style="width:auto" <%= (cfg.events && cfg.events[e[0]] !== false) ? 'checked' : '' %>> <%= e[1] %></label>
+      <% }); %>
+    </div>
+    <label class="row small mt2 mb2"><input type="checkbox" name="enabled" style="width:auto" <%= cfg.enabled ? 'checked' : '' %>> ارسال اعلان فعال باشد</label>
+    <div class="row">
+      <button class="btn btn-primary btn-sm" type="submit">ذخیره تنظیمات</button>
+      <button class="btn btn-sm" type="submit" formaction="/admin/telegram/test">ارسال پیام آزمایشی</button>
+    </div>
+  </form>
+</div>
+<div class="card">
+  <b>راهنما</b>
+  <ul class="small muted" style="line-height:2;padding-right:18px">
+    <li>اعلان‌ها همزمان در سایت (زنگ اعلان کاربر و پیام‌های پنل) و در تلگرام ادمین‌ها ارسال می‌شوند.</li>
+    <li>برای گرفتن Chat ID می‌توانید به ربات <span class="ltr">@userinfobot</span> پیام دهید.</li>
+    <li>اگر ربات را در گروه اضافه می‌کنید، مطمئن شوید اجازه ارسال پیام دارد.</li>
+  </ul>
+</div>
+<%- include('../partials/admin_foot') %>

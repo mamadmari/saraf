@@ -1,0 +1,116 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main class="m-wrap">
+  <div class="m-title"><h1>حساب کاربری</h1><span class="m-sub"><%= user.phone %></span></div>
+
+  <section class="m-card">
+    <div class="m-sec-head" style="margin-bottom:8px"><h2>اطلاعات حساب</h2><span class="m-sub"><%= user.full_name || '' %></span></div>
+    <form method="post" action="/account/profile" class="m-form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="form-group"><label>ایمیل</label><input name="email" class="ltr" value="<%= user.email || '' %>" placeholder="you@example.com"></div>
+      <button class="m-btn m-btn-block" type="submit">ذخیره</button>
+    </form>
+  </section>
+
+  <section class="m-card">
+    <div class="m-sec-head" style="margin-bottom:8px"><h2>احراز هویت</h2><span class="m-sub"><%= kycStatus && kycStatus.label ? kycStatus.label : (user.kyc_status === 'approved' ? 'تایید شده' : 'ناقص') %></span></div>
+    <div class="m-row2">
+      <a class="m-btn" href="/account/kyc"><svg><use href="#si-id"/></svg>وضعیت احراز هویت</a>
+      <a class="m-btn" href="/account/security"><svg><use href="#si-shield"/></svg>امنیت حساب</a>
+    </div>
+  </section>
+
+  <section class="m-card">
+    <div class="m-sec-head" style="margin-bottom:8px"><h2>کارت‌های بانکی</h2><span class="m-sub"><%= helpers.fa((bankAccounts || []).length, 0) %> کارت</span></div>
+    <div class="m-note" style="margin-bottom:8px">می‌توانید هر تعداد کارت به نام خودتان اضافه کنید؛ فقط تکرار همان کارت/شبا مجاز نیست.</div>
+    <% if ((bankAccounts || []).length) { %>
+      <div class="mtbl-wrap"><table class="mtbl"><thead><tr><th>کارت</th><th>شبا</th><th>وضعیت</th><th></th></tr></thead><tbody>
+        <% bankAccounts.forEach(function (b) { %>
+          <tr><td class="ltr num"><%= String(b.card_number).replace(/(d{4})(?=d)/g, '$1-') %></td><td class="ltr tiny"><%= b.sheba %></td>
+            <td class="<%= b.status === 'approved' ? 'up' : '' %>"><%= b.status === 'approved' ? 'تایید' : 'در انتظار' %></td>
+            <td><form method="post" action="/account/bank-accounts/<%= b.id %>/delete" onsubmit="return confirm('این حساب حذف شود؟')"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="m-btn" type="submit" style="height:26px;padding:0 8px;font-size:10.5px">حذف</button></form></td></tr>
+        <% }); %>
+      </tbody></table></div>
+    <% } else { %><div class="m-empty">حسابی ثبت نکرده‌اید.</div><% } %>
+    <form method="post" action="/account/bank-accounts" class="m-form" style="margin-top:10px">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="form-group"><label>شماره کارت (به نام خودتان)</label><input name="card_number" class="ltr" inputmode="numeric" required placeholder="6037XXXXXXXXXXXX" maxlength="19"><div class="m-note">نام صاحب حساب و شبا از بانک استعلام و خودکار ثبت می‌شود.</div></div>
+      <button class="m-btn m-btn-primary m-btn-block" type="submit">ثبت اطلاعات بانکی</button>
+    </form>
+  </section>
+
+  <section class="m-card">
+    <div class="m-sec-head" style="margin-bottom:8px"><h2>آدرس‌های ولت من</h2><span class="m-sub"><%= helpers.fa((addressBook || []).length, 0) %> آدرس</span></div>
+    <% if ((addressBook || []).length) { %>
+      <div class="mtbl-wrap"><table class="mtbl"><thead><tr><th>رمزارز</th><th>شبکه</th><th>آدرس</th><th></th></tr></thead><tbody>
+        <% addressBook.forEach(function (a) { %>
+          <tr><td class="ltr"><%= a.symbol %></td><td class="tiny"><%= a.network %></td><td class="ltr tiny" style="max-width:150px;overflow:hidden;text-overflow:ellipsis"><%= a.address %></td>
+            <td><form method="post" action="/account/addresses/<%= a.id %>/delete" onsubmit="return confirm('این آدرس حذف شود؟')"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="m-btn" type="submit" style="height:26px;padding:0 8px;font-size:10.5px">حذف</button></form></td></tr>
+        <% }); %>
+      </tbody></table></div>
+    <% } else { %><div class="m-empty">آدرسی ثبت نکرده‌اید.</div><% } %>
+    <form method="post" action="/account/addresses" class="m-form" style="margin-top:10px">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="form-group"><label>نام دلخواه آدرس</label><input name="label" required maxlength="40" placeholder="مثلاً ولت اصلی"></div>
+      <div class="form-group"><label>رمزارز</label><select name="symbol" id="addrSymbol" required>
+        <option value="">انتخاب کنید…</option>
+        <% (coinAssets || []).forEach(function (c) { %><option value="<%= c.symbol %>"><%= c.name_fa %> (<%= c.symbol %>)</option><% }); %>
+      </select></div>
+      <div class="form-group"><label>شبکه</label><select name="network" id="addrNetwork" required><option value="">ابتدا رمزارز را انتخاب کنید</option></select></div>
+      <div class="form-group"><label>آدرس ولت</label><input name="address" class="ltr" required minlength="10" placeholder="آدرس ولت خود را وارد کنید"></div>
+      <button class="m-btn m-btn-primary m-btn-block" type="submit">ثبت و تایید آدرس</button>
+    </form>
+  </section>
+
+  <section class="m-card">
+    <div class="m-sec-head" style="margin-bottom:8px"><h2>دعوت از دوستان</h2></div>
+    <div class="m-form" style="margin-bottom:8px">
+      <label>لینک دعوت شما</label>
+      <div class="row" style="gap:6px">
+        <input class="ltr" id="refLinkInput" readonly value="<%= refLink %>" style="font-size:11px">
+        <button type="button" class="m-btn" id="copyRef" style="flex:0 0 auto"><svg><use href="#si-link"/></svg>کپی</button>
+      </div>
+    </div>
+    <div class="m-kvlist">
+      <div class="r"><span>تعداد دعوت‌شده</span><b class="num"><%= helpers.fa(refCount, 0) %></b></div>
+      <div class="r"><span>درآمد از دعوت (تومان)</span><b class="num"><%= helpers.fa(refEarnings, 0) %></b></div>
+      <div class="r"><span>کد دعوت</span><b class="ltr"><%= user.referral_code %></b></div>
+    </div>
+    <% if ((invitees || []).length) { %>
+      <div class="m-kvlist" style="margin-top:10px">
+        <% invitees.forEach(function (u) { var p2 = String(u.phone || ""); %>
+          <div class="r"><span class="ltr"><%= p2.slice(0, 4) %>***<%= p2.slice(-3) %></span><b class="m-sub"><%= helpers.faDate(u.created_at) %></b></div>
+        <% }); %>
+      </div>
+    <% } else { %><p class="m-note" style="margin:10px 0 0">هنوز کسی با لینک شما ثبت‌نام نکرده است.</p><% } %>
+  </section>
+
+  <form method="post" action="/logout" class="m-form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button class="m-btn m-btn-block" type="submit" style="color:var(--red);border-color:rgba(255,107,111,.4)"><svg><use href="#si-logout"/></svg>خروج از حساب</button>
+  </form>
+</main>
+<script>
+
+  var copyRef = document.getElementById("copyRef"), refInput = document.getElementById("refLinkInput");
+  if (copyRef && refInput) copyRef.addEventListener("click", function () {
+    function done() { copyRef.textContent = "کپی شد"; setTimeout(function () { copyRef.innerHTML = "<svg><use href=#si-link/></svg>کپی"; }, 1500); }
+    refInput.select();
+    if (navigator.clipboard) navigator.clipboard.writeText(refInput.value).then(done).catch(function () { document.execCommand("copy"); done(); });
+    else { document.execCommand("copy"); done(); }
+  });
+(function () {
+  var nets = <%- JSON.stringify((coinAssets || []).reduce(function (o, c) { o[c.symbol] = (c.networks || []).map(function (n) { return n.network; }); return o; }, {})) %>;
+  var sym = document.getElementById('addrSymbol');
+  var net = document.getElementById('addrNetwork');
+  function fill() {
+    if (!sym || !net) return;
+    var list = nets[sym.value] || [];
+    net.innerHTML = '';
+    if (!list.length) { var o = document.createElement('option'); o.value = ''; o.textContent = 'شبکه‌ای تعریف نشده'; net.appendChild(o); return; }
+    list.forEach(function (n) { var o = document.createElement('option'); o.value = n; o.textContent = n; net.appendChild(o); });
+  }
+  if (sym) { sym.addEventListener('change', fill); fill(); }
+})();
+</script>
+<%- include('../partials/footer') %>

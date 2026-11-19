@@ -1,0 +1,66 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<% var lim = limits || {}; %>
+<main class="m-wrap">
+  <div class="m-title"><h1>راهنما و قوانین</h1><span class="m-sub"><%= appName %></span></div>
+
+  <section class="m-card" id="faq">
+    <h2 class="m-card-title">سوالات متداول</h2>
+    <% if (!faqs || !faqs.length) { %><div class="m-empty">به‌زودی تکمیل می‌شود.</div><% } %>
+    <% (faqs || []).forEach(function (f, i) { %>
+      <details class="m-acc" <%= i === 0 ? 'open' : '' %>>
+        <summary><span><%= f.q %></span><i class="chev"></i></summary>
+        <div class="m-acc-body"><%= f.a %></div>
+      </details>
+    <% }); %>
+  </section>
+
+  <section class="m-card" id="fees">
+    <h2 class="m-card-title">کارمزد معامله</h2>
+    <div class="m-fee-grid">
+      <% (markets || []).forEach(function (m) { %>
+        <div class="m-fee">
+          <b class="ltr"><%= m.base_symbol %>/IRT</b>
+          <span>تیکر <%= (Number(m.taker_fee) * 100).toFixed(2).replace('.00', '') %>٪</span>
+          <small>میکر <%= (Number(m.maker_fee) * 100).toFixed(2).replace('.00', '') %>٪</small>
+        </div>
+      <% }); %>
+    </div>
+    <h2 class="m-card-title" style="margin-top:14px">سقف روزانه برداشت</h2>
+    <div class="m-limit"><span>سطح ۰ — بدون احراز</span><b class="num"><%= helpers.fa(lim.level0_daily_withdraw_irt, 0) %></b><small>تومان</small></div>
+    <div class="m-limit"><span>سطح ۱ — کد ملی و سلفی</span><b class="num"><%= helpers.fa(lim.level1_daily_withdraw_irt, 0) %></b><small>تومان</small></div>
+    <div class="m-limit"><span>سطح ۲ — تایید کامل</span><b class="num"><%= helpers.fa(lim.level2_daily_withdraw_irt, 0) %></b><small>تومان</small></div>
+  </section>
+
+  <section class="m-card" id="about">
+    <h2 class="m-card-title">درباره ما</h2>
+    <% if (about) { String(about).split('\n').forEach(function (line) { %><% if (line.trim()) { %><p class="m-note" style="margin:0 0 8px"><%= line %></p><% } %><% }); } else { %><p class="m-note" style="margin:0">محتوای این بخش به‌زودی تکمیل می‌شود.</p><% } %>
+  </section>
+
+  <section class="m-card" id="security">
+    <h2 class="m-card-title">امنیت حساب</h2>
+    <% if (security) { String(security).split('\n').forEach(function (line) { %><% if (line.trim()) { %><p class="m-note" style="margin:0 0 8px"><%= line %></p><% } %><% }); } %>
+    <p class="m-note" style="margin:0 0 8px">رمز عبور خود را در اختیار دیگران قرار ندهید و ورود دومرحله‌ای را فعال کنید.</p>
+    <% if (currentUser) { %><a class="m-btn m-btn-block" href="/account/security"><svg><use href="#si-shield"/></svg>تنظیمات امنیت حساب</a><% } %>
+  </section>
+
+  <section class="m-card" id="terms">
+    <details class="m-acc">
+      <summary><span>قوانین و مقررات</span><i class="chev"></i></summary>
+      <div class="m-acc-body"><% if (terms) { String(terms).split('\n').forEach(function (line) { %><% if (line.trim()) { %><p style="margin:0 0 6px"><%= line %></p><% } %><% }); } else { %><p style="margin:0">محتوای این بخش به‌زودی تکمیل می‌شود.</p><% } %></div>
+    </details>
+    <details class="m-acc">
+      <summary><b id="privacy">حریم خصوصی</b><i class="chev"></i></summary>
+      <div class="m-acc-body"><% if (privacy) { String(privacy).split('\n').forEach(function (line) { %><% if (line.trim()) { %><p style="margin:0 0 6px"><%= line %></p><% } %><% }); } else { %><p style="margin:0">اطلاعات هویتی و اسناد احراز هویت فقط برای انجام تعهدات قانونی نگهداری می‌شود.</p><% } %></div>
+    </details>
+  </section>
+
+  <section class="m-card" id="contact">
+    <h2 class="m-card-title">تماس با ما</h2>
+    <% if (contact) { String(contact).split('\n').forEach(function (line) { %><% if (line.trim()) { %><p class="m-note" style="margin:0 0 8px"><%= line %></p><% } %><% }); } %>
+    <% if (site.support_phone) { %><a class="m-btn m-btn-block" href="tel:<%= String(site.support_phone).replace(/\s/g, '') %>" style="margin-bottom:8px"><svg><use href="#si-phone"/></svg><span class="num"><%= site.support_phone %></span></a><% } %>
+    <% if (site.support_email) { %><a class="m-btn m-btn-block" href="mailto:<%= site.support_email %>" style="margin-bottom:8px"><svg><use href="#si-link"/></svg><span class="ltr"><%= site.support_email %></span></a><% } %>
+    <% if (currentUser) { %><a class="m-btn m-btn-primary m-btn-block" href="/support"><svg><use href="#si-ticket"/></svg>ثبت تیکت پشتیبانی</a><% } else { %><a class="m-btn m-btn-primary m-btn-block" href="/login?next=/support"><svg><use href="#si-lock"/></svg>ورود برای ثبت تیکت</a><% } %>
+  </section>
+</main>
+<%- include('../partials/footer') %>

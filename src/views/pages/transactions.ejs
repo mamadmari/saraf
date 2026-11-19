@@ -1,0 +1,24 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<div class="container mt3">
+  <div class="split">
+    <%- include('../partials/account_nav', { active: 'transactions' }) %>
+    <div class="card">
+      <h1 class="card-title">تاریخچه تراکنش‌ها</h1>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>نوع</th><th>دارایی</th><th>مبلغ</th><th>موجودی پس از تراکنش</th><th>توضیح</th><th>زمان</th></tr></thead>
+        <tbody>
+        <% rows.forEach(function (l) { %>
+          <tr><td><%= helpers.methodFa(l.type) %></td><td><%= l.symbol %></td>
+            <td class="num <%= helpers.parse(l.amount) >= 0 ? 'up' : 'down' %>"><%= helpers.fixed(l.amount, l.decimals) %></td>
+            <td class="num muted"><%= helpers.fixed(l.balance_after, l.decimals) %></td>
+            <td class="tiny muted"><%= l.note || '—' %></td>
+            <td class="tiny muted"><%= helpers.faDateTime(l.created_at) %></td></tr>
+        <% }); %>
+        </tbody>
+      </table></div>
+      <% if (!rows.length) { %><div class="empty">تراکنشی ثبت نشده است.</div><% } %>
+    </div>
+  </div>
+</div>
+<%- include('../partials/footer') %>

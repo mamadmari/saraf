@@ -1,0 +1,22 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main class="m-wrap">
+  <div class="m-auth">
+    <div class="m-auth-head">
+      <span class="bm"><%= String(appName).trim().charAt(0) %></span>
+      <h1>ورود به حساب</h1>
+      <div class="m-sub">شماره موبایل و رمز عبور خود را وارد کنید</div>
+    </div>
+    <% if (typeof error !== 'undefined' && error) { %><div class="m-alert err"><%= error %></div><% } %>
+    <% if (typeof notice !== 'undefined' && notice) { %><div class="m-alert ok"><%= notice %></div><% } %>
+    <form method="post" action="/login" class="m-form m-card">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="next" value="<%= typeof next !== 'undefined' ? next : '' %>">
+      <div class="form-group"><label>شماره موبایل</label><input name="phone" value="<%= typeof phone !== 'undefined' ? phone : '' %>" inputmode="tel" autocomplete="username" placeholder="09123456789" required></div>
+      <div class="form-group"><label>رمز عبور</label><input type="password" name="password" autocomplete="current-password" required></div>
+      <button class="m-btn m-btn-primary m-btn-block" type="submit">ورود</button>
+    </form>
+    <div class="m-auth-links"><a href="/forgot">رمز عبور را فراموش کرده‌ام</a><a href="/register">ساخت حساب جدید</a></div>
+  </div>
+</main>
+<%- include('../partials/footer') %>

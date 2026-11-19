@@ -1,0 +1,123 @@
+<% var coins = (typeof allMarkets !== 'undefined' && allMarkets && allMarkets.length) ? allMarkets : ((typeof markets !== 'undefined' && markets && markets.length) ? markets : [quote]); %>
+<% var dec = quote.base.decimals; var priceNum = Number(helpers.fixed(quote.base.price, 0)) || 0; var feeNum = Number(helpers.fixed(quote.feeRate, 6)) || 0; var minNum = Number(helpers.fixed(quote.minNotional, 0)) || 0; var balBase = Number(helpers.fixed(balances.base, dec)) || 0; var up = Number(quote.base.change || 0) >= 0; %>
+<section class="m-card m-trade" id="trader">
+  <div class="m-picker">
+    <button type="button" class="m-picker-btn" id="coinBtn" aria-haspopup="dialog" aria-expanded="false">
+      <% if (helpers.icon(quote.base.symbol)) { %><img class="m-picker-ic" src="<%= helpers.icon(quote.base.symbol) %>" alt="<%= quote.base.symbol %>"><% } else { %><span class="m-picker-ic txt"><%= String(quote.base.symbol).slice(0, 3) %></span><% } %>
+      <span class="m-picker-txt"><b><%= quote.base.name %></b><small class="ltr"><%= quote.base.symbol %> / تومان</small></span>
+      <svg class="chev"><use href="#si-arrow"/></svg>
+    </button>
+    <div class="m-sheet" id="coinSheet" hidden>
+      <div class="m-sheet-back" data-close></div>
+      <div class="m-sheet-box" role="dialog" aria-label="انتخاب رمزارز">
+        <div class="m-sheet-head"><b>انتخاب رمزارز</b><button type="button" class="m-sheet-x" data-close aria-label="بستن">×</button></div>
+        <form class="m-search light" onsubmit="return false">
+          <svg><use href="#si-search"/></svg>
+          <input type="search" id="coinSearch" placeholder="جستجوی نام یا نماد…" autocomplete="off" aria-label="جستجوی رمزارز">
+        </form>
+        <div class="m-sheet-list" id="coinList">
+          <% coins.forEach(function (m) { var ic = helpers.icon(m.base_symbol); %>
+            <a class="m-sheet-item <%= m.symbol === quote.symbol ? 'on' : '' %>" href="/markets?symbol=<%= m.symbol %>#trader" data-k="<%= (String(m.base_name || '') + ' ' + String(m.base_symbol || '')).toLowerCase() %>">
+              <% if (ic) { %><img src="<%= ic %>" alt="<%= m.base_symbol %>" loading="lazy"><% } else { %><span class="ic"><%= String(m.base_symbol || '').slice(0, 3) %></span><% } %>
+              <span class="nm"><b><%= m.base_name %></b><small class="ltr"><%= m.base_symbol %></small></span>
+              <span class="pr"><b class="num"><%= helpers.fa(m.last_price, 0) %></b><small>تومان</small></span>
+            </a>
+          <% }); %>
+          <div class="m-empty" id="coinEmpty" hidden>موردی با این جستجو پیدا نشد.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="m-price-row">
+    <div><span class="m-sub">قیمت لحظه‌ای</span><b class="num"><%= helpers.fa(quote.base.price, 0) %> <small>تومان</small></b></div>
+    <span class="mchg <%= up ? 'up' : 'down' %>"><%= up ? '▲' : '▼' %> <%= helpers.fixed(Math.abs(Number(quote.base.change || 0)), 2) %>%</span>
+  </div>
+
+  <div class="m-bal-2">
+    <div><span>موجودی تومانی</span><b class="num"><%= helpers.fa(balances.irt, 0) %></b></div>
+    <div><span>موجودی <%= quote.base.symbol %></span><b class="num"><%= helpers.fixed(balances.base, dec) %></b></div>
+  </div>
+
+  <div class="mtabs" id="sideTabs">
+    <button type="button" class="on" data-side="buy">خرید</button>
+    <button type="button" data-side="sell">فروش</button>
+  </div>
+
+  <form method="post" action="/trade/<%= quote.symbol %>/buy" id="buyForm" class="m-form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="form-group"><label>مبلغ تومانی</label><input id="buyToman" name="amount" inputmode="numeric" autocomplete="off" placeholder="حداقل <%= helpers.fa(quote.minNotional, 0) %>"></div>
+    <div class="form-group"><label>یا مقدار <%= quote.base.symbol %></label><input id="buyQty" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+    <div class="m-min" id="buyHint">حداقل خرید <%= helpers.fa(quote.minNotional, 0) %> تومان</div>
+    <button class="m-btn m-btn-primary m-btn-block" type="submit" id="buyBtn" disabled>خرید <%= quote.base.symbol %></button>
+  </form>
+
+  <form method="post" action="/trade/<%= quote.symbol %>/sell" id="sellForm" class="m-form" hidden>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="form-group"><label>مقدار <%= quote.base.symbol %> برای فروش</label><input id="sellQty" name="qty" inputmode="decimal" autocomplete="off" placeholder="0"><div class="m-note">موجودی: <b class="num"><%= helpers.fixed(balances.base, dec) %></b> <button type="button" class="m-btn" id="maxQty" style="height:26px;padding:0 8px;font-size:10.5px;margin-right:6px">همه</button></div></div>
+    <div class="m-kvlist"><div class="r"><span>دریافتی تومانی</span><b class="num" id="sellOut">—</b></div></div>
+    <div class="m-min" id="sellHint">حداقل ارزش فروش <%= helpers.fa(quote.minNotional, 0) %> تومان</div>
+    <button class="m-btn m-btn-primary m-btn-block" type="submit" id="sellBtn" disabled>فروش و دریافت تومان</button>
+  </form>
+
+  <% if (!currentUser) { %><div class="m-alert warn" style="margin:0">برای ثبت سفارش ابتدا <a href="/login?next=<%= encodeURIComponent('/markets?symbol=' + quote.symbol) %>">وارد حساب</a> شوید.</div><% } %>
+</section>
+<script>
+(function () {
+  var price = <%= priceNum %>, fee = <%= feeNum %>, dec = <%= dec %>, minN = <%= minNum %>, balBase = <%= balBase %>;
+  var coinBtn = document.getElementById('coinBtn'), coinSheet = document.getElementById('coinSheet');
+  function closeSheet() { if (coinSheet) { coinSheet.hidden = true; coinBtn.setAttribute('aria-expanded', 'false'); document.body.style.overflow = ''; } }
+  if (coinBtn && coinSheet) {
+    coinBtn.addEventListener('click', function () {
+      coinSheet.hidden = false; coinBtn.setAttribute('aria-expanded', 'true'); document.body.style.overflow = 'hidden';
+      var si0 = document.getElementById('coinSearch'); if (si0) { setTimeout(function () { si0.focus(); }, 80); }
+    });
+    coinSheet.addEventListener('click', function (e) { if (e.target.hasAttribute('data-close')) closeSheet(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
+    var si = document.getElementById('coinSearch'), items = coinSheet.querySelectorAll('.m-sheet-item'), empty = document.getElementById('coinEmpty');
+    if (si) si.addEventListener('input', function () {
+      var q = si.value.trim().toLowerCase(), shown = 0;
+      items.forEach(function (it) { var ok = !q || String(it.getAttribute('data-k') || '').indexOf(q) !== -1; it.hidden = !ok; if (ok) shown++; });
+      if (empty) empty.hidden = shown > 0;
+    });
+  }
+  var tabs = document.querySelectorAll('#sideTabs button');
+  var buyForm = document.getElementById('buyForm'), sellForm = document.getElementById('sellForm');
+  tabs.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var s = b.getAttribute('data-side');
+      buyForm.hidden = s !== 'buy'; sellForm.hidden = s !== 'sell';
+      tabs.forEach(function (x) { x.classList.toggle('on', x === b); });
+    });
+  });
+  function n(el) { return Number(String(el.value || '').replace(/[^0-9.]/g, '')) || 0; }
+  function fmt(v) { var s = Number(v).toFixed(dec); if (s.indexOf('.') !== -1) s = s.replace(/0+$/, '').replace(/\.$/, ''); return s; }
+  function toQty(t) { return price > 0 ? (t * (1 - fee)) / price : 0; }
+  function toToman(q) { return price > 0 ? Math.ceil((q * price) / (1 - fee)) : 0; }
+  var bt = document.getElementById('buyToman'), bq = document.getElementById('buyQty');
+  var hint = document.getElementById('buyHint'), btn = document.getElementById('buyBtn');
+  function checkBuy(t) {
+    var ok = t >= minN && t > 0;
+    btn.disabled = !ok || <%= currentUser ? 'false' : 'true' %>;
+    if (t > 0 && t < minN) { hint.className = 'm-min bad'; hint.textContent = 'حداقل خرید ' + minN.toLocaleString('en-US') + ' تومان است'; }
+    else { hint.className = 'm-min'; hint.textContent = ok ? 'کارمزد معامله: ' + (fee * 100).toFixed(2).replace('.00', '') + '٪' : 'حداقل خرید ' + minN.toLocaleString('en-US') + ' تومان'; }
+  }
+  if (bt) bt.addEventListener('input', function () { var t = n(bt); if (price > 0) bq.value = t > 0 ? fmt(toQty(t)) : ''; checkBuy(t); });
+  if (bq) bq.addEventListener('input', function () { var q = n(bq); var t = toToman(q); bt.value = q > 0 ? String(t) : ''; checkBuy(t); });
+  var sq = document.getElementById('sellQty'), sout = document.getElementById('sellOut');
+  var shint = document.getElementById('sellHint'), sbtn = document.getElementById('sellBtn');
+  function checkSell(q) {
+    var notional = q * price;
+    sout.textContent = q > 0 ? Math.floor(notional * (1 - fee)).toLocaleString('en-US') + ' تومان' : '—';
+    var ok = q > 0 && notional >= minN && q <= balBase;
+    if (sbtn) sbtn.disabled = !ok || <%= currentUser ? 'false' : 'true' %>;
+    if (q > 0 && q > balBase) { shint.className = 'm-min bad'; shint.textContent = 'موجودی کافی نیست'; }
+    else if (q > 0 && notional < minN) { shint.className = 'm-min bad'; shint.textContent = 'حداقل ارزش فروش ' + minN.toLocaleString('en-US') + ' تومان است'; }
+    else { shint.className = 'm-min'; shint.textContent = 'حداقل ارزش فروش ' + minN.toLocaleString('en-US') + ' تومان'; }
+  }
+  if (sq) sq.addEventListener('input', function () { checkSell(n(sq)); });
+  var mx = document.getElementById('maxQty');
+  if (mx) mx.addEventListener('click', function () { sq.value = fmt(balBase); checkSell(balBase); });
+  checkBuy(0);
+})();
+</script>

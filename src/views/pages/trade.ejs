@@ -1,0 +1,139 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<% var num = function (v) { return Number(helpers.fixed(v === undefined || v === null ? 0 : v, 12)) || 0; }; %>
+<div class="container">
+  <div class="trade-head">
+    <div class="coin">
+      <%- helpers.icon(market.base_symbol) ? '<img class="coin-logo lg" src="' + helpers.icon(market.base_symbol) + '" alt="' + market.base_symbol + '" loading="lazy">' : '<span class="coin-ic">' + String(market.base_symbol).slice(0,4) + '</span>' %>
+      <div><b style="font-size:18px"><%= market.base_name %></b><br><span class="tiny muted"><%= market.symbol %></span></div>
+    </div>
+    <div><div class="price num" id="lastPrice"><%= helpers.fa(market.last_price, 0) %></div><div class="tiny muted">قیمت لحظه‌ای (تومان)</div></div>
+    <div><div class="num <%= Number(market.change_24h) >= 0 ? 'up' : 'down' %>" style="font-size:17px;font-weight:700" id="chg"><%= Number(market.change_24h).toFixed(2) %>%</div><div class="tiny muted">تغییر ۲۴ ساعته</div></div>
+    <div><div class="num" style="font-size:15px;font-weight:700"><%= helpers.fa(market.volume_24h_calc || 0, 0) %></div><div class="tiny muted">حجم ۲۴ ساعته (تومان)</div></div>
+    <div><div class="num" style="font-size:15px;font-weight:700"><%= (Number(market.taker_fee) * 100).toFixed(2) %>%</div><div class="tiny muted">کارمزد معامله</div></div>
+  </div>
+
+  <div class="trade-grid">
+    <div class="chart-box">
+      <div class="row" style="padding:4px 8px 8px">
+        <div class="tabs" style="margin:0;flex:1;max-width:320px" id="intervalTabs">
+          <button type="button" data-i="60">۱د</button>
+          <button type="button" class="active" data-i="900">۱۵د</button>
+          <button type="button" data-i="3600">۱س</button>
+          <button type="button" data-i="14400">۴س</button>
+          <button type="button" data-i="86400">۱ر</button>
+        </div>
+      </div>
+      <div id="chart"></div>
+    </div>
+
+    <div class="card" style="padding:14px">
+      <div class="order-side" id="orderSide">
+        <button type="button" class="active buy" data-side="buy">خرید</button>
+        <button type="button" data-side="sell">فروش</button>
+      </div>
+      <div class="tabs" id="orderType">
+        <button type="button" class="active" data-type="limit">محدود</button>
+        <button type="button" data-type="market">بازار</button>
+      </div>
+      <form id="orderForm">
+        <div class="form-group" id="priceGroup">
+          <label>قیمت (تومان)</label>
+          <input id="priceInput" inputmode="decimal" placeholder="<%= helpers.fixed(quote.last, 0) %>">
+        </div>
+        <div class="form-group">
+          <label>مقدار (<%= market.base_symbol %>)</label>
+          <input id="qtyInput" inputmode="decimal" placeholder="0">
+          <div class="range-row">
+            <button type="button" data-pct="25">۲۵٪</button>
+            <button type="button" data-pct="50">۵۰٪</button>
+            <button type="button" data-pct="75">۷۵٪</button>
+            <button type="button" data-pct="100">۱۰۰٪</button>
+          </div>
+        </div>
+        <div class="between small muted" style="background:#0b1422;border:1px solid var(--line);border-radius:9px;padding:8px 11px;margin-bottom:10px">
+          <span>مبلغ کل</span><b class="num" id="totalText">۰ تومان</b>
+        </div>
+        <div class="between small muted mb2">
+          <span>موجودی قابل استفاده</span>
+          <span class="num" id="availText"><%= helpers.fa(balances.quote || 0, 0) %> تومان / <%= helpers.fixed(balances.base || 0, market.qty_scale) %> <%= market.base_symbol %></span>
+        </div>
+        <% if (!currentUser) { %>
+          <a class="btn btn-primary btn-block" href="/login?next=/trade/<%= market.symbol %>">برای معامله وارد شوید</a>
+        <% } else { %>
+          <button class="btn btn-buy btn-block" type="submit" id="submitBtn">ثبت سفارش خرید</button>
+        <% } %>
+        <div class="hint center mt1" id="formMsg"></div>
+      </form>
+    </div>
+
+    <div class="card" style="padding:12px">
+      <div class="between mb1"><b class="small">دفتر سفارش</b><span class="tiny muted">تومان | <%= market.base_symbol %></span></div>
+      <div class="book-side" id="asks"></div>
+      <div class="book-mid num" id="midPrice"><%= helpers.fa(quote.last, 0) %></div>
+      <div class="book-side" id="bids"></div>
+      <div class="between mb1 mt2"><b class="small">آخرین معاملات</b></div>
+      <div class="book-side" id="lastTrades"></div>
+    </div>
+  </div>
+
+  <div class="card mt2">
+    <div class="tabs-line">
+      <a href="#" class="active" data-tab="open">سفارش‌های باز</a>
+      <a href="#" data-tab="history">تاریخچه سفارش‌ها</a>
+    </div>
+    <div id="openOrders">
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>سمت</th><th>نوع</th><th>قیمت</th><th>مقدار</th><th>انجام شده</th><th>وضعیت</th><th>زمان</th><th></th></tr></thead>
+        <tbody>
+        <% openOrders.forEach(function (o) { %>
+          <tr><td><span class="badge <%= o.side === 'buy' ? 'success' : 'danger' %>"><%= helpers.statusFa(o.side) %></span></td>
+            <td><%= helpers.statusFa(o.type) %></td><td class="num"><%= helpers.fa(o.price, 0) %></td>
+            <td class="num"><%= helpers.fixed(o.qty, market.qty_scale) %></td><td class="num"><%= helpers.fixed(o.filled_qty, market.qty_scale) %></td>
+            <td><%= helpers.statusFa(o.status) %></td><td class="tiny muted"><%= helpers.relative(o.created_at) %></td>
+            <td><button class="btn btn-sm btn-danger" data-cancel="<%= o.id %>">لغو</button></td></tr>
+        <% }); %>
+        </tbody>
+      </table></div>
+      <% if (!openOrders.length) { %><div class="empty">سفارش بازی ندارید.</div><% } %>
+    </div>
+    <div id="historyOrders" style="display:none">
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>سمت</th><th>نوع</th><th>قیمت میانگین</th><th>مقدار</th><th>وضعیت</th><th>زمان</th></tr></thead>
+        <tbody>
+        <% history.forEach(function (o) { %>
+          <tr><td><span class="badge <%= o.side === 'buy' ? 'success' : 'danger' %>"><%= helpers.statusFa(o.side) %></span></td>
+            <td><%= helpers.statusFa(o.type) %></td><td class="num"><%= helpers.fa(o.avg_price || 0, 0) %></td>
+            <td class="num"><%= helpers.fixed(o.qty, market.qty_scale) %></td><td><%= helpers.statusFa(o.status) %></td>
+            <td class="tiny muted"><%= helpers.faDateTime(o.created_at) %></td></tr>
+        <% }); %>
+        </tbody>
+      </table></div>
+      <% if (!history.length) { %><div class="empty">تاریخچه‌ای وجود ندارد.</div><% } %>
+    </div>
+  </div>
+</div>
+
+<script>
+window.TRADE = {
+  symbol: <%- JSON.stringify(market.symbol) %>,
+  base: <%- JSON.stringify(market.base_symbol) %>,
+  quote: <%- JSON.stringify(market.quote_symbol) %>,
+  priceScale: <%= Number(market.price_scale) %>,
+  qtyScale: <%= Number(market.qty_scale) %>,
+  minQty: <%- JSON.stringify(market.min_qty) %>,
+  minNotional: <%- JSON.stringify(market.min_notional) %>,
+  lastPrice: <%= num(market.last_price) %>,
+  bestBid: <%- JSON.stringify(String(book.bestBid)) %>,
+  bestAsk: <%- JSON.stringify(String(book.bestAsk)) %>,
+  quoteBal: <%= num(balances.quote) %>,
+  baseBal: <%= num(balances.base) %>,
+  loggedIn: <%- currentUser ? 'true' : 'false' %>,
+  initialBookBids: <%- JSON.stringify(book.bids.map(function (l) { return { p: num(l.price), q: num(l.qty), s: !!l.system }; })) %>,
+  initialBookAsks: <%- JSON.stringify(book.asks.map(function (l) { return { p: num(l.price), q: num(l.qty), s: !!l.system }; })) %>,
+  initialTrades: <%- JSON.stringify(trades.map(function (t) { return { p: num(t.price), q: num(t.qty), side: t.taker_side, at: t.created_at }; })) %>
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<script src="/js/trade.js?v=<%= assetVersion %>"></script>
+<%- include('../partials/footer') %>

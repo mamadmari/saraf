@@ -1,0 +1,18 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<div class="auth-wrap">
+  <div class="auth-card">
+    <h1>بازیابی رمز عبور</h1>
+    <p class="sub">کد بازیابی به شماره شما ارسال می‌شود</p>
+    <% if (error) { %><div class="flash error"><%= error %></div><% } %>
+    <% if (notice) { %><div class="flash success"><%= notice %></div><% } %>
+    <% if (code) { %><div class="flash info">کد بازیابی (حالت آزمایشی): <b class="ltr"><%= code %></b></div><% } %>
+    <form method="post" action="/forgot">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="form-group"><label>شماره موبایل</label><input name="phone" value="<%= phone %>" inputmode="tel" placeholder="09123456789" required></div>
+      <button class="btn btn-primary btn-block" type="submit">ارسال کد بازیابی</button>
+    </form>
+    <% if (phone) { %><a class="btn btn-block mt1" href="/reset?phone=<%= phone %>">وارد کردن کد و رمز جدید</a><% } %>
+  </div>
+</div>
+<%- include('../partials/footer') %>

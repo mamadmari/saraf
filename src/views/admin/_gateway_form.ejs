@@ -1,0 +1,83 @@
+<%
+  var v = g || {};
+  var modules = [
+    ['direct_by', 'تونل دایرکت بی'],
+    ['direct_by_hatf', 'دایرکت بی هفت موبایل'],
+    ['haftmobile', 'هفت موبایل'],
+    ['zarinpal', 'زرین‌پال'],
+    ['parspal', 'پارس پال'],
+    ['koushesh', 'کوشش باز (مبینا)'],
+    ['idpay', 'آیدی پی'],
+    ['nextpay', 'نکست پی'],
+    ['custom', 'سفارشی']
+  ];
+  var curModule = v.module || 'direct_by';
+  if (modules.map(function (m) { return m[0]; }).indexOf(String(curModule)) === -1) {
+    modules.unshift([String(curModule), String(curModule)]);
+  }
+  function opt(value, label, current) {
+    return '<option value="' + value + '"' + (String(current) === String(value) ? ' selected' : '') + '>' + label + '</option>';
+  }
+%>
+<input type="hidden" name="_csrf" value="<%= csrf %>">
+<div class="field-row">
+  <label>ماژول</label>
+  <select name="module"><% modules.forEach(function (m) { %><%- opt(m[0], m[1], curModule) %><% }); %></select>
+</div>
+<div class="field-row">
+  <label>وضعیت</label>
+  <select name="enabled">
+    <%- opt('on', 'فعال', v.enabled === false ? 'off' : 'on') %>
+    <%- opt('off', 'غیرفعال', v.enabled === false ? 'off' : 'on') %>
+  </select>
+</div>
+<div class="field-row">
+  <label>عنوان</label>
+  <input name="title" value="<%= v.title || '' %>" required placeholder="دایرکت بی هفت موبایل (راست)">
+</div>
+<div class="field-row">
+  <label>پین (کلید / توکن درگاه)</label>
+  <input name="pin" class="ltr mono" value="<%= v.pin || '' %>" placeholder="mm6xqqy0g7zy68##45AB84A0A57268AC843F15DFC...">
+</div>
+<div class="field-row">
+  <label>فیلد یک</label>
+  <input name="field1" class="ltr" value="<%= v.field1 || '' %>" placeholder="haftmobile.com">
+</div>
+<div class="field-row">
+  <label>فیلد دو (اختیاری)</label>
+  <input name="field2" class="ltr" placeholder="<%= v.field2 ? 'مقدار ثبت شده حفظ می‌شود' : '' %>">
+</div>
+<div class="field-row">
+  <label>کد حسابداری</label>
+  <input name="accounting_code" class="ltr" value="<%= v.accounting_code || '' %>">
+</div>
+<div class="field-row">
+  <label>ضریب تراکنش</label>
+  <input name="tx_rate" class="ltr" value="<%= v.tx_rate !== undefined ? v.tx_rate : 1 %>" placeholder="0.25">
+</div>
+<div class="field-row">
+  <label>حداکثر مبلغ تراکنش</label>
+  <div>
+    <input name="max_amount" class="ltr" value="<%= v.max_amount || 0 %>" placeholder="80000000">
+    <div class="tiny muted">تومان</div>
+  </div>
+</div>
+<div class="field-row">
+  <label>گروه کاربری</label>
+  <select name="group_id">
+    <option value="">همه گروه‌ها</option>
+    <% (groups || []).forEach(function (gr) { %><%- opt(gr.id, gr.name, v.group_id) %><% }); %>
+  </select>
+</div>
+<div class="field-row">
+  <label>مدیر</label>
+  <input name="manager" value="<%= v.manager || '' %>">
+</div>
+<div class="field-row">
+  <label>آدرس تست (اختیاری)</label>
+  <input name="test_url" class="ltr" value="<%= v.test_url || '' %>">
+</div>
+<div class="field-row">
+  <label>توضیح</label>
+  <input name="note" value="<%= v.note || '' %>">
+</div>

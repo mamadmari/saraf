@@ -1,0 +1,54 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main class="m-wrap">
+  <div class="m-title"><h1>شارژ کیف پول</h1><% if (groupName) { %><span class="m-sub"><%= groupName %></span><% } %></div>
+
+  <section class="m-card">
+    <h2 class="m-card-title">درگاه بانکی</h2>
+    <% if (!payments.gateway_enabled) { %>
+      <div class="m-alert warn" style="margin:0">درگاه بانکی غیرفعال است؛ از حواله بانکی استفاده کنید.</div>
+    <% } else { %>
+      <form method="post" action="/wallet/deposit/gateway" class="m-form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="form-group"><label>مبلغ (تومان)</label><input name="amount" inputmode="numeric" data-money required placeholder="مثلاً 500000"><% if (typeof minGateway !== 'undefined' && Number(minGateway) > 0) { %><div class="m-note">حداقل شارژ: <%= helpers.fa(minGateway, 0) %> تومان</div><% } %></div>
+        <button class="m-btn m-btn-primary m-btn-block" type="submit">پرداخت آنلاین</button>
+      </form>
+    <% } %>
+  </section>
+
+  <section class="m-card">
+    <h2 class="m-card-title">حواله بانکی</h2>
+    <div class="m-kvlist">
+      <div class="r"><span>شماره حساب</span><b class="ltr num"><%= payments.account_number || '—' %></b></div>
+      <div class="r"><span>شماره کارت</span><b class="ltr num"><%= payments.card_number || '—' %></b></div>
+      <div class="r"><span>شبا</span><b class="ltr tiny"><%= payments.iban || '—' %></b></div>
+      <div class="r"><span>صاحب حساب</span><b><%= payments.card_owner || '—' %></b></div>
+    </div>
+    <div class="m-alert ok" style="margin:10px 0 0">مبلغ را از کارت ثبت‌شده خودتان واریز کنید؛ سیستم خودکار تشخیص می‌دهد و کیف پول شارژ می‌شود.</div>
+    <% if ((myBankAccounts || []).length) { %>
+      <div class="m-kvlist" style="margin-top:10px">
+        <% myBankAccounts.forEach(function (b) { %>
+          <div class="r"><span><%= b.label || 'کارت من' %></span><b class="ltr num"><%= String(b.card_number).replace(/(d{4})(?=d)/g, '$1-') %></b></div>
+        <% }); %>
+      </div>
+    <% } else { %>
+      <div class="m-alert warn" style="margin:10px 0 0">کارتی ثبت نکرده‌اید. <a href="/account/profile#bank">افزودن کارت بانکی</a></div>
+    <% } %>
+  </section>
+
+  <section class="m-card">
+    <div class="m-sec-head" style="margin-bottom:8px"><h2>تاریخچه شارژ</h2></div>
+    <% if (!(deposits || []).length) { %><div class="m-empty">شارژی ثبت نشده است.</div><% } else { %>
+    <div class="mtbl-wrap"><table class="mtbl fixed">
+      <thead><tr><th>مبلغ</th><th>روش</th><th>وضعیت</th><th>زمان</th></tr></thead>
+      <tbody>
+      <% deposits.forEach(function (d) { %>
+        <tr><td class="num"><%= helpers.fixed(d.amount, 2) %></td><td class="tiny"><%= helpers.methodFa(d.method) %></td>
+          <td class="<%= d.status === 'confirmed' ? 'up' : (d.status === 'rejected' ? 'down' : '') %>"><%= helpers.statusFa(d.status) %></td>
+          <td class="tiny muted"><%= helpers.faDate(d.created_at) %></td></tr>
+      <% }); %>
+      </tbody></table></div>
+    <% } %>
+  </section>
+</main>
+<%- include('../partials/footer') %>

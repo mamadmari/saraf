@@ -1,0 +1,196 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<% var liveRows = (typeof allMarkets !== 'undefined' && allMarkets && allMarkets.length ? allMarkets : (markets || [])); %>
+
+<section class="hero-band">
+  <div class="container in">
+    <div>
+      <h1>خرید و فروش <span>رمزارز</span><br>ساده، سریع و امن</h1>
+      <p class="lead">بیش از <%= helpers.fa(coins.length, 0) %> رمزارز را با تومان خرید و فروش کنید؛ تسویه آنی، کارمزد رقابتی، احراز هویت سریع و پشتیبانی فارسی در تمام ساعات.</p>
+      <form class="hb-search" action="/markets" method="get">
+        <svg><use href="#si-search"/></svg>
+        <input type="search" name="q" placeholder="جستجوی رمزارز (مثلاً تتر یا USDT)" aria-label="جستجوی رمزارز">
+      </form>
+      <div class="hb-actions">
+        <a class="btn btn-primary" href="/markets"><svg><use href="#si-chart"/></svg><%= currentUser ? 'شروع معامله' : 'مشاهده بازارها' %></a>
+        <a class="btn btn-ghost" href="/guide#fees">کارمزدها</a>
+      </div>
+      <div class="hb-stats">
+        <div><b class="num"><%= helpers.fa(coins.length, 0) %></b>رمزارز قابل معامله</div>
+        <div><b class="num"><%= helpers.fa(allMarkets.length, 0) %></b>بازار فعال</div>
+        <div><b class="num"><%= helpers.fa(stats.users, 0) %></b>کاربر</div>
+        <div><b>۲۴/۷</b>پشتیبانی فارسی</div>
+      </div>
+    </div>
+
+    <div class="exchange">
+      <div class="tabs" id="sideTabs">
+        <button type="button" class="active buy" data-side="buy">خرید</button>
+        <button type="button" data-side="sell">فروش</button>
+      </div>
+      <form id="quickForm" action="/markets" method="get">
+        <div class="swap-field">
+          <div class="top"><span>پرداخت می‌کنم</span><span id="payHint">موجودی: —</span></div>
+          <div class="bottom">
+            <input id="payAmount" inputmode="numeric" placeholder="0" value="1000000">
+            <select class="coin-select" id="payCoin"><option value="IRT">تومان (IRT)</option></select>
+          </div>
+        </div>
+        <div class="swap-arrow"><span>⇅</span></div>
+        <div class="swap-field">
+          <div class="top"><span>دریافت می‌کنم</span><span id="rateHint">—</span></div>
+          <div class="bottom">
+            <input id="getAmount" readonly placeholder="0">
+            <select class="coin-select" id="getCoin">
+              <% coins.forEach(function (c) { %>
+                <option value="<%= c.symbol %>" data-price="<%= c.irt_price %>" data-dec="<%= c.decimals %>"><%= c.name_fa %> (<%= c.symbol %>)</option>
+              <% }); %>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-block mt2" type="submit">ادامه خرید</button>
+        <div class="hint center mt1">قیمت‌ها لحظه‌ای به‌روزرسانی می‌شوند</div>
+      </form>
+    </div>
+  </div>
+</section><section class="container mt3">
+  <div class="tiles">
+    <% if (currentUser) { %>
+    <a class="tile" href="/wallet/deposit"><span class="ti"><svg><use href="#si-card"/></svg></span><span><b>شارژ کیف پول</b><span>واریز ریالی یا رمزارز</span></span></a>
+    <a class="tile t-blue" href="/wallet/withdraw"><span class="ti"><svg><use href="#si-minus"/></svg></span><span><b>برداشت</b><span>تسویه ریالی و رمزارزی</span></span></a>
+    <a class="tile t-amber" href="/account/kyc"><span class="ti"><svg><use href="#si-id"/></svg></span><span><b>احراز هویت</b><span>افزایش سقف معاملات</span></span></a>
+    <% } else { %>
+    <a class="tile" href="/markets"><span class="ti"><svg><use href="#si-chart"/></svg></span><span><b>بازارها</b><span>قیمت لحظه‌ای رمزارزها</span></span></a>
+    <a class="tile t-blue" href="/markets"><span class="ti"><svg><use href="#si-grid"/></svg></span><span><b>رمزارزها</b><span>فهرست کامل رمزارزها</span></span></a>
+    <a class="tile t-amber" href="/guide#fees"><span class="ti"><svg><use href="#si-card"/></svg></span><span><b>کارمزدها</b><span>نرخ کارمزد و محدودیت‌ها</span></span></a>
+    <% } %>
+    <a class="tile t-red" href="/guide"><span class="ti"><svg><use href="#si-ticket"/></svg></span><span><b><% if (currentUser) { %>پشتیبانی<% } else { %>سوالات متداول<% } %></b><span>راهنما و پاسخ سریع</span></span></a>
+  </div>
+</section>
+
+<section class="container mt3">
+  <div class="sec-head">
+    <h2>قیمت لحظه‌ای رمزارزها</h2>
+    <a class="more" href="/markets">همه بازارها <svg><use href="#si-arrow"/></svg></a>
+  </div>
+  <%- include('../partials/coin_cards', { cardRows: markets, limit: 8 }) %>
+</section>
+
+<section class="container mt3">
+  <% var buyRows = liveRows.slice().sort(function (a, b) { return Number(b.change_24h) - Number(a.change_24h); }).slice(0, 5); %>
+  <% var sellRows = liveRows.slice().sort(function (a, b) { return Number(a.change_24h) - Number(b.change_24h); }).slice(0, 5); %>
+  <div class="grid grid-3">
+    <div class="card">
+      <div class="sec-head" style="margin-bottom:4px"><h2 style="font-size:14px">خریدهای اخیر بازار</h2><span class="chg up" style="font-size:10px">لحظه‌ای</span></div>
+      <div class="duo-note" style="margin-bottom:6px">بر اساس آخرین قیمت ثبت‌شده بازار</div>
+      <% buyRows.forEach(function (m) { %>
+        <% var ic = helpers.icon(m.base_symbol); %>
+        <div class="trade-item">
+          <% if (ic) { %><img class="cc-logo" src="<%= ic %>" alt="<%= m.base_symbol %>" loading="lazy"><% } %>
+          <div class="ti-main"><b><%= m.base_name %></b><span class="ltr"><%= m.symbol %></span></div>
+          <div class="amt"><span class="num"><%= helpers.fa(m.last_price, 0) %></span><div><span class="badge success">خرید</span></div></div>
+        </div>
+      <% }); %>
+    </div>
+    <div class="card">
+      <div class="sec-head" style="margin-bottom:4px"><h2 style="font-size:14px">فروش‌های اخیر بازار</h2><span class="chg down" style="font-size:10px">لحظه‌ای</span></div>
+      <div class="duo-note" style="margin-bottom:6px">بر اساس آخرین قیمت ثبت‌شده بازار</div>
+      <% sellRows.forEach(function (m) { %>
+        <% var ic2 = helpers.icon(m.base_symbol); %>
+        <div class="trade-item">
+          <% if (ic2) { %><img class="cc-logo" src="<%= ic2 %>" alt="<%= m.base_symbol %>" loading="lazy"><% } %>
+          <div class="ti-main"><b><%= m.base_name %></b><span class="ltr"><%= m.symbol %></span></div>
+          <div class="amt"><span class="num"><%= helpers.fa(m.last_price, 0) %></span><div><span class="badge danger">فروش</span></div></div>
+        </div>
+      <% }); %>
+    </div>
+    <div class="card">
+      <div class="sec-head" style="margin-bottom:6px"><h2 style="font-size:14px">همکاری در فروش</h2><svg style="color:var(--brand)"><use href="#si-users"/></svg></div>
+      <div class="ref-card">
+        <% if (currentUser) { %>
+          <div class="small muted">تا به حال <b class="num"><%= helpers.fa(referralCount || 0, 0) %></b> نفر توسط شما معرفی شده‌اند.</div>
+          <div class="ref-line">
+            <input id="refInput" class="ltr" readonly value="/register?ref=<%= currentUser.referral_code || '' %>">
+            <button class="copy-btn" type="button" data-copy="refInput" aria-label="کپی لینک"><svg><use href="#si-copy"/></svg></button>
+          </div>
+          <div class="hint">از هر معامله دوستانتان پورسانت دریافت می‌کنید.</div>
+          <a class="btn btn-sm btn-primary btn-block mt2" href="/account/profile#invite">جزئیات همکاری</a>
+        <% } else { %>
+          <div class="small muted">با معرفی دوستانتان، از کارمزد معاملات آن‌ها سهم می‌برید.</div>
+          <div class="empty" style="padding:18px 8px">لینک معرفی پس از ورود به حساب نمایش داده می‌شود.</div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</section><section class="container mt3">
+  <div class="card">
+    <div class="sec-head" style="margin-bottom:12px">
+      <h2>بازارهای پرطرفدار</h2>
+      <a class="more" href="/markets">همه بازارها <svg><use href="#si-arrow"/></svg></a>
+    </div>
+    <%- include('../partials/market_table', { marketRows: markets }) %>
+  </div>
+</section>
+
+<section class="container mt3">
+  <div class="grid grid-4">
+    <div class="card"><div class="tile" style="border:0;background:none;padding:0"><span class="ti"><svg><use href="#si-lock"/></svg></span><span><b>امنیت چندلایه</b><span>ورود دو مرحله‌ای و کد ضد فیشینگ</span></span></div><p class="small muted mt1">قفل برداشت، پایش شبانه‌روزی حساب‌ها و ثبت کامل رخدادها.</p></div>
+    <div class="card"><div class="tile" style="border:0;background:none;padding:0"><span class="ti t-blue"><svg><use href="#si-chart"/></svg></span><span><b>تسویه آنی</b><span>سفارش بازار بدون انتظار</span></span></div><p class="small muted mt1">سفارش‌های بازار بلافاصله انجام و موجودی همان لحظه به‌روز می‌شود.</p></div>
+    <div class="card"><div class="tile" style="border:0;background:none;padding:0"><span class="ti t-amber"><svg><use href="#si-ticket"/></svg></span><span><b>پشتیبانی فارسی</b><span>تیکت و پاسخ کارشناس</span></span></div><p class="small muted mt1">تیم پشتیبانی در تمام ساعات پاسخگوی سوالات شماست.</p></div>
+    <div class="card"><div class="tile" style="border:0;background:none;padding:0"><span class="ti t-red"><svg><use href="#si-card"/></svg></span><span><b>کارمزد رقابتی</b><span>بدون هزینه پنهان</span></span></div><p class="small muted mt1">کارمزد سفارش بازار و محدود شفاف و کمتر از رقبا است.</p></div>
+  </div>
+</section>
+
+<section class="container mt3">
+  <div class="card">
+    <h2 class="card-title center">شروع در سه قدم</h2>
+    <div class="grid grid-3 mt2">
+      <div class="stat"><div class="label">قدم اول</div><div class="value">ثبت‌نام</div><p class="small muted mt1">با شماره موبایل حساب بسازید.</p></div>
+      <div class="stat"><div class="label">قدم دوم</div><div class="value">احراز هویت</div><p class="small muted mt1">کارت ملی و سلفی را بارگذاری کنید.</p></div>
+      <div class="stat"><div class="label">قدم سوم</div><div class="value">شارژ و معامله</div><p class="small muted mt1">واریز تومان یا رمزارز و شروع خرید.</p></div>
+    </div>
+    <% if (currentUser) { %>
+    <div class="center mt3"><a class="btn btn-primary" href="/wallet/deposit">شارژ کیف پول</a></div>
+    <% } %>
+  </div>
+</section>
+
+<script>
+(function () {
+  var side = 'buy';
+  var pay = document.getElementById('payAmount');
+  var get = document.getElementById('getAmount');
+  var getCoin = document.getElementById('getCoin');
+  var form = document.getElementById('quickForm');
+  var rateHint = document.getElementById('rateHint');
+  if (!form) return;
+  function calc() {
+    var opt = getCoin.options[getCoin.selectedIndex];
+    var price = Number(opt.getAttribute('data-price') || 0);
+    var dec = Number(opt.getAttribute('data-dec') || 2);
+    var amount = Number(String(pay.value).replace(/[^0-9.]/g, '')) || 0;
+    var out = price > 0 ? amount / price : 0;
+    get.value = out > 0 ? out.toFixed(Math.min(8, dec)) : '0';
+    rateHint.textContent = price > 0 ? 'هر ' + opt.textContent.trim() + ' = ' + faNum(price, 0) + ' تومان' : 'قیمت در دسترس نیست';
+  }
+  document.querySelectorAll('#sideTabs button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('#sideTabs button').forEach(function (x) { x.classList.remove('active', 'buy', 'sell'); });
+      side = b.getAttribute('data-side');
+      b.classList.add('active', side);
+      form.querySelector('button[type=submit]').textContent = side === 'buy' ? 'ادامه خرید' : 'ادامه فروش';
+    });
+  });
+  pay.addEventListener('input', calc);
+  getCoin.addEventListener('change', calc);
+  calc();
+  form.addEventListener('submit', function (e) {
+    var sym = getCoin.value;
+    if (!sym) return;
+    e.preventDefault();
+    location.href = '/trade/' + sym + 'IRT?side=' + side;
+  });
+})();
+</script>
+
+<%- include('../partials/footer') %>

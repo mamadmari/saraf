@@ -1,0 +1,90 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<% var st = function (s) { return s === 'approved' ? 'success' : s === 'pending' ? 'warning' : s === 'rejected' ? 'danger' : 'info'; }; %>
+<div class="container mt3">
+  <div class="split">
+    <%- include('../partials/account_nav', { active: 'kyc' }) %>
+    <div>
+      <div class="card mb2">
+        <div class="between">
+          <h1 class="card-title">احراز هویت</h1>
+          <span class="badge <%= user.kyc_status === 'approved' ? 'success' : user.kyc_status === 'pending' ? 'warning' : 'info' %>"><%= helpers.statusFa(user.kyc_status) %></span>
+        </div>
+        <div class="row mt2" style="gap:8px">
+          <% [['۱','اطلاعات بانکی', user.kyc1_status], ['۲','مدرک شناسایی', user.kyc2_status], ['۳','سلفی با مدرک', user.kyc3_status]].forEach(function (s) { %>
+            <div style="flex:1;min-width:120px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px">
+              <div class="between"><b class="small">مرحله <%= s[0] %></b><span class="badge <%= st(s[2]) %>" style="font-size:10px"><%= s[2] === 'none' ? 'شروع نشده' : helpers.statusFa(s[2]) %></span></div>
+              <div class="tiny muted mt1"><%= s[1] %></div>
+            </div>
+          <% }); %>
+        </div>
+      </div>
+
+      <div class="card mb2">
+        <b>مرحله ۱ — کد ملی، کارت بانکی و تاریخ تولد</b>
+        <% if (user.kyc1_status === 'approved') { %>
+          <div class="detail-grid mt2">
+            <div class="item"><span class="tiny muted">کارت بانکی</span><b class="ltr"><%= '**** **** **** ' + String(user.card_number || '').slice(-4) %></b></div>
+            <div class="item"><span class="tiny muted">شبا</span><b class="ltr tiny"><%= user.sheba || '—' %></b></div>
+            <div class="item"><span class="tiny muted">تاریخ تولد</span><b><%= user.birth_date ? helpers.faDate(user.birth_date) : '—' %></b></div>
+          </div>
+        <% } else { %>
+          <p class="tiny muted">اطلاعات باید به نام خودتان باشد. تطابق موبایل با کد ملی (شاهکار) و تطابق کارت با کد ملی استعلام می‌شود و شبا خودکار ثبت می‌گردد.</p>
+          <form method="post" action="/account/kyc/stage1" class="mt2">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <div class="grid grid-3">
+              <div class="form-group"><label>کد ملی</label><input name="national_id" class="ltr" inputmode="numeric" maxlength="10" value="<%= user.national_id || '' %>" placeholder="0012345678" required><div class="hint">کد ملی با شماره موبایل شما تطبیق داده می‌شود (شاهکار).</div></div>
+              <div class="form-group"><label>شماره کارت (به نام خودتان)</label><input name="card_number" class="ltr" inputmode="numeric" maxlength="19" placeholder="6037-9911-1234-5678" required><div class="hint">نام صاحب کارت و شبا از بانک استعلام و خودکار ثبت می‌شود.</div></div>
+              <div class="form-group"><label>تاریخ تولد (شمسی)</label><input name="birth_date" class="ltr" data-jdate data-jminage="60" placeholder="۱۳۷۰/۰۵/۱۲" required><div class="hint">از تقویم انتخاب کنید؛ حداکثر ۶۰ سال سن مجاز است.</div></div>
+            </div>
+            <button class="btn btn-primary" type="submit">ثبت و بررسی تطابق</button>
+          </form>
+        <% } %>
+      </div>
+
+      <div class="card mb2">
+        <b>مرحله ۲ — بارگذاری مدرک شناسایی</b>
+        <% if (user.kyc2_status === 'approved') { %>
+          <div class="notice success mt2">مدرک شما تایید شده است.</div>
+        <% } else if (user.kyc2_status === 'pending') { %>
+          <div class="notice mt2">مدرک شما در صف بررسی اپراتور است.</div>
+        <% } else { %>
+          <% if (user.kyc1_status !== 'approved') { %>
+            <div class="notice warning mt2">ابتدا مرحله ۱ را تکمیل کنید.</div>
+          <% } else { %>
+            <% if (user.kyc2_status === 'rejected' && doc2 && doc2.admin_note) { %><div class="notice warning mt2">دلیل رد: <%= doc2.admin_note %></div><% } %>
+            <form method="post" action="/account/kyc/stage2?_csrf=<%= csrf %>" enctype="multipart/form-data" class="mt2">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <div class="grid grid-2">
+                <div class="form-group"><label>نوع مدرک</label><select name="kind"><option value="national_card">کارت ملی</option><option value="birth_certificate">شناسنامه</option></select></div>
+                <div class="form-group"><label>تصویر مدرک</label><input type="file" name="doc" accept="image/*,.pdf" required><div class="hint">jpg / png / pdf — حداکثر ۵ مگابایت</div></div>
+              </div>
+              <button class="btn btn-primary" type="submit">ارسال برای بررسی</button>
+            </form>
+          <% } %>
+        <% } %>
+      </div>
+
+      <div class="card">
+        <b>مرحله ۳ — سلفی به همراه مدرک</b>
+        <% if (user.kyc3_status === 'approved') { %>
+          <div class="notice success mt2">احراز هویت شما کامل است. ✅</div>
+        <% } else if (user.kyc3_status === 'pending') { %>
+          <div class="notice mt2">سلفی شما در صف بررسی اپراتور است.</div>
+        <% } else { %>
+          <% if (user.kyc2_status !== 'approved') { %>
+            <div class="notice warning mt2">پس از تایید مدرک (مرحله ۲) می‌توانید سلفی ارسال کنید.</div>
+          <% } else { %>
+            <p class="tiny muted">عکسی از خودتان به همراه همان مدرک مرحله ۲ (بدون ویرایش، نور کافی).</p>
+            <form method="post" action="/account/kyc/stage3?_csrf=<%= csrf %>" enctype="multipart/form-data" class="mt2">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <div class="form-group"><label>تصویر سلفی با مدرک</label><input type="file" name="selfie" accept="image/*" required></div>
+              <button class="btn btn-primary" type="submit">ارسال برای بررسی</button>
+            </form>
+          <% } %>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</div>
+<%- include('../partials/footer') %>

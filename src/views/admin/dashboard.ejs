@@ -1,0 +1,63 @@
+<%- include('../partials/admin_head') %>
+<div class="kpi">
+  <div class="stat"><div class="label">کاربران</div><div class="value num"><%= helpers.fa(stats.users, 0) %></div><div class="tiny muted"><%= helpers.fa(stats.newUsers, 0) %> ثبت‌نام در 7 روز</div></div>
+  <div class="stat"><div class="label">حجم 24 ساعته</div><div class="value num"><%= helpers.fa(stats.volume, 0) %></div><div class="tiny muted">تومان</div></div>
+  <div class="stat"><div class="label">کل معاملات</div><div class="value num"><%= helpers.fa(stats.trades, 0) %></div></div>
+  <div class="stat"><div class="label">کارهای در انتظار</div><div class="value num"><%= helpers.fa(stats.pending, 0) %></div><div class="tiny muted">KYC / واریز / برداشت / تیکت</div></div>
+</div>
+
+<div class="grid grid-4 mb2">
+  <a class="card" href="/admin/kyc"><div class="tiny muted">احراز هویت در انتظار</div><div class="value num" style="font-size:22px;font-weight:800"><%= helpers.fa(counts.kyc, 0) %></div></a>
+  <a class="card" href="/admin/deposits"><div class="tiny muted">واریز در انتظار</div><div class="value num" style="font-size:22px;font-weight:800"><%= helpers.fa(counts.deposits, 0) %></div></a>
+  <a class="card" href="/admin/withdrawals"><div class="tiny muted">برداشت در انتظار</div><div class="value num" style="font-size:22px;font-weight:800"><%= helpers.fa(counts.withdrawals, 0) %></div></a>
+  <a class="card" href="/admin/tickets"><div class="tiny muted">تیکت باز</div><div class="value num" style="font-size:22px;font-weight:800"><%= helpers.fa(counts.tickets, 0) %></div></a>
+</div>
+
+<div class="card mb2">
+  <div class="between"><b>وضعیت قیمت‌ها</b><span class="pill">منبع: <%= priceState.source %> · نرخ تتر: <span class="num"><%= helpers.fa(priceState.usdtToman, 0) %></span></span></div>
+  <% if (priceState.lastError) { %><div class="tiny down mt1">هشدار: <%= priceState.lastError %></div><% } %>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="between mb1"><b>کاربران تازه</b><a class="tiny muted" href="/admin/users">همه ←</a></div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>شناسه</th><th>موبایل</th><th>سطح</th><th>وضعیت</th><th>عضویت</th></tr></thead>
+      <tbody><% recentUsers.forEach(function (u) { %>
+        <tr><td><a href="/admin/users/<%= u.id %>"><%= u.id %></a></td><td class="ltr tiny"><%= u.phone %></td>
+          <td><%= helpers.fa(u.level, 0) %></td><td><span class="badge <%= u.status === 'active' ? 'success' : 'danger' %>"><%= helpers.statusFa(u.status) %></span></td>
+          <td class="tiny muted"><%= helpers.faDate(u.created_at) %></td></tr>
+      <% }); %></tbody>
+    </table></div>
+  </div>
+  <div class="card">
+    <div class="between mb1"><b>آخرین معاملات</b><a class="tiny muted" href="/admin/orders">سفارش‌ها ←</a></div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>بازار</th><th>قیمت</th><th>مقدار</th><th>زمان</th></tr></thead>
+      <tbody><% recentTrades.forEach(function (t) { %>
+        <tr><td><%= t.symbol %></td><td class="num"><%= helpers.fa(t.price, 0) %></td><td class="num"><%= helpers.fixed(t.qty, 4) %></td>
+          <td class="tiny muted"><%= helpers.relative(t.created_at) %></td></tr>
+      <% }); %></tbody>
+    </table></div>
+    <% if (!recentTrades.length) { %><div class="empty">معامله‌ای ثبت نشده است.</div><% } %>
+  </div>
+</div>
+
+<div class="card mt2">
+  <b>کارمزدهای دریافتی</b>
+  <div class="row mt1"><% feeRows.forEach(function (f) { %><span class="pill"><%= f.symbol %>: <span class="num"><%= helpers.fixed(f.total, 8) %></span></span><% }); %>
+  <% if (!feeRows.length) { %><span class="tiny muted">هنوز کارمزدی ثبت نشده است.</span><% } %></div>
+</div>
+
+<div class="card mt2">
+  <div class="between mb1"><b>اعلان‌های اخیر</b><span class="tiny muted">آخرین رویدادهای مرتبط با شما</span></div>
+  <% (staffNotifications || []).forEach(function (n) { %>
+    <div class="row" style="gap:8px;padding:7px 0;border-bottom:1px solid var(--line)">
+      <span class="badge <%= n.kind === 'success' ? 'success' : n.kind === 'warning' ? 'warning' : n.kind === 'danger' ? 'danger' : 'info' %>"><%= n.kind === 'success' ? 'موفق' : n.kind === 'warning' ? 'هشدار' : n.kind === 'danger' ? 'خطا' : 'اطلاع' %></span>
+      <div style="flex:1;min-width:0"><b class="small"><%= n.title %></b><div class="tiny muted"><%= n.body || '' %></div></div>
+      <span class="tiny muted"><%= helpers.relative(n.created_at) %></span>
+    </div>
+  <% }); %>
+  <% if (!(staffNotifications || []).length) { %><div class="empty">اعلانی ثبت نشده است.</div><% } %>
+</div>
+<%- include('../partials/admin_foot') %>

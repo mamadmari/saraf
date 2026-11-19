@@ -1,0 +1,25 @@
+# secrets & runtime
+.env
+.env.*
+!.env.example
+zaribafAI.secrets.md
+
+# deps & logs
+node_modules/
+npm-debug.log*
+*.log
+logs/
+
+# user uploads & backups
+src/public/uploads/
+uploads/
+*.bak
+*.bak-*
+*.sql
+*.dump
+
+# os / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

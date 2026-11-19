@@ -1,0 +1,81 @@
+<%- include('../partials/admin_head') %>
+<div class="card flush">
+  <div class="box-head" style="padding:11px 14px;margin:0">
+    <span>لیست کیف پول</span>
+    <span class="tiny muted">واریزها و شارژهای درگاه پرداخت</span>
+  </div>
+
+  <div style="padding:0 14px 10px">
+    <div class="tabs-line mt2">
+      <a href="/admin/deposits?status=pending" class="<%= status === 'pending' ? 'active' : '' %>">در انتظار</a>
+      <a href="/admin/deposits?status=confirmed" class="<%= status === 'confirmed' ? 'active' : '' %>">تایید شده</a>
+      <a href="/admin/deposits?status=rejected" class="<%= status === 'rejected' ? 'active' : '' %>">رد شده</a>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>کاربر</th>
+          <th>روش پرداخت</th>
+          <th>درگاه پرداخت</th>
+          <th>مبلغ</th>
+          <th>وضعیت پرداخت</th>
+          <th>وضعیت درخواست</th>
+          <th>زمان</th>
+          <th>توضیحات سفارش</th>
+          <th>سورس واریز</th>
+          <th>پلتفرم</th>
+          <th>مدیر</th>
+          <th>ابزار</th>
+        </tr>
+      </thead>
+      <tbody>
+      <% rows.forEach(function (d) { %>
+        <% var amount = d.symbol === 'IRT' ? helpers.fa(d.amount, 0) : helpers.fixed(d.amount, d.decimals); %>
+        <tr>
+          <td class="num tiny"><%= d.id %></td>
+          <td class="right" style="min-width:100px">
+            <a href="/admin/users/<%= d.user_id %>"><b><%= d.full_name || d.phone %></b></a>
+            <div class="tiny muted ltr"><%= d.phone %></div>
+          </td>
+          <td class="tiny"><%= helpers.methodFa(d.method) %></td>
+          <td class="tiny"><%= d.gateway_name || '—' %></td>
+          <td class="num"><b><%= amount %></b> <span class="tiny muted"><%= d.symbol %></span></td>
+          <td class="tiny">
+            <% if (d.status === 'confirmed') { %><span class="up">پرداخت شده</span>
+            <% } else if (d.status === 'rejected') { %><span class="down">خطای درگاه</span>
+            <% } else { %><span class="muted">در انتظار پرداخت</span><% } %>
+          </td>
+          <td class="tiny"><span class="badge <%= d.status === 'confirmed' ? 'success' : (d.status === 'rejected' ? 'danger' : 'warning') %>"><%= helpers.statusFa(d.status) %></span></td>
+          <td class="tiny muted num"><%= helpers.faDateTime(d.created_at) %></td>
+          <td class="tiny muted" style="max-width:150px"><%= d.admin_note || (d.payer_name ? 'واریز کننده: ' + d.payer_name : '—') %></td>
+          <td class="tiny ltr" style="max-width:170px;word-break:break-all"><%= d.gateway_ref || d.bank_ref || d.tx_hash || '—' %></td>
+          <td class="tiny">سایت</td>
+          <td class="tiny"><%= d.admin_phone || (d.admin_id ? '#' + d.admin_id : '—') %></td>
+          <td style="min-width:120px">
+            <% if (d.status === 'pending') { %>
+              <div class="form-row" style="justify-content:center">
+                <form method="post" action="/admin/deposits/<%= d.id %>/review" class="inline-form">
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <input type="hidden" name="decision" value="approve">
+                  <button class="b b-green btn-sm" type="submit" data-confirm="واریز تایید و به موجودی اضافه شود؟">تایید</button>
+                </form>
+                <form method="post" action="/admin/deposits/<%= d.id %>/review" class="inline-form">
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <input type="hidden" name="decision" value="reject">
+                  <button class="b b-red btn-sm" type="submit">رد</button>
+                </form>
+              </div>
+            <% } else { %><span class="tiny muted">بررسی شده</span><% } %>
+          </td>
+        </tr>
+      <% }); %>
+      </tbody>
+    </table>
+    <% if (!rows.length) { %><div class="empty">واریزی در این وضعیت وجود ندارد.</div><% } %>
+  </div>
+</div>
+<%- include('../partials/admin_foot') %>

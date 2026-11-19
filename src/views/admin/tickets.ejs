@@ -1,0 +1,59 @@
+<%- include('../partials/admin_head') %>
+<div class="card flush">
+  <div class="box-head" style="padding:11px 14px;margin:0">
+    <span>لیست تیکت ها</span>
+    <span class="tiny muted">پاسخ به درخواست‌های کاربران</span>
+  </div>
+
+  <div style="padding:0 14px 10px">
+    <div class="tabs-line mt2">
+      <a href="/admin/tickets" class="<%= !status ? 'active' : '' %>">همه</a>
+      <a href="/admin/tickets?status=open" class="<%= status === 'open' ? 'active' : '' %>">منتظر پاسخ</a>
+      <a href="/admin/tickets?status=answered" class="<%= status === 'answered' ? 'active' : '' %>">پاسخ داده شده</a>
+      <a href="/admin/tickets?status=closed" class="<%= status === 'closed' ? 'active' : '' %>">بسته</a>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>#</th><th>شماره تیکت</th><th>کاربر</th><th>عنوان درخواست</th>
+          <th>وضعیت</th><th>زمان</th><th>ابزار</th>
+        </tr>
+      </thead>
+      <tbody>
+      <% rows.forEach(function (t, i) { %>
+        <tr>
+          <td class="num tiny"><%= i + 1 %></td>
+          <td class="num"><a href="/admin/tickets/<%= t.id %>"><%= t.id %></a></td>
+          <td class="right" style="min-width:110px">
+            <a href="/admin/users/<%= t.user_id %>"><b><%= t.full_name || t.phone || 'مهمان' %></b></a>
+            <% if (t.full_name && t.phone) { %><div class="tiny muted ltr"><%= t.phone %></div><% } %>
+          </td>
+          <td class="right" style="min-width:170px">
+            <a href="/admin/tickets/<%= t.id %>"><%= t.subject %></a>
+            <% if (t.category) { %><div class="tiny muted"><%= t.category %></div><% } %>
+          </td>
+          <td class="tiny">
+            <span class="badge <%= t.status === 'closed' ? 'info' : (t.status === 'answered' ? 'success' : 'warning') %>"><%= helpers.statusFa(t.status) %></span>
+            <div class="tiny muted"><%= helpers.fa(t.messages, 0) %> پیام</div>
+          </td>
+          <td class="tiny muted num"><%= helpers.faDateTime(t.updated_at || t.created_at) %></td>
+          <td style="min-width:190px">
+            <div class="form-row" style="justify-content:center">
+              <a class="b b-blue btn-sm" href="/admin/tickets/<%= t.id %>">مشاهده و پاسخ</a>
+              <form method="post" action="/admin/tickets/<%= t.id %>/delete" class="inline-form">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <button class="b b-red btn-sm" type="submit" data-confirm="حذف کامل تیکت #<%= t.id %>؟">حذف</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+      <% }); %>
+      </tbody>
+    </table>
+    <% if (!rows.length) { %><div class="empty">تیکتی وجود ندارد.</div><% } %>
+  </div>
+</div>
+<%- include('../partials/admin_foot') %>

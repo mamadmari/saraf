@@ -1,0 +1,73 @@
+<%- include('../partials/admin_head') %>
+<div class="card flush">
+  <div class="box-head">
+    <span>لیست گروه‌های کاربری</span>
+    <span class="tiny muted">حداقل شارژ، قوانین پرداخت و درگاه هر گروه</span>
+    <button class="btn btn-sm btn-primary" type="button" data-toggle-row="new-group">
+      <svg><use href="#i-plus"/></svg>درج گروه جدید
+    </button>
+  </div>
+
+  <div id="new-group" class="new-panel" hidden>
+    <form method="post" action="/admin/groups" class="group-form">
+      <div class="card-title"><svg><use href="#i-plus"/></svg>گروه کاربری جدید</div>
+      <%- include('_group_form', { g: {}, csrf: csrf }) %>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit"><svg><use href="#i-check"/></svg>تایید و ارسال</button>
+        <a class="btn btn-danger" href="#" data-toggle-row="new-group"><svg><use href="#i-x"/></svg>بازگشت</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>#</th><th>نام گروه</th><th>حداقل شارژ</th><th>ووچر</th><th>درگاه</th>
+          <th>کاربران</th><th>تراکنش امروز</th><th>مدیر</th><th>ابزار</th>
+        </tr>
+      </thead>
+      <tbody>
+      <% rows.forEach(function (g, i) { %>
+        <tr>
+          <td class="num tiny"><%= i + 1 %></td>
+          <td class="right" style="min-width:150px">
+            <b><%= g.name %></b>
+            <% if (g.is_default) { %><span class="badge info" style="font-size:10px">پیش‌فرض</span><% } %>
+          </td>
+          <td class="num"><%= helpers.fa(g.min_deposit || g.min_amount, 0) %></td>
+          <td class="tiny"><span class="badge <%= g.voucher_enabled ? 'success' : 'muted' %>"><%= g.voucher_enabled ? 'فعال' : 'غیرفعال' %></span></td>
+          <td class="tiny"><%= g.gateway_titles || '—' %></td>
+          <td class="num"><a href="/admin/users?group=<%= g.id %>"><%= helpers.fa(g.users_count, 0) %> (<%= helpers.fa(g.active_users, 0) %> فعال)</a></td>
+          <td class="num"><%= helpers.fa(g.today_count, 0) %></td>
+          <td class="tiny"><%= g.manager || '—' %></td>
+          <td style="min-width:210px">
+            <div class="form-row" style="justify-content:center">
+              <a class="btn btn-sm" href="/admin/wallet?group=<%= g.id %>"><svg><use href="#i-wallet"/></svg>تراکنش‌ها</a>
+              <a class="btn btn-sm btn-warn" href="#" data-toggle-row="edit-<%= g.id %>"><svg><use href="#i-gear"/></svg>ویرایش</a>
+              <form method="post" action="/admin/groups/<%= g.id %>/delete" class="inline-form">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <button class="btn btn-sm btn-danger" type="submit" data-confirm="حذف گروه <%= g.name %>؟ کاربران این گروه بدون گروه می‌شوند."><svg><use href="#i-x"/></svg>حذف</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        <tr id="edit-<%= g.id %>" hidden>
+          <td colspan="9" style="background:var(--surface-2)">
+            <form method="post" action="/admin/groups/<%= g.id %>" class="group-form">
+              <div class="card-title"><svg><use href="#i-gear"/></svg>ویرایش گروه «<%= g.name %>»</div>
+              <%- include('_group_form', { g: g, csrf: csrf }) %>
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit"><svg><use href="#i-check"/></svg>تایید و ارسال</button>
+                <a class="btn btn-danger" href="#" data-toggle-row="edit-<%= g.id %>"><svg><use href="#i-x"/></svg>بازگشت</a>
+              </div>
+            </form>
+          </td>
+        </tr>
+      <% }); %>
+      </tbody>
+    </table>
+    <% if (!rows.length) { %><div class="empty">گروهی ثبت نشده است.</div><% } %>
+  </div>
+</div>
+<%- include('../partials/admin_foot') %>

@@ -1,0 +1,24 @@
+<%- include('../partials/admin_head') %>
+<% rows.forEach(function (m) { %>
+  <form method="post" action="/admin/markets/<%= m.id %>" class="card mb2">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="between mb2">
+      <b><%= m.symbol %> <span class="tiny muted">(<%= m.base_name %> / تومان)</span></b>
+      <label class="row tiny" style="margin:0"><input type="checkbox" name="enabled" style="width:auto" <%= m.enabled ? 'checked' : '' %>> فعال</label>
+    </div>
+    <div class="detail-grid">
+      <div class="form-group"><label>کارمزد سفارش بازار</label><input name="taker_fee" value="<%= m.taker_fee %>" class="ltr"></div>
+      <div class="form-group"><label>کارمزد سفارش محدود</label><input name="maker_fee" value="<%= m.maker_fee %>" class="ltr"></div>
+      <div class="form-group"><label>اسپرد نقدینگی صرافی</label><input name="spread" value="<%= m.spread %>" class="ltr"></div>
+      <div class="form-group"><label>عمق نقدینگی (واحد پایه)</label><input name="mm_depth" value="<%= helpers.fixed(m.mm_depth, 8) %>" class="ltr"></div>
+      <div class="form-group"><label>حداقل مقدار</label><input name="min_qty" value="<%= helpers.fixed(m.min_qty, 8) %>" class="ltr"></div>
+      <div class="form-group"><label>حداقل مبلغ (تومان)</label><input name="min_notional" value="<%= helpers.fixed(m.min_notional, 0) %>" class="ltr"></div>
+      <div class="form-group"><label>اعشار قیمت</label><input name="price_scale" value="<%= m.price_scale %>" class="ltr"></div>
+      <div class="form-group"><label>اعشار مقدار</label><input name="qty_scale" value="<%= m.qty_scale %>" class="ltr"></div>
+      <div class="form-group"><label>ترتیب نمایش</label><input name="sort" value="<%= m.sort %>" class="ltr"></div>
+    </div>
+    <div class="between"><span class="tiny muted">آخرین قیمت: <span class="num"><%= helpers.fa(m.last_price, 0) %></span> تومان</span>
+      <button class="btn btn-sm btn-primary" type="submit">ذخیره</button></div>
+  </form>
+<% }); %>
+<%- include('../partials/admin_foot') %>

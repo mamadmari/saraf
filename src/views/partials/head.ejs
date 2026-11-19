@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title><%= title ? title + ' | ' + appName : appName + ' | خرید و فروش امن رمزارز' %></title>
+  <meta name="description" content="<%= appName %> - خرید و فروش امن و سریع بیش از ۲۰ رمزارز با کارمزد رقابتی، پشتیبانی فارسی و احراز هویت سریع.">
+  <meta name="theme-color" content="#080d17">
+  <script>(function(){try{var q=(location.search.match(/[?&]theme=(light|dark)/)||[])[1];var t=q||localStorage.getItem('saraf-theme');if(!t){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';}if(q){localStorage.setItem('saraf-theme',q);}document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+  <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vazirmatn@33.0.3/Vazirmatn-font-face.css">
+  <link rel="stylesheet" href="/css/app.css?v=<%= assetVersion %>">
+  <link rel="stylesheet" href="/css/site.css?v=<%= assetVersion %>">
+<link rel="stylesheet" href="/css/app-mobile.css?v=<%= assetVersion %>" media="(max-width: 1000px)">
+<link rel="stylesheet" href="/css/site-mobile.css?v=<%= assetVersion %>" media="(max-width: 1080px)">
+<% if (isMobileView) { %><link rel="stylesheet" href="/css/mobile-app.css?v=<%= assetVersion %>"><% } %>
+<link rel="manifest" href="<%= isMobileView ? '/mobile.webmanifest' : '/manifest.webmanifest' %>">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<% if (view === 'desktop') { %>
+<script>(function(){try{if(sessionStorage.getItem('s_mv'))return;var touch=(navigator.maxTouchPoints||0)>1;if(touch&&/Macintosh/.test(navigator.userAgent)&&Math.min(screen.width,screen.height)<1100){sessionStorage.setItem('s_mv','1');location.replace('<%= mobileOrigin %>' + location.pathname + location.search + (location.search ? '&' : '?') + 'view=mobile');}}catch(e){}})();</script>
+<% } %>
+</head>
+<body class="<%= typeof isMobileView !== 'undefined' && isMobileView ? 'view-mobile' : 'view-desktop' %>">
+<%- include('site_icons') %>

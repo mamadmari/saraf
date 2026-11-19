@@ -1,0 +1,20 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main class="m-wrap">
+  <% if (quote) { %><%- include('_trader') %><% } else { %><div class="m-alert err">این بازار در دسترس نیست.</div><% } %>
+
+  <section class="m-sec">
+    <div class="m-sec-head"><h2>معاملات اخیر من</h2><a href="/markets">بازارها <svg><use href="#si-arrow"/></svg></a></div>
+    <% var hist = (typeof history !== 'undefined' && history) ? history : []; %>
+    <% if (!hist.length) { %><div class="m-empty">معامله‌ای ثبت نشده است.</div><% } else { %>
+    <div class="mtbl-wrap"><table class="mtbl fixed">
+      <thead><tr><th>دارایی</th><th>مقدار</th><th>تومان</th><th>زمان</th></tr></thead>
+      <tbody>
+      <% hist.forEach(function (h) { %>
+        <tr><td class="ltr"><%= h.symbol %></td><td class="num"><%= helpers.fixed(h.amount, h.decimals) %></td><td class="num muted"><%= h.prev_symbol === 'IRT' ? helpers.fa(h.prev_amount, 0) : '—' %></td><td class="tiny muted"><%= helpers.faDateTime(h.created_at) %></td></tr>
+      <% }); %>
+      </tbody></table></div>
+    <% } %>
+  </section>
+</main>
+<%- include('../partials/footer') %>

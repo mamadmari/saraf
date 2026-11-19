@@ -1,0 +1,198 @@
+</main><!-- /content -->
+
+<script>
+(function () {
+  var root = document.documentElement;
+
+  /* ---------- theme ---------- */
+  var themeBtn = document.getElementById('themeBtn');
+  var themeIcon = document.getElementById('themeIcon');
+  function paintTheme() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    if (themeIcon) themeIcon.innerHTML = '<use href="#' + (dark ? 'i-sun' : 'i-moon') + '"/>';
+  }
+  paintTheme();
+  if (themeBtn) {
+    themeBtn.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('saraf-theme', next); } catch (e) {}
+      paintTheme();
+    });
+  }
+
+  /* ---------- mega menu ---------- */
+  var mega = document.getElementById('mega');
+  var megaBtn = document.getElementById('megaBtn');
+  function setMega(open) {
+    if (!mega) return;
+    mega.classList.toggle('open', open);
+    if (megaBtn) megaBtn.classList.toggle('on', open);
+  }
+  if (megaBtn) megaBtn.addEventListener('click', function (e) { e.stopPropagation(); setMega(!mega.classList.contains('open')); });
+  document.addEventListener('click', function (e) {
+    if (mega && mega.classList.contains('open') && !mega.contains(e.target) && e.target !== megaBtn && !megaBtn.contains(e.target)) setMega(false);
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { setMega(false); closeAllSubs(); } });
+
+  /* ---------- nav sub menus (hover on desktop, click anywhere) ---------- */
+  var subItems = Array.prototype.slice.call(document.querySelectorAll('.nav-item.has-sub'));
+  function closeAllSubs() { subItems.forEach(function (n) { n.classList.remove('open'); }); }
+  subItems.forEach(function (item) {
+    var trigger = item.querySelector('.nav-link');
+    if (!trigger) return;
+    trigger.addEventListener('click', function (e) {
+      e.preventDefault();
+      var willOpen = !item.classList.contains('open');
+      closeAllSubs();
+      item.classList.toggle('open', willOpen);
+      e.stopPropagation();
+    });
+  });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('.nav-item.has-sub')) closeAllSubs();
+  });
+
+  /* ---------- quick rail ---------- */
+  var rail = document.getElementById('rail');
+  var railToggle = document.getElementById('railToggle');
+  try {
+    if (rail && localStorage.getItem('saraf-rail') === 'collapsed') rail.classList.add('collapsed');
+  } catch (e) {}
+  if (railToggle && rail) {
+    railToggle.addEventListener('click', function () {
+      rail.classList.toggle('collapsed');
+      var collapsed = rail.classList.contains('collapsed');
+      railToggle.textContent = collapsed ? '‹' : '×';
+      railToggle.title = collapsed ? 'باز کردن' : 'جمع کردن';
+      try { localStorage.setItem('saraf-rail', collapsed ? 'collapsed' : 'open'); } catch (e) {}
+    });
+    if (rail.classList.contains('collapsed')) railToggle.textContent = '‹';
+  }
+
+  /* ---------- confirms & collapsible rows ---------- */
+  document.addEventListener('submit', function (e) {
+    var form = e.target;
+    var trigger = e.submitter || form.querySelector('[type=submit]');
+    var msg = (trigger && trigger.getAttribute('data-confirm')) || form.getAttribute('data-confirm');
+    if (msg && !window.confirm(msg)) e.preventDefault();
+  });
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a[data-confirm]') : null;
+    if (a && !window.confirm(a.getAttribute('data-confirm'))) e.preventDefault();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-pick]'), function (cb) {
+    cb.addEventListener('change', function () {
+      var tr = cb.closest('tr');
+      if (tr) tr.classList.toggle('sel', cb.checked);
+    });
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-toggle-row]'), function (el) {
+    el.addEventListener('click', function (e) {
+      e.preventDefault();
+      var target = document.getElementById(el.getAttribute('data-toggle-row'));
+      if (target) target.hidden = !target.hidden;
+    });
+  });
+})();
+
+/* mobile: turn wide admin tables into stacked cards */
+(function () {
+  var LIMIT = 900;
+  function label(table) {
+    if (table.dataset.stacked) return;
+    var ths = table.querySelectorAll('thead th');
+    Array.prototype.forEach.call(table.querySelectorAll('tbody tr'), function (tr) {
+      Array.prototype.forEach.call(tr.children, function (td, i) {
+        if (td.tagName !== 'TD') return;
+        var text = ths[i] ? ths[i].textContent.trim() : '';
+        if (td.hasAttribute('colspan')) text = '';
+        td.setAttribute('data-label', text);
+      });
+    });
+    table.dataset.stacked = '1';
+  }
+  function run() {
+    var on = window.innerWidth <= LIMIT;
+    Array.prototype.forEach.call(document.querySelectorAll('.table-wrap > table, table.table'), function (t) {
+      if (t.dataset.keep === '1') return;
+      label(t);
+      if (on) t.classList.add('stack'); else t.classList.remove('stack');
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+  var t; window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(run, 180); });
+})();
+
+  /* copy buttons */
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('[data-copy-text]') : null;
+    if (!btn) return;
+    e.preventDefault();
+    var text = btn.getAttribute('data-copy-text') || '';
+    function done() {
+      if (btn.classList.contains('ok')) return;
+      btn.classList.add('ok');
+      var old = btn.innerHTML;
+      btn.innerHTML = '<svg><use href="#i-check"/></svg>';
+      setTimeout(function () { btn.classList.remove('ok'); btn.innerHTML = old; }, 1500);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(done);
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (err) {}
+      ta.remove(); done();
+    }
+  });
+
+  /* wrap any table that escaped a .table-wrap */
+  Array.prototype.forEach.call(document.querySelectorAll('table.table, table.table:not(.table *)'), function (t) {
+    var parent = t.parentElement;
+    if (!parent || parent.classList.contains('table-wrap') || parent.classList.contains('data-scroll')) return;
+    var wrap = document.createElement('div');
+    wrap.className = 'table-wrap';
+    parent.insertBefore(wrap, t);
+    wrap.appendChild(t);
+  });
+</script>
+<script src="/js/live.js?v=<%= assetVersion %>">
+  /* ---------- mobile: tables become cards + bottom app bar ---------- */
+  (function () {
+    var mq = window.matchMedia('(max-width: 900px)');
+    function cardsify() {
+      Array.prototype.forEach.call(document.querySelectorAll('table.table'), function (t) {
+        var heads = Array.prototype.map.call(t.querySelectorAll('thead th'), function (th) { return (th.textContent || '').trim(); });
+        if (heads.length) {
+          Array.prototype.forEach.call(t.querySelectorAll('tbody tr'), function (tr) {
+            Array.prototype.forEach.call(tr.children, function (td, i) {
+              if (!td.getAttribute('data-label') && heads[i]) td.setAttribute('data-label', heads[i]);
+            });
+          });
+        }
+        t.classList.toggle('stacked', mq.matches && heads.length > 0);
+      });
+    }
+    cardsify();
+    if (mq.addEventListener) mq.addEventListener('change', cardsify);
+    else if (mq.addListener) mq.addListener(cardsify);
+    var more = document.getElementById('mbarMore');
+    if (more) {
+      more.addEventListener('click', function () {
+        var btn = document.getElementById('megaBtn');
+        if (btn) btn.click();
+      });
+    }
+    var close = document.getElementById('megaClose');
+    if (close) {
+      close.addEventListener('click', function () {
+        var mega = document.getElementById('mega');
+        if (mega) mega.classList.remove('open');
+      });
+    }
+  })();
+</script>
+</body>
+</html>

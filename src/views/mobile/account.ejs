@@ -1,0 +1,35 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main class="m-wrap">
+  <section class="m-balance">
+    <div class="mb-top"><span>موجودی کیف پول</span><span style="display:flex;align-items:center;gap:8px"><a href="/wallet">جزئیات</a><form method="post" action="/logout" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button type="submit" class="m-link-btn">خروج</button></form></span></div>
+    <div class="mb-amount num"><%= helpers.fa(irtBalance, 0) %><em>تومان</em></div>
+    <div class="mb-actions">
+      <a class="m-btn m-btn-primary" href="/wallet/deposit"><svg><use href="#si-plus"/></svg>شارژ</a>
+      <a class="m-btn" href="/wallet/withdraw"><svg><use href="#si-minus"/></svg>برداشت</a>
+      <a class="m-btn" href="/markets"><svg><use href="#si-swap"/></svg>خرید و فروش</a>
+    </div>
+  </section>
+
+  <% if (currentUser.kyc_status !== 'approved') { %>
+    <a class="m-notice" href="/account/kyc"><svg><use href="#si-id"/></svg><span>احراز هویت کامل نشده؛ برای افزایش سقف تکمیل کنید.</span><b>شروع</b></a>
+  <% } %>
+
+  <section class="m-quick">
+    <a href="/wallet"><span class="q-ic green"><svg><use href="#si-wallet"/></svg></span>کیف پول</a>
+    <a href="/account/kyc"><span class="q-ic blue"><svg><use href="#si-id"/></svg></span>احراز هویت</a>
+    <a href="/account/profile"><span class="q-ic amber"><svg><use href="#si-users"/></svg></span>پروفایل</a>
+    <a href="/account/security"><span class="q-ic red"><svg><use href="#si-shield"/></svg></span>امنیت</a>
+    <a href="/account/profile#invite"><span class="q-ic blue"><svg><use href="#si-link"/></svg></span>دعوت</a>
+    <a href="/account/notifications"><span class="q-ic green"><svg><use href="#si-bell"/></svg></span>اعلان‌ها</a>
+    <a href="/support"><span class="q-ic amber"><svg><use href="#si-ticket"/></svg></span>پشتیبانی</a>
+    <% if (typeof isStaff !== 'undefined' && isStaff) { %><a href="/admin"><span class="q-ic blue"><svg><use href="#si-grid"/></svg></span>پنل مدیریت</a><% } %>
+    <a href="/guide"><span class="q-ic red"><svg><use href="#si-file"/></svg></span>راهنما</a>
+  </section>
+
+  <form method="post" action="/logout" class="m-form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button class="m-btn m-btn-block" type="submit" style="color:var(--red);border-color:rgba(255,107,111,.4)"><svg><use href="#si-logout"/></svg>خروج از حساب</button>
+  </form>
+</main>
+<%- include('../partials/footer') %>

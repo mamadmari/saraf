@@ -1,0 +1,27 @@
+<% /* کارت‌های قیمت؛ متغیرها: cardRows (اجباری)، limit (اختیاری) */ %>
+<% var _rows = (cardRows || []).slice(0, typeof limit === 'number' ? limit : (cardRows || []).length); %>
+<div class="coin-grid limit-4">
+  <% _rows.forEach(function (m) { %>
+    <% var ic = helpers.icon(m.base_symbol); %>
+    <% var usd = Number(m.base_usd_price || 0); %>
+    <% if (!usd && typeof usdtRate !== 'undefined' && usdtRate && Number(usdtRate) > 0) { usd = Number(m.last_price) / Number(usdtRate); } %>
+    <% var up = Number(m.change_24h) >= 0; %>
+    <div class="coin-card" data-symbol="<%= m.symbol %>">
+      <div class="cc-top">
+        <div class="cc-id">
+          <% if (ic) { %><img class="cc-logo" src="<%= ic %>" alt="<%= m.base_symbol %>" loading="lazy"><% } else { %><span class="cc-logo" style="display:grid;place-items:center;color:#0b1b2b;font-size:12px;font-weight:800"><%= String(m.base_symbol).slice(0,3) %></span><% } %>
+          <span><b><%= m.base_name %></b><span class="ltr"><%= m.symbol %></span></span>
+        </div>
+        <a class="dots" href="/trade/<%= m.symbol %>" aria-label="معامله <%= m.base_name %>"><svg><use href="#si-chart"/></svg></a>
+      </div>
+      <div class="cc-price">
+        <div class="usd"><span>USDT</span><span class="num"><%= usd > 0 ? (usd >= 1 ? usd.toFixed(2) : (usd >= 0.01 ? usd.toFixed(4) : usd.toPrecision(4))) : '—' %></span></div>
+        <div class="tmn"><span class="num" data-price><%= helpers.fa(m.last_price, 0) %></span><em>تومان</em></div>
+      </div>
+      <div class="cc-foot">
+        <span class="chg <%= up ? 'up' : 'down' %>" data-chg><%= up ? '▲' : '▼' %> <%= Math.abs(Number(m.change_24h)).toFixed(2) %>%</span>
+        <a class="btn btn-sm btn-primary" href="/trade/<%= m.symbol %>?side=buy">خرید</a>
+      </div>
+    </div>
+  <% }); %>
+</div>

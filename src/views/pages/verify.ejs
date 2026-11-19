@@ -1,0 +1,23 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<div class="auth-wrap">
+  <div class="auth-card">
+    <h1>تایید شماره موبایل</h1>
+    <p class="sub">کد ۶ رقمی ارسال‌شده به <b class="ltr"><%= phone %></b> را وارد کنید</p>
+    <% if (error) { %><div class="flash error"><%= error %></div><% } %>
+    <% if (typeof bypassCode !== 'undefined' && bypassCode) { %><div class="flash info">حالت تست فعال است: می‌توانید کد <b class="ltr"><%= bypassCode %></b> را وارد کنید.</div><% } %>
+    <% if (devCode) { %><div class="flash info">حالت آزمایشی (بدون پنل پیامک): کد شما <b class="ltr"><%= devCode %></b></div><% } %>
+    <form method="post" action="/verify">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="phone" value="<%= phone %>">
+      <div class="form-group"><label>کد تایید</label><input name="code" class="ltr" inputmode="numeric" maxlength="6" autofocus required placeholder="123456"></div>
+      <button class="btn btn-primary btn-block" type="submit">تایید و ادامه</button>
+    </form>
+    <form method="post" action="/verify/resend" class="mt1">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="phone" value="<%= phone %>">
+      <button class="btn btn-block btn-ghost btn-sm" type="submit">ارسال مجدد کد</button>
+    </form>
+  </div>
+</div>
+<%- include('../partials/footer') %>

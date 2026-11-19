@@ -1,0 +1,152 @@
+<%- include('../partials/admin_head') %>
+<% var st = order.status; %>
+<% var isBuyFromUser = order.side === 'buy_from_user' || order.side === 'sell'; %>
+<% var stBadge = st === 'completed' ? 'success' : (st === 'canceled' ? 'danger' : 'warning'); %>
+<% var stLabel = st === 'completed' ? 'تحویل داده شده' : (st === 'canceled' ? 'رد شده' : 'در انتظار بررسی'); %>
+<% var usd = (typeof usdtRate !== 'undefined' && usdtRate && Number(usdtRate) > 0) ? (Number(order.rate) / Number(usdtRate)) : 0; %>
+
+<div class="page-h">
+  <div>
+    <h1><%= sideLabel || "سفارش" %> #<%= order.id %> <span class="badge <%= stBadge %>"><%= stLabel %></span></h1>
+    <div class="sub"><%= sideLabel %> · <%= order.name_fa %> (<span class="ltr"><%= order.symbol %></span>) · <%= helpers.faDateTime(order.created_at) %></div>
+  </div>
+  <div class="toolbar">
+    <a class="btn btn-sm" href="/admin/desk?side=<%= order.side %>"><svg><use href="#i-arrow"/></svg>بازگشت به لیست</a>
+    <% if (order.uid) { %><a class="btn btn-sm btn-info" href="/admin/users/<%= order.uid %>"><svg><use href="#i-user"/></svg>پروفایل کاربر</a><% } %>
+  </div>
+</div>
+
+<div class="card">
+  <div class="box-head">
+    <span>مشخصات کاربر</span>
+    <span class="row">
+      <span class="badge <%= order.user_status === 'active' ? 'success' : 'danger' %>"><%= helpers.statusFa(order.user_status || 'active') %></span>
+      <span class="badge info">KYC: <%= helpers.statusFa(order.kyc_status || 'none') %></span>
+    </span>
+  </div>
+  <div class="kv-grid">
+    <div class="kv"><span>نام و نام خانوادگی</span><b><%= order.full_name || '—' %></b></div>
+    <div class="kv"><span>موبایل</span><b class="ltr"><%= order.phone || '—' %></b></div>
+    <div class="kv"><span>ایمیل</span><b class="ltr"><%= order.email || '—' %></b></div>
+    <div class="kv"><span>کد ملی</span><b class="ltr"><%= order.national_id || '—' %></b></div>
+    <div class="kv"><span>زمان ثبت‌نام</span><b><%= helpers.faDateTime(order.user_created_at) %></b></div>
+    <div class="kv"><span>آخرین ورود</span><b><%= helpers.faDateTime(order.last_login_at) %></b></div>
+    <div class="kv"><span>IP ثبت‌نام</span><b class="ltr"><%= registerIp || '—' %></b></div>
+    <div class="kv"><span>آخرین IP ورود</span><b class="ltr"><%= order.last_login_ip || '—' %></b></div>
+    <div class="kv"><span>حجم 30 روز</span><b><%= stats ? helpers.fa(stats.volume, 0) : 0 %> تومان (<%= stats ? helpers.fa(stats.trades, 0) : 0 %> معامله)</b></div>
+  </div>
+  <div style="padding:0 16px 14px">
+    <div class="tiny muted mb1">شماره کارت / آدرس‌های ثبت‌شده کاربر</div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>#</th><th>نوع</th><th>شماره / آدرس</th><th>وضعیت</th></tr></thead>
+        <tbody>
+        <% cards.forEach(function (c, i) { %>
+          <tr>
+            <td class="num tiny"><%= i + 1 %></td>
+            <td class="tiny"><%= c.kind === 'card' ? 'کارت بانکی' : (c.kind === 'sheba' ? 'شبا' : (c.kind === 'wallet' ? 'آدرس ولت' : c.kind)) %></td>
+            <td class="ltr tiny"><%= c.value %></td>
+            <td><span class="badge <%= c.status === 'تایید شده' ? 'success' : 'warning' %>"><%= c.status %></span></td>
+          </tr>
+        <% }); %>
+        </tbody>
+      </table>
+      <% if (!cards.length) { %><div class="empty">کارت یا آدرسی برای این کاربر ثبت نشده است.</div><% } %>
+    </div>
+  </div>
+  <% if (notes.length) { %>
+    <div style="padding:0 16px 14px">
+      <div class="tiny muted mb1">آخرین یادداشت‌های مدیر</div>
+      <% notes.forEach(function (n) { %>
+        <div class="notice" style="margin:6px 0"><div><span class="small"><%= n.body %></span><div class="tiny muted"><%= helpers.faDateTime(n.created_at) %> · <%= n.admin_phone || 'مدیر' %></div></div></div>
+      <% }); %>
+    </div>
+  <% } %>
+</div><div class="card">
+  <div class="box-head"><span>مشخصات سفارش</span><span class="tiny muted"><%= order.side === 'buy_from_user' ? 'خرید از کاربر' : 'فروش به کاربر' %></span></div>
+  <div class="kv-grid cols-3">
+    <div class="kv"><span>شماره سفارش</span><b class="num">#<%= order.id %></b></div>
+    <div class="kv"><span>مبلغ سفارش</span><b><%= helpers.fa(order.total, 0) %> تومان</b></div>
+    <div class="kv"><span>کارمزد</span><b><%= helpers.fa(order.fee || 0, 0) %> تومان</b></div>
+    <div class="kv"><span>روش پرداخت</span><b><%= order.pay_method || 'موجودی کیف پول' %></b></div>
+    <div class="kv"><span>وضعیت پرداخت</span><b><%= (order.pay_status === 'paid' || st === 'completed') ? 'پرداخت شده' : 'پرداخت نشده' %></b></div>
+    <div class="kv"><span>درگاه / منبع وجه</span><b><%= order.platform || 'سایت' %></b></div>
+    <div class="kv"><span>زمان خرید</span><b><%= helpers.faDateTime(order.created_at) %></b></div>
+    <div class="kv"><span>IP زمان خرید</span><b class="ltr"><%= order.ip || '—' %></b></div>
+    <div class="kv"><span>کد تراکنش (API)</span><b class="ltr"><%= order.pay_ref || '—' %></b></div>
+    <div class="kv"><span>شماره کارت واریز</span><b class="ltr"><%= order.deposit_card || '—' %></b></div>
+    <div class="kv"><span>مبلغ واریز به حساب</span><b><%= helpers.fa(order.deposit_amount || 0, 0) %> تومان</b></div>
+    <div class="kv"><span>شماره واریز / پیگیری</span><b class="ltr"><%= order.deposit_bank_ref || '—' %></b></div>
+    <div class="kv"><span>زمان واریز</span><b><%= order.deposit_at ? helpers.faDateTime(order.deposit_at) : '—' %></b></div>
+    <div class="kv"><span>زمان تحویل</span><b><%= order.delivered_at ? helpers.faDateTime(order.delivered_at) : '—' %></b></div>
+    <div class="kv"><span>تحویل‌دهنده / بررسی‌کننده</span><b class="ltr"><%= order.delivered_by_phone || order.admin_phone || '—' %></b></div>
+    <div class="kv"><span>توضیحات</span><b><%= order.note || '—' %></b></div>
+    <% if (order.reject_reason) { %><div class="kv"><span>علت رد</span><b class="down"><%= order.reject_reason %></b></div><% } %>
+  </div>
+</div>
+
+<div class="card flush">
+  <div class="box-head"><span>سفارش</span><span class="tiny muted">آیتم و اقدامات این سفارش</span></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>مبلغ پرداختی توسط کاربر</th><th>نرخ لحظه</th><th>نرخ حواله - دلار</th>
+          <th>میزان درخواستی</th><th>شبکه انتقال</th><th>نوع رمزارز</th><th>کیف پول</th>
+          <th>توضیحات / شماره تک</th><th>ابزار</th><th>جزئیات</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="num"><b><%= helpers.fa(order.deposit_amount || order.total, 0) %></b> <span class="tiny muted">تومان</span></td>
+          <td class="num"><%= helpers.fa(order.rate, 0) %></td>
+          <td class="num tiny"><%= usd ? Number(usd).toFixed(4) : '—' %> $</td>
+          <td class="num"><%= helpers.fixed(order.amount, order.decimals) %> <span class="tiny muted"><%= order.symbol %></span></td>
+          <td class="tiny"><%= order.network || '—' %></td>
+          <td class="tiny"><%= order.name_fa %> <span class="muted ltr">(<%= order.symbol %>)</span></td>
+          <td>
+            <div class="txid-box" style="max-width:230px">
+              <span title="<%= order.wallet_address || '' %>"><%= order.wallet_address || '—' %></span>
+              <% if (order.wallet_address) { %><button class="copy-mini" type="button" data-copy-text="<%= order.wallet_address %>" title="کپی آدرس"><svg><use href="#i-copy"/></svg></button><% } %>
+            </div>
+          </td>
+          <td>
+            <div class="txid-box" style="max-width:220px">
+              <span title="<%= order.txid || '' %>"><%= order.txid || '—' %></span>
+              <% if (order.txid) { %><button class="copy-mini" type="button" data-copy-text="<%= order.txid %>" title="کپی"><svg><use href="#i-copy"/></svg></button><% } %>
+            </div>
+          </td>
+          <td>
+            <% if (st === 'pending') { %>
+              <form method="post" action="/admin/desk/<%= order.id %>/confirm" class="inline-form" style="display:grid;gap:6px">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <% if (!isBuyFromUser) { %>
+                  <input name="txid" class="ltr" required placeholder="هش تراکنش تحویل (TXID)" value="<%= order.txid || '' %>" style="min-width:190px">
+                  <div class="row" style="gap:6px">
+                    <input name="our_cost" class="ltr" inputmode="decimal" required placeholder="بهای تمام‌شده (تتر)" style="max-width:150px">
+                    <input name="our_fee" class="ltr" inputmode="decimal" placeholder="کارمزد پرداختی ما" style="max-width:150px">
+                  </div>
+                  <button class="btn btn-sm btn-primary" type="submit" data-confirm="تحویل سفارش با ثبت هش و بهای تمام‌شده؟">ثبت تحویل</button>
+                <% } else { %>
+                  <button class="btn btn-sm btn-primary" type="submit" data-confirm="تایید و واریز مبلغ به کیف پول کاربر؟">تایید و واریز مبلغ به کاربر</button>
+                <% } %>
+              </form>
+            <% } else { %><span class="tiny muted">—</span><% } %>
+          </td>
+          <td>
+            <% if (st === 'pending') { %>
+              <form method="post" action="/admin/desk/<%= order.id %>/reject" class="inline-form" style="display:grid;gap:6px">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <input name="reason" placeholder="علت رد (برای خرید از کاربر الزامی)" <%= isBuyFromUser ? 'required' : '' %> style="min-width:150px">
+                <button class="btn btn-sm btn-danger" type="submit" data-confirm="رد این درخواست؟">رد درخواست</button>
+              </form>
+            <% } else { %>
+              <span class="badge <%= stBadge %>"><%= stLabel %></span>
+            <% } %>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+<%- include('../partials/admin_foot') %>

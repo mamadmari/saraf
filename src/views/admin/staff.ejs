@@ -1,0 +1,90 @@
+<%- include('../partials/admin_head') %>
+<% if (notice) { %><div class="flash success"><%= notice %></div><% } %>
+<% if (error) { %><div class="flash error"><%= error %></div><% } %>
+
+<div class="card flush">
+  <div class="box-head">
+    <span>مدیران و سطوح دسترسی <span class="tiny muted">(<%= helpers.fa(staff.length, 0) %> مدیر)</span></span>
+    <a class="btn btn-sm btn-primary" href="#new-staff"><svg><use href="#i-plus"/></svg>مدیر جدید</a>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>#</th><th>نام</th><th>موبایل</th><th>نقش</th><th>وضعیت</th><th>آخرین ورود</th><th>دسترسی‌ها</th></tr></thead>
+      <tbody>
+      <% staff.forEach(function (m, idx) { %>
+        <tr id="staff-main-<%= m.id %>">
+          <td class="num"><%= idx + 1 %></td>
+          <td><%= m.full_name || '—' %></td>
+          <td class="ltr"><a href="/admin/users/<%= m.id %>"><%= m.phone %></a></td>
+          <td><span class="badge info"><%= m.role %></span></td>
+          <td><span class="badge <%= m.status === 'active' ? 'success' : 'danger' %>"><%= m.status === 'active' ? 'فعال' : 'غیرفعال' %></span></td>
+          <td class="tiny"><%= m.last_login_at ? helpers.faDateTime(m.last_login_at) : '—' %></td>
+          <td><a class="btn btn-sm btn-warn" href="#staff-<%= m.id %>" data-toggle-row="staff-<%= m.id %>">ویرایش دسترسی</a></td>
+        </tr>
+        <tr id="row-staff-<%= m.id %>" style="display:none"><td colspan="7">
+          <form method="post" action="/admin/staff/<%= m.id %>" class="grid-form" style="padding:8px 0">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <div class="form-group"><label>نام</label><input name="full_name" value="<%= m.full_name || '' %>"></div>
+            <div class="form-group"><label>نقش</label>
+              <select name="role">
+                <% roles.forEach(function (r) { %><option value="<%= r %>" <%= m.role === r ? 'selected' : '' %>><%= r %></option><% }); %>
+              </select>
+            </div>
+            <div class="form-group"><label>وضعیت</label>
+              <select name="status"><option value="active" <%= m.status === 'active' ? 'selected' : '' %>>فعال</option><option value="frozen" <%= m.status !== 'active' ? 'selected' : '' %>>غیرفعال</option></select>
+            </div>
+            <div class="form-group"><label>رمز عبور جدید (اختیاری)</label><input name="password" type="password" autocomplete="new-password"></div>
+            <div style="grid-column:1/-1">
+              <div class="tiny muted mb1">دسترسی‌ها</div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px">
+                <% Object.keys(permissions).forEach(function (key) { %>
+                  <label class="check"><input type="checkbox" name="perm_<%= key %>" <%= (m.permissions && m.permissions[key]) ? 'checked' : '' %>><span><%= permissions[key] %></span></label>
+                <% }); %>
+              </div>
+            </div>
+            <div style="grid-column:1/-1"><button class="btn btn-primary" type="submit"><svg><use href="#i-check"/></svg>ذخیره دسترسی‌ها</button></div>
+          </form>
+        </td></tr>
+      <% }); %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card mt2" id="new-staff">
+  <div class="box-head"><span>ساخت مدیر جدید</span></div>
+  <form method="post" action="/admin/staff" class="grid-form" style="padding:14px">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="form-group"><label>نام و نام خانوادگی</label><input name="full_name"></div>
+    <div class="form-group"><label>موبایل</label><input name="phone" class="ltr" placeholder="09xxxxxxxxx"></div>
+    <div class="form-group"><label>رمز عبور</label><input name="password" type="password" autocomplete="new-password"></div>
+    <div class="form-group"><label>نقش</label>
+      <select name="role"><% roles.forEach(function (r) { %><option value="<%= r %>"><%= r %></option><% }); %></select>
+    </div>
+    <div style="grid-column:1/-1">
+      <div class="tiny muted mb1">دسترسی‌ها</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px">
+        <% Object.keys(permissions).forEach(function (key) { %>
+          <label class="check"><input type="checkbox" name="perm_<%= key %>"><span><%= permissions[key] %></span></label>
+        <% }); %>
+      </div>
+    </div>
+    <div style="grid-column:1/-1"><button class="btn btn-primary" type="submit"><svg><use href="#i-plus"/></svg>ساخت مدیر</button></div>
+  </form>
+</div>
+<script>
+(function () {
+  function openHashRow() {
+    var m = /^#row-staff-(\d+)$/.exec(location.hash || '');
+    if (!m) return;
+    var row = document.getElementById('row-staff-' + m[1]);
+    if (!row) return;
+    row.hidden = false;
+    row.style.display = '';
+    try { row.scrollIntoView({ block: 'center' }); } catch (e) { row.scrollIntoView(); }
+  }
+  window.addEventListener('hashchange', openHashRow);
+  openHashRow();
+})();
+</script>
+<%- include('../partials/admin_foot') %>

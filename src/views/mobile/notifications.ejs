@@ -1,0 +1,14 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main class="m-wrap">
+  <div class="m-title"><h1>اعلان‌های من</h1><span class="m-sub"><%= helpers.fa((rows || []).length, 0) %> مورد</span></div>
+  <% if (!(rows || []).length) { %><div class="m-sec m-empty">اعلانی ندارید.</div><% } %>
+  <% (rows || []).forEach(function (n) { %>
+    <section class="m-card" style="<%= n.read_at ? '' : 'border-color:var(--brand)' %>">
+      <div class="m-sec-head" style="margin-bottom:4px"><h2><%= n.title %></h2><% if (!n.read_at) { %><span class="m-sub" style="color:var(--brand)">جدید</span><% } %></div>
+      <% if (n.body) { %><p class="m-note" style="margin:0 0 6px;line-height:1.9"><%= n.body %></p><% } %>
+      <div class="m-sub"><%= helpers.faDateTime(n.created_at) %></div>
+    </section>
+  <% }); %>
+</main>
+<%- include('../partials/footer') %>

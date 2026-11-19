@@ -1,0 +1,84 @@
+<%- include('../partials/admin_head') %>
+<% var money = function (w) { return w.symbol === 'IRT' ? helpers.fa(w.amount, 0) + ' تومان' : helpers.fixed(w.amount, w.decimals) + ' ' + w.symbol; }; %>
+<div class="card flush">
+  <div class="box-head" style="padding:11px 14px;margin:0">
+    <span>لیست برداشت ها</span>
+    <span class="tiny muted">تایید و رد درخواست‌های برداشت ریالی و رمزارزی</span>
+  </div>
+
+  <div style="padding:0 14px 10px">
+    <div class="tabs-line mt2">
+      <a href="/admin/withdrawals?status=pending" class="<%= status === 'pending' ? 'active' : '' %>">در انتظار بررسی</a>
+      <a href="/admin/withdrawals?status=approved" class="<%= status === 'approved' ? 'active' : '' %>">تایید شده</a>
+      <a href="/admin/withdrawals?status=processing" class="<%= status === 'processing' ? 'active' : '' %>">در حال پردازش</a>
+      <a href="/admin/withdrawals?status=done" class="<%= status === 'done' ? 'active' : '' %>">پرداخت شده</a>
+      <a href="/admin/withdrawals?status=rejected" class="<%= status === 'rejected' ? 'active' : '' %>">رد شده</a>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>کاربر</th>
+          <th>مبلغ</th>
+          <th>شماره کارت</th>
+          <th>شماره شبا</th>
+          <th>زمان درخواست</th>
+          <th>وضعیت</th>
+          <th>عملیات</th>
+        </tr>
+      </thead>
+      <tbody>
+      <% rows.forEach(function (w) { %>
+        <tr>
+          <td class="num tiny"><%= w.id %></td>
+          <td class="right" style="min-width:110px">
+            <a href="/admin/users/<%= w.user_id %>"><b><%= w.full_name || w.phone %></b></a>
+            <div class="tiny muted ltr"><%= w.phone %></div>
+          </td>
+          <td class="num" style="min-width:120px"><b><%= money(w) %></b>
+            <% if (Number(w.fee) > 0) { %><div class="tiny muted">کارمزد: <%= w.symbol === 'IRT' ? helpers.fa(w.fee, 0) : helpers.fixed(w.fee, w.decimals) %></div><% } %>
+          </td>
+          <td class="ltr tiny"><%= w.card_number || '—' %></td>
+          <td class="ltr tiny" style="max-width:190px;word-break:break-all"><%= w.iban || '—' %></td>
+          <td class="tiny muted num"><%= helpers.faDateTime(w.created_at) %></td>
+          <td>
+            <span class="badge <%= w.status === 'done' ? 'success' : (w.status === 'rejected' ? 'danger' : (w.status === 'approved' || w.status === 'processing' ? 'info' : 'warning')) %>"><%= helpers.statusFa(w.status) %></span>
+            <% if (w.reject_reason || w.admin_note) { %><div class="tiny muted"><%= w.reject_reason || w.admin_note %></div><% } %>
+          </td>
+          <td style="min-width:180px">
+            <% if (['pending', 'approved', 'processing'].includes(w.status)) { %>
+              <div class="form-row" style="justify-content:center">
+                <% if (w.status === 'pending') { %>
+                  <form method="post" action="/admin/withdrawals/<%= w.id %>/review" class="inline-form">
+                    <input type="hidden" name="_csrf" value="<%= csrf %>">
+                    <input type="hidden" name="action" value="approve">
+                    <button class="b b-green btn-sm" type="submit">تایید برداشت</button>
+                  </form>
+                <% } else { %>
+                  <form method="post" action="/admin/withdrawals/<%= w.id %>/review" class="inline-form">
+                    <input type="hidden" name="_csrf" value="<%= csrf %>">
+                    <input type="hidden" name="action" value="done">
+                    <button class="b b-blue btn-sm" type="submit" data-confirm="پرداخت انجام شده است؟">ثبت پرداخت</button>
+                  </form>
+                <% } %>
+                <form method="post" action="/admin/withdrawals/<%= w.id %>/review" class="inline-form">
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <input type="hidden" name="action" value="reject">
+                  <button class="b b-red btn-sm" type="submit" data-confirm="رد درخواست و بازگشت مبلغ به کیف پول کاربر؟">رد برداشت</button>
+                </form>
+              </div>
+            <% } else { %>
+              <span class="tiny muted"><%= w.tx_hash ? 'هش: ' + w.tx_hash.slice(0, 16) + '…' : (w.processed_at ? helpers.faDateTime(w.processed_at) : '—') %></span>
+            <% } %>
+          </td>
+        </tr>
+      <% }); %>
+      </tbody>
+    </table>
+    <% if (!rows.length) { %><div class="empty">درخواست برداشتی در این وضعیت وجود ندارد.</div><% } %>
+  </div>
+</div>
+<%- include('../partials/admin_foot') %>

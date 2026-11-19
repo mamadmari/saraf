@@ -1,0 +1,70 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main class="m-wrap">
+  <% if (typeof query !== 'undefined' && String(query.required) === '1') { %><div class="m-alert warn" id="security-2fa-required">برای ورود به پنل مدیریت ابتدا تایید دو مرحله‌ای را فعال کنید؛ بعد از فعال‌سازی خودکار به پنل برمی‌گردید.</div><% } %>
+  <div class="m-title"><h1>امنیت حساب</h1></div>
+
+  <section class="m-card">
+    <h2 class="m-card-title">تغییر رمز عبور</h2>
+    <form method="post" action="/account/security/password" class="m-form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="form-group"><label>رمز فعلی</label><input type="password" name="current" required autocomplete="current-password"></div>
+      <div class="form-group"><label>رمز جدید</label><input type="password" name="password" minlength="8" required autocomplete="new-password"></div>
+      <button class="m-btn m-btn-primary m-btn-block" type="submit">ذخیره رمز جدید</button>
+    </form>
+  </section>
+
+  <% if (typeof query !== 'undefined' && String(query.required) === '1') { %><div class="m-alert warn">برای ورود به پنل مدیریت ابتدا تایید دو مرحله‌ای را فعال کنید؛ بعد از فعال‌سازی خودکار به پنل برمی‌گردید.</div><% } %>
+  <section class="m-card">
+    <div class="m-sec-head" style="margin-bottom:8px"><h2>تایید دو مرحله‌ای (2FA)</h2><span class="m-sub" style="color:<%= secrets.totp_enabled ? '#12d18e' : '' %>"><%= secrets.totp_enabled ? 'فعال' : 'غیرفعال' %></span></div>
+    <% if (!secrets.totp_enabled) { %>
+      <% if (!qr) { %>
+        <p class="m-note" style="margin:0 0 10px">با فعال‌سازی، هنگام ورود علاوه بر رمز عبور یک کد ۶ رقمی از برنامه Google Authenticator لازم است.</p>
+        <a class="m-btn m-btn-primary m-btn-block" href="/account/security?setup2fa=1">فعال‌سازی</a>
+      <% } else { %>
+        <img src="<%= qr.image %>" alt="QR" style="width:170px;border-radius:12px;background:#fff;padding:6px;display:block;margin:0 auto 10px">
+        <div class="m-note" style="text-align:center">یا کد زیر را دستی وارد کنید:</div>
+        <div class="ltr" style="text-align:center;font-weight:700;margin:6px 0 12px;word-break:break-all"><%= qr.secret %></div>
+        <form method="post" action="/account/security/2fa/enable" class="m-form">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <% if (typeof query !== 'undefined' && String(query.required) === '1') { %><input type="hidden" name="next" value="<%= adminBase %>"><% } %>
+          <div class="form-group"><label>کد ۶ رقمی برنامه</label><input name="code" class="ltr" maxlength="6" inputmode="numeric" required></div>
+          <button class="m-btn m-btn-primary m-btn-block" type="submit">تایید و فعال‌سازی</button>
+        </form>
+      <% } %>
+    <% } else { %>
+      <form method="post" action="/account/security/2fa/disable" class="m-form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="form-group"><label>برای غیرفعال‌سازی رمز عبور را وارد کنید</label><input type="password" name="password" required></div>
+        <button class="m-btn m-btn-block" type="submit" style="color:var(--red);border-color:rgba(255,107,111,.4)">غیرفعال کردن</button>
+      </form>
+    <% } %>
+  </section>
+
+  <section class="m-card">
+    <h2 class="m-card-title">کد ضد فیشینگ</h2>
+    <form method="post" action="/account/security/anti-phishing" class="m-form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="form-group"><input name="anti_phishing" value="<%= secrets.anti_phishing || '' %>" maxlength="40" placeholder="مثلاً ستاره آبی ۱۲۳"><div class="m-note">این کد در ایمیل‌های صرافی نمایش داده می‌شود.</div></div>
+      <button class="m-btn m-btn-block" type="submit">ذخیره</button>
+    </form>
+  </section>
+
+  <section class="m-sec">
+    <div class="m-sec-head"><h2>دستگاه‌های متصل</h2><form method="post" action="/account/security/sessions/revoke-all"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="m-btn" type="submit" style="height:30px;padding:0 10px;font-size:11px">خروج از همه</button></form></div>
+    <div class="mtbl-wrap"><table class="mtbl">
+      <thead><tr><th>آی‌پی</th><th>ورود</th><th>فعالیت</th><th></th></tr></thead>
+      <tbody>
+      <% (sessions || []).forEach(function (s) { %>
+        <tr>
+          <td class="ltr tiny"><%= s.ip || '—' %><% if (s.id === currentSessionId) { %><br><span class="up">همین دستگاه</span><% } %></td>
+          <td class="tiny muted"><%= helpers.faDate(s.created_at) %></td>
+          <td class="tiny muted"><%= helpers.faDate(s.last_seen_at || s.created_at) %></td>
+          <td><form method="post" action="/account/security/sessions/<%= s.id %>/revoke"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="m-btn" type="submit" style="height:26px;padding:0 8px;font-size:10.5px">خروج</button></form></td>
+        </tr>
+      <% }); %>
+      </tbody></table></div>
+    <% if (!(sessions || []).length) { %><div class="m-empty">دستگاهی ثبت نشده است.</div><% } %>
+  </section>
+</main>
+<%- include('../partials/footer') %>

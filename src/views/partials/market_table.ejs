@@ -1,0 +1,65 @@
+<% /* جدول یکسان بازارها؛ متغیرها: marketRows (اجباری) */ %>
+<% var rate = Number(typeof usdtRate !== 'undefined' ? usdtRate : 0) || 0; %>
+<div class="table-wrap">
+  <table class="table market-table">
+    <thead>
+      <tr>
+        <th>بازار</th>
+        <th>قیمت (تومان)</th>
+        <th>قیمت جهانی ($)</th>
+        <th>تغییر ۲۴ ساعته</th>
+        <th>حجم ۲۴ ساعته</th>
+        <th>معاملات ۲۴ ساعته</th>
+        <th>معامله</th>
+      </tr>
+    </thead>
+    <tbody>
+    <% (marketRows || []).forEach(function (m) { %>
+      <% var ic = helpers.icon(m.base_symbol); %>
+      <% var up = Number(m.change_24h) >= 0; %>
+      <% var usd = rate > 0 ? Number(m.last_price) / rate : 0; %>
+      <tr data-symbol="<%= m.symbol %>">
+        <td>
+          <a class="coin" href="/trade/<%= m.symbol %>">
+            <% if (ic) { %><img class="coin-logo" src="<%= ic %>" alt="<%= m.base_symbol %>" loading="lazy"><% } else { %><span class="coin-ic"><%= String(m.base_symbol).slice(0,4) %></span><% } %>
+            <span><b><%= m.base_name %></b><span class="tiny muted ltr" style="display:block"><%= m.symbol %></span></span>
+          </a>
+        </td>
+        <td class="num price"><%= helpers.fa(m.last_price, 0) %></td>
+        <td class="num usd" dir="ltr"><% if (usd > 0) { %>$<%= usd.toFixed(usd >= 1 ? 2 : 4) %><% } else { %>—<% } %></td>
+        <td class="num"><span class="chg-cell chg <%= up ? 'up' : 'down' %>"><%= up ? '▲' : '▼' %> <%= Math.abs(Number(m.change_24h)).toFixed(2) %>%</span></td>
+        <td class="num muted vol"><%= helpers.fa(m.volume_24h_calc || 0, 0) %></td>
+        <td class="num muted cnt"><%= helpers.fa(m.trades_24h || 0, 0) %></td>
+        <td><a class="btn btn-sm btn-primary" href="/trade/<%= m.symbol %>">خرید</a></td>
+      </tr>
+    <% }); %>
+    </tbody>
+  </table>
+  <% if (!(marketRows || []).length) { %><div class="empty">موردی یافت نشد.</div><% } %>
+</div>
+<script>
+(function () {
+  if (window.__mktLive) return;
+  window.__mktLive = 1;
+  var rate = <%= rate %>;
+  setInterval(function () {
+    fetch('/api/ticker').then(function (r) { return r.json(); }).then(function (data) {
+      if (!data.ok) return;
+      data.data.forEach(function (m) {
+        var row = document.querySelector('tr[data-symbol="' + m.symbol + '"]');
+        if (!row) return;
+        var p = row.querySelector('.price'); if (p) p.textContent = faNum(m.price, 0);
+        var u = row.querySelector('.usd');
+        if (u && rate > 0 && m.price) { var v = Number(m.price) / rate; u.textContent = '$' + v.toFixed(v >= 1 ? 2 : 4); }
+        var c = row.querySelector('.chg');
+        if (c) {
+          c.textContent = (m.change24h >= 0 ? '▲ ' : '▼ ') + Math.abs(m.change24h).toFixed(2) + '%';
+          c.className = 'chg-cell chg ' + (m.change24h >= 0 ? 'up' : 'down');
+        }
+        var v2 = row.querySelector('.vol'); if (v2 && m.volume !== undefined) v2.textContent = faNum(m.volume, 0);
+        var n = row.querySelector('.cnt'); if (n && m.trades !== undefined) n.textContent = faNum(m.trades, 0);
+      });
+    }).catch(function () {});
+  }, 8000);
+})();
+</script>

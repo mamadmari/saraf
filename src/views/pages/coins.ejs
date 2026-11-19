@@ -1,0 +1,26 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<div class="container mt3">
+  <div class="page-head">
+    <div>
+      <h1>رمزارزها</h1>
+      <div class="sub">دارایی‌های قابل معامله در <%= appName %> · قیمت و آمار همان بازارها</div>
+    </div>
+    <form class="search-line" method="get" action="/coins">
+      <input type="search" name="q" value="<%= query || '' %>" placeholder="جستجوی رمزارز یا نماد...">
+      <button class="btn btn-sm btn-primary" type="submit"><svg><use href="#si-search"/></svg>جستجو</button>
+      <% if (query) { %><a class="btn btn-sm" href="/coins">همه</a><% } %>
+    </form>
+  </div>
+
+  <%- include('../partials/coin_cards', { cardRows: markets }) %>
+
+  <div class="card mt3">
+    <div class="sec-head" style="margin-bottom:12px">
+      <h2><%= query ? 'نتیجه جستجو: ' + query : 'لیست رمزارزها و بازارها' %></h2>
+      <span class="duo-note">همان داده‌های صفحه بازارها</span>
+    </div>
+    <%- include('../partials/market_table', { marketRows: markets }) %>
+  </div>
+</div>
+<%- include('../partials/footer') %>

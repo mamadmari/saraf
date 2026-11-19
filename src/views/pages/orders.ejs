@@ -1,0 +1,42 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<div class="container mt3">
+  <div class="split">
+    <%- include('../partials/account_nav', { active: 'orders' }) %>
+    <div class="card">
+      <div class="between mb2">
+        <h1 class="card-title">سفارش‌های من</h1>
+        <div class="row">
+          <a class="btn btn-sm <%= !status ? 'btn-primary' : '' %>" href="/account/orders">همه</a>
+          <a class="btn btn-sm <%= status === 'open' ? 'btn-primary' : '' %>" href="/account/orders?status=open">باز</a>
+          <a class="btn btn-sm <%= status === 'filled' ? 'btn-primary' : '' %>" href="/account/orders?status=filled">انجام شده</a>
+          <a class="btn btn-sm <%= status === 'canceled' ? 'btn-primary' : '' %>" href="/account/orders?status=canceled">لغو شده</a>
+        </div>
+      </div>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>بازار</th><th>سمت</th><th>نوع</th><th>قیمت</th><th>مقدار</th><th>انجام شده</th><th>وضعیت</th><th>زمان</th><th></th></tr></thead>
+        <tbody>
+        <% orders.forEach(function (o) { %>
+          <tr><td><a href="/trade/<%= o.market_symbol %>"><%= o.market_symbol %></a></td>
+            <td><span class="badge <%= o.side === 'buy' ? 'success' : 'danger' %>"><%= helpers.statusFa(o.side) %></span></td>
+            <td><%= helpers.statusFa(o.type) %></td><td class="num"><%= helpers.fa(o.price, 0) %></td>
+            <td class="num"><%= helpers.fixed(o.qty, 4) %></td><td class="num muted"><%= helpers.fixed(o.filled_qty, 4) %></td>
+            <td><%= helpers.statusFa(o.status) %></td><td class="tiny muted"><%= helpers.faDateTime(o.created_at) %></td>
+            <td><% if (['open','partially_filled'].includes(o.status)) { %><button class="btn btn-sm btn-danger" data-cancel="<%= o.id %>">لغو</button><% } %></td></tr>
+        <% }); %>
+        </tbody>
+      </table></div>
+      <% if (!orders.length) { %><div class="empty">سفارشی یافت نشد.</div><% } %>
+    </div>
+  </div>
+</div>
+<script>
+document.querySelectorAll('[data-cancel]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    api('/api/orders/' + b.getAttribute('data-cancel'), { method: 'DELETE' }).then(function (r) {
+      if (r.ok) location.reload(); else alert(r.error || 'خطا');
+    });
+  });
+});
+</script>
+<%- include('../partials/footer') %>

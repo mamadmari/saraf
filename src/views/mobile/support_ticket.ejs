@@ -1,0 +1,22 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main class="m-wrap">
+  <div class="m-title"><h1 style="font-size:15px;word-break:break-word"><%= ticket.subject %></h1><span class="m-sub"><%= helpers.statusFa(ticket.status) %></span></div>
+  <% (messages || []).forEach(function (m) { %>
+    <section class="m-card" style="<%= m.is_staff ? 'border-color:#1d5343' : '' %>">
+      <div class="m-sec-head" style="margin-bottom:6px"><h2 style="font-size:11.5px"><%= m.is_staff ? 'پشتیبانی' : 'شما' %></h2><span class="m-sub"><%= helpers.faDateTime(m.created_at) %></span></div>
+      <p class="m-note" style="margin:0;white-space:pre-wrap;line-height:1.9"><%= m.body %></p>
+    </section>
+  <% }); %>
+  <% if (ticket.status !== 'closed') { %>
+    <section class="m-card">
+      <form method="post" action="/support/<%= ticket.id %>/reply" class="m-form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="form-group"><label>پاسخ شما</label><textarea name="body" rows="4" required></textarea></div>
+        <button class="m-btn m-btn-primary m-btn-block" type="submit">ارسال</button>
+      </form>
+    </section>
+  <% } %>
+  <a class="m-btn m-btn-block" href="/support">بازگشت به تیکت‌ها</a>
+</main>
+<%- include('../partials/footer') %>

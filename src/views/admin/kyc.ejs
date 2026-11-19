@@ -1,0 +1,96 @@
+<%- include('../partials/admin_head') %>
+<div class="card flush">
+  <div class="box-head" style="padding:11px 14px;margin:0">
+    <span>لیست احراز هویت</span>
+    <span class="tiny muted">مرحله 1: مشخصات · مرحله 2: مدارک · مرحله 3: سلفی</span>
+  </div>
+
+  <form class="filters" method="get" action="/admin/kyc">
+    <div class="grow">
+      <input name="q" value="<%= q || '' %>" placeholder="جستجو (نام، موبایل، کد ملی)">
+      <button class="b b-green" type="submit">جستجو</button>
+      <a class="b b-orange" href="/admin/kyc">لغو جستجو</a>
+    </div>
+    <div class="grow">
+      <span class="pill">تعداد: <span class="num"><%= helpers.fa(rows.length, 0) %></span></span>
+      <a class="b" href="/admin/users?kyc=approved">تایید شده ها</a>
+      <a class="b" href="/admin/users?kyc=rejected">رد شده ها</a>
+    </div>
+  </form>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>نام و نام خانوادگی</th>
+          <th>احراز مشخصات</th>
+          <th>احراز آیتم مدارک</th>
+          <th>احراز سلفی</th>
+          <th>تغییر وضعیت به</th>
+        </tr>
+      </thead>
+      <tbody>
+      <% rows.forEach(function (u) { %>
+        <% var st = { approved: 'ok', pending: 'wait', rejected: 'bad', none: 'none' }; %>
+        <tr>
+          <td class="num tiny"><%= u.id %></td>
+          <td class="right" style="min-width:150px">
+            <a href="/admin/users/<%= u.id %>"><b><%= u.full_name || 'بدون نام' %></b></a>
+            <% if (u.kyc_status === 'approved') { %><span class="tick ok" style="font-size:10px">✓</span><% } %>
+            <div class="tiny muted ltr"><%= u.national_id || '—' %></div>
+            <div class="tiny muted ltr"><%= u.phone %></div>
+            <div class="tiny muted">uid: <%= u.id %> · رتبه <%= helpers.fa(u.level, 0) %></div>
+          </td>
+          <td class="tiny" style="min-width:170px">
+            <div class="<%= u.kyc1_status === 'approved' ? 'up' : (u.kyc1_status === 'rejected' ? 'down' : 'muted') %>">
+              تطابق کد ملی و موبایل: <%= helpers.statusFa(u.kyc1_status === 'none' ? 'none' : u.kyc1_status) %>
+            </div>
+            <div class="mt1">
+              <span class="dot <%= st[u.kyc1_status] || 'none' %>"></span>
+              <span class="dot <%= st[u.kyc2_status] || 'none' %>"></span>
+              <span class="dot <%= st[u.kyc3_status] || 'none' %>"></span>
+            </div>
+          </td>
+          <td class="tiny" style="min-width:210px">
+            <% if (u.kyc2_at) { %><div>ثبت درخواست: <span class="num"><%= helpers.faDateTime(u.kyc2_at) %></span></div><% } %>
+            <% if (u.kyc2_file) { %>
+              <a href="<%= u.kyc2_file %>" target="_blank" rel="noopener">مشاهده</a> <a href="<%= u.kyc2_file %>?download=1">دانلود</a>
+              <span class="badge info" style="font-size:10px">S2</span>
+              <% if (u.kyc2_docs > 1) { %><span class="tiny muted">(<%= helpers.fa(u.kyc2_docs, 0) %> مدرک)</span><% } %>
+            <% } else { %><span class="muted">عدم ارسال مدارک</span><% } %>
+            <div>وضعیت فعلی: <b class="<%= u.kyc2_status === 'approved' ? 'up' : (u.kyc2_status === 'rejected' ? 'down' : 'muted') %>"><%= helpers.statusFa(u.kyc2_status) %></b></div>
+          </td>
+          <td class="tiny" style="min-width:210px">
+            <% if (u.kyc3_at) { %><div>ثبت درخواست: <span class="num"><%= helpers.faDateTime(u.kyc3_at) %></span></div><% } %>
+            <% if (u.kyc3_file) { %>
+              <a href="<%= u.kyc3_file %>" target="_blank" rel="noopener">مشاهده</a> <a href="<%= u.kyc3_file %>?download=1">دانلود</a>
+              <span class="badge info" style="font-size:10px">S3</span>
+            <% } else { %><span class="muted">عدم ارسال مدارک</span><% } %>
+            <div>وضعیت فعلی: <b class="<%= u.kyc3_status === 'approved' ? 'up' : (u.kyc3_status === 'rejected' ? 'down' : 'muted') %>"><%= helpers.statusFa(u.kyc3_status) %></b></div>
+          </td>
+          <td>
+            <form method="post" action="/admin/kyc/<%= u.id %>/stage" class="form-row" style="justify-content:center">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <select name="stage" style="height:27px;font-size:11px;border:1px solid #d8dde4;border-radius:3px">
+                <option value="1">مشخصات</option>
+                <option value="2">مدارک</option>
+                <option value="3">سلفی</option>
+              </select>
+              <select name="decision" style="height:27px;font-size:11px;border:1px solid #d8dde4;border-radius:3px">
+                <option value="approve">تایید مدارک</option>
+                <option value="reject">رد مدارک</option>
+                <option value="resend">ارسال مدارک</option>
+              </select>
+              <input name="note" placeholder="دلیل" style="height:27px;width:92px;font-size:11px;border:1px solid #d8dde4;border-radius:3px">
+              <button class="b b-green btn-sm" type="submit">ثبت</button>
+            </form>
+          </td>
+        </tr>
+      <% }); %>
+      </tbody>
+    </table>
+    <% if (!rows.length) { %><div class="empty">درخواست احراز هویتی با این مشخصات وجود ندارد.</div><% } %>
+  </div>
+</div>
+<%- include('../partials/admin_foot') %>

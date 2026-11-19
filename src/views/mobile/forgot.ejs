@@ -1,0 +1,21 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main class="m-wrap">
+  <div class="m-auth">
+    <div class="m-auth-head">
+      <span class="bm"><svg style="width:24px;height:24px"><use href="#si-lock"/></svg></span>
+      <h1>بازیابی رمز عبور</h1>
+      <div class="m-sub">شماره موبایل حساب خود را وارد کنید</div>
+    </div>
+    <% if (typeof error !== 'undefined' && error) { %><div class="m-alert err"><%= error %></div><% } %>
+    <% if (typeof notice !== 'undefined' && notice) { %><div class="m-alert ok"><%= notice %></div><% } %>
+    <form method="post" action="/forgot" class="m-form m-card">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="form-group"><label>شماره موبایل</label><input name="phone" value="<%= phone %>" inputmode="tel" placeholder="09123456789" required></div>
+      <button class="m-btn m-btn-primary m-btn-block" type="submit">ارسال کد بازیابی</button>
+    </form>
+    <% if (typeof code !== 'undefined' && code) { %><div class="m-alert warn">کد بازیابی: <b class="ltr"><%= code %></b></div><% } %>
+    <div class="m-auth-links" style="justify-content:center"><a href="/login">بازگشت به ورود</a></div>
+  </div>
+</main>
+<%- include('../partials/footer') %>

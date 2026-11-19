@@ -1,0 +1,24 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main class="m-wrap">
+  <div class="m-title"><h1>رمزارزها</h1><span class="m-sub"><%= helpers.fa((markets || []).length, 0) %> بازار</span></div>
+  <form class="m-search light" method="get" action="/coins">
+    <svg><use href="#si-search"/></svg>
+    <input type="search" name="q" value="<%= query || '' %>" placeholder="جستجوی رمزارز یا نماد...">
+  </form>
+  <section class="m-sec">
+    <% if (!(markets || []).length) { %><div class="m-empty">موردی یافت نشد.</div><% } %>
+    <div class="m-list">
+      <% (markets || []).forEach(function (m) { %>
+        <% var ic = helpers.icon(m.base_symbol); var up = Number(m.change_24h) >= 0; var rate = Number(usdtRate) || 0; var usd = rate > 0 ? Number(m.last_price) / rate : 0; %>
+        <a class="mrow" href="/trade/<%= m.symbol %>">
+          <% if (ic) { %><img src="<%= ic %>" alt="<%= m.base_symbol %>" loading="lazy"><% } else { %><span class="mrow-ic"><%= String(m.base_symbol).slice(0,3) %></span><% } %>
+          <div class="mrow-main"><b><%= m.base_name %></b><small class="ltr"><%= m.symbol %><% if (usd > 0) { %> · $<%= usd.toFixed(usd >= 1 ? 2 : 4) %><% } %></small></div>
+          <div class="mrow-price"><b class="num"><%= helpers.fa(m.last_price, 0) %></b><small>تومان</small></div>
+          <span class="mchg <%= up ? 'up' : 'down' %>"><%= up ? '▲' : '▼' %> <%= Math.abs(Number(m.change_24h)).toFixed(2) %>%</span>
+        </a>
+      <% }); %>
+    </div>
+  </section>
+</main>
+<%- include('../partials/footer') %>

@@ -1,0 +1,31 @@
+<%- include('../partials/admin_head') %>
+<div class="card">
+  <div class="box-head">
+    <span>گزارش فعالیت‌ها <span class="tiny muted">(<%= helpers.fa(total, 0) %> رکورد)</span></span>
+    <span class="tiny muted">هر بازدید، ویرایش، تایید و یادداشت با زمان دقیق (ساعت:دقیقه:ثانیه) ثبت می‌شود</span>
+  </div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>#</th><th>زمان</th><th>مدیر</th><th>نقش</th><th>فعالیت</th><th>جزئیات</th><th>هدف</th><th>آی‌پی</th></tr></thead>
+    <tbody><% rows.forEach(function (a) { %>
+      <tr>
+        <td class="num tiny muted"><%= a.id %></td>
+        <td class="tiny num" dir="ltr"><%= helpers.enDateTimeSec(a.created_at) %></td>
+        <td class="right" style="min-width:130px">
+          <% if (a.actor_link) { %><a href="<%= a.actor_link %>"><b><%= a.actor_name %></b></a><% } else { %><b><%= a.actor_name %></b><% } %>
+          <% if (a.actor_phone) { %><div class="tiny muted ltr"><%= a.actor_phone %></div><% } %>
+        </td>
+        <td class="tiny"><span class="badge info"><%= helpers.statusFa(a.actor_role) %></span></td>
+        <td class="tiny"><%= a.action %></td>
+        <td class="tiny muted"><% if (a.details && a.details.length) { %><%= a.details.join(' · ') %><% } else { %>—<% } %></td>
+        <td class="tiny"><% if (a.target_link) { %><a href="<%= a.target_link %>"><%= a.target_text %></a><% } else { %><%= a.target_text %><% } %></td>
+        <td class="ltr tiny muted"><%= a.ip || '—' %></td>
+      </tr>
+    <% }); %></tbody>
+  </table></div>
+  <% if (!rows.length) { %><div class="empty">فعالیتی ثبت نشده است.</div><% } %>
+</div>
+<% if (totalPages > 1) { %>
+<div class="row mt2"><% for (var i = 1; i <= Math.min(totalPages, 30); i++) { %>
+  <a class="btn btn-sm <%= i === pageNum ? 'btn-primary' : '' %>" href="/admin/audit?page=<%= i %>"><%= i %></a><% } %></div>
+<% } %>
+<%- include('../partials/admin_foot') %>

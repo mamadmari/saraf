@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10214a">
+  <meta name="robots" content="noindex, nofollow">
+  <title><%= title %> | پنل مدیریت</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('saraf-theme');
+        document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vazirmatn@33.0.3/Vazirmatn-font-face.css">
+  <link rel="stylesheet" href="/css/admin.css?v=<%= assetVersion %>">
+<link rel="stylesheet" href="/css/admin-mobile.css?v=<%= assetVersion %>" media="(max-width: 1400px)">
+<link rel="manifest" href="/admin.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+</head>
+<body class="adm">
+<%- include('admin_icons') %>
+<% var c = (typeof adminCounts !== 'undefined' && adminCounts) ? adminCounts : {};
+   var initials = String((currentUser && (currentUser.full_name || currentUser.phone)) || 'م').trim().slice(0, 1); %>
+
+<header class="topbar">
+  <a class="brand" href="/admin">
+    <span class="mark">ص</span>
+    <span><b><%= appName %></b><small>پنل مدیریت صرافی</small></span>
+  </a>
+
+  <form class="gsearch" method="get" action="/admin/users" role="search">
+    <input name="q" value="<%= (query && query.q) || '' %>" placeholder="جستجوی کاربر، شبا، کارت یا ووچر…" aria-label="جستجو">
+    <button type="submit" aria-label="جستجو"><svg><use href="#i-search"/></svg></button>
+  </form>
+
+  <div class="tb-actions">
+    <a class="tb-btn msearch" href="/admin/users" title="جستجوی کاربر" aria-label="جستجوی کاربر"><svg><use href="#i-search"/></svg></a>
+    <a class="tb-btn" href="/" target="_blank" rel="noopener" title="صفحه اصلی سایت"><svg><use href="#i-home"/></svg></a>
+    <button class="tb-btn" type="button" id="megaBtn" title="همه بخش‌ها" aria-label="همه بخش‌ها"><svg><use href="#i-grid"/></svg></button>
+    <a class="tb-btn" href="/admin/tickets" title="تیکت‌های باز">
+      <svg><use href="#i-mail"/></svg>
+      <% if (c.tickets) { %><span class="dot num"><%= helpers.fa(c.tickets, 0) %></span><% } %>
+    </a>
+    <button class="tb-btn" type="button" id="themeBtn" title="تغییر تم روشن/تاریک" aria-label="تغییر تم">
+      <svg id="themeIcon"><use href="#i-moon"/></svg>
+    </button>
+    <div class="tb-user">
+      <span class="avatar"><%= initials %></span>
+      <span class="meta">
+        <b><%= (currentUser && (currentUser.full_name || currentUser.phone)) || 'مدیر' %></b>
+        <span><%= helpers.statusFa(currentUser && currentUser.role) %></span>
+      </span>
+      <form method="post" action="/admin/logout" style="margin:0">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="tb-logout" type="submit" title="خروج" aria-label="خروج"><svg><use href="#i-logout"/></svg></button>
+      </form>
+    </div>
+  </div>
+</header>
+
+<% var act = (typeof active !== 'undefined') ? String(active) : ''; %>
+<nav class="mbar" aria-label="ناوبری موبایل">
+  <a href="/admin" class="<%= act === 'dashboard' ? 'on' : '' %>"><svg><use href="#i-home"/></svg>داشبورد</a>
+  <a href="/admin/users" class="<%= act === 'users' ? 'on' : '' %>"><svg><use href="#i-users"/></svg>کاربران</a>
+  <a href="/admin/desk?side=sell_to_user" class="<%= act === 'desk-sell' ? 'on' : '' %>"><svg><use href="#i-cart"/></svg>سفارش‌ها</a>
+  <a href="/admin/tickets" class="<%= act === 'tickets' ? 'on' : '' %>"><svg><use href="#i-ticket"/></svg>تیکت‌ها</a>
+  <button type="button" id="mbarMore" aria-label="همه بخش‌ها"><svg><use href="#i-grid"/></svg>بیشتر</button>
+</nav>
+
+
+<div class="mega" id="mega" role="dialog" aria-label="همه بخش‌ها">
+  <div class="mega-head">
+    <b>همه بخش‌ها</b>
+    <button type="button" class="mega-close" id="megaClose" aria-label="بستن">✕</button>
+  </div>
+  <div class="cols">
+    <div>
+      <div class="gtitle">عملیات</div>
+      <a href="/admin"><svg><use href="#i-home"/></svg> داشبورد</a>
+      <a href="/admin/users"><svg><use href="#i-users"/></svg> کاربران</a>
+        <a href="/admin/staff"><svg><use href="#i-shield"/></svg> مدیران</a>
+      <a href="/admin/kyc"><svg><use href="#i-id"/></svg> احراز هویت</a>
+      <a href="/admin/tickets"><svg><use href="#i-ticket"/></svg> تیکت‌ها</a>
+    </div>
+    <div>
+      <div class="gtitle">کیف پول</div>
+      <a href="/admin/deposits"><svg><use href="#i-down"/></svg> شارژ کیف پول</a>
+      <a href="/admin/withdrawals"><svg><use href="#i-up"/></svg> برداشت از کیف پول</a>
+      <a href="/admin/wallet"><svg><use href="#i-wallet"/></svg> تراکنش‌های مالی</a>
+      <a href="/admin/accounting"><svg><use href="#i-file"/></svg> حسابداری</a>
+        <a href="/admin/inquiry"><svg><use href="#i-search"/></svg> استعلام کارت و شبا</a>
+        <a href="/admin/sms"><svg><use href="#i-bell"/></svg> ارسال پیامک</a>
+      <a href="/admin/gateways"><svg><use href="#i-card"/></svg> درگاه‌های پرداخت</a>
+    </div>
+    <div>
+      <div class="gtitle">معاملات</div>
+      <a href="/admin/desk?side=sell_to_user"><svg><use href="#i-cart"/></svg> فروش به کاربر</a>
+      <a href="/admin/desk?side=buy_from_user"><svg><use href="#i-tag"/></svg> خرید از کاربر</a>
+      <a href="/admin/orders"><svg><use href="#i-list"/></svg> سفارش‌ها</a>
+      <a href="/admin/markets"><svg><use href="#i-swap"/></svg> بازارها</a>
+      <a href="/admin/assets"><svg><use href="#i-layers"/></svg> رمزارزها</a>
+      <a href="/admin/pricing"><svg><use href="#i-chart"/></svg> قیمت‌گذاری</a>
+    </div>
+    <div>
+      <div class="gtitle">سیستم</div>
+      <a href="/admin/groups"><svg><use href="#i-layers"/></svg> گروه کاربری</a>
+      <a href="/admin/monitoring"><svg><use href="#i-pulse"/></svg> آمار و مانیتورینگ</a>
+      <a href="/admin/audit"><svg><use href="#i-shield"/></svg> رخدادها و لاگ‌ها</a>
+        <a href="/admin/activity"><svg><use href="#i-pulse"/></svg> رهگیری فعالیت ادمین‌ها</a>
+      <a href="/admin/content"><svg><use href="#i-file"/></svg> صفحات و محتوا</a>
+      <a href="/admin/settings"><svg><use href="#i-gear"/></svg> تنظیمات</a>
+      <a href="/admin/telegram"><svg><use href="#i-bell"/></svg> اعلان تلگرام</a>
+    </div>
+  </div>
+</div>
+<%
+  var nav = [
+    { key: 'dashboard', href: '/admin', label: 'داشبورد', icon: 'i-home' },
+    { key: 'users', href: '/admin/users', label: 'کاربران', icon: 'i-users', count: c.users },
+    { key: 'kyc', href: '/admin/kyc', label: 'احراز هویت', icon: 'i-id', count: (c.kyc_docs || 0) + (c.kyc_req || 0) },
+    { key: 'wallet', label: 'کیف پول', icon: 'i-wallet', items: [
+      { key: 'deposits', href: '/admin/deposits', label: 'شارژ کیف پول', icon: 'i-down', count: c.deposits },
+      { key: 'withdrawals', href: '/admin/withdrawals', label: 'برداشت از کیف پول', icon: 'i-up', count: c.withdrawals },
+      { key: 'wallet', href: '/admin/wallet', label: 'تراکنش‌های مالی', icon: 'i-wallet' },
+      { key: 'accounting', href: '/admin/accounting', label: 'حسابداری و گزارشات', icon: 'i-file' },
+      { key: 'gateways', href: '/admin/gateways', label: 'درگاه‌های پرداخت', icon: 'i-card' }
+    ] },
+    { key: 'trade', label: 'معاملات', icon: 'i-swap', items: [
+      { key: 'desk-sell', href: '/admin/desk?side=sell_to_user', label: 'فروش به کاربر', icon: 'i-cart', count: c.desk_sell },
+      { key: 'desk-buy', href: '/admin/desk?side=buy_from_user', label: 'خرید از کاربر', icon: 'i-tag', count: c.desk_buy },
+      { key: 'orders', href: '/admin/orders', label: 'سفارش‌ها', icon: 'i-list' },
+      { key: 'markets', href: '/admin/markets', label: 'بازارها', icon: 'i-swap' },
+      { key: 'assets', href: '/admin/assets', label: 'رمزارزها', icon: 'i-layers' },
+      { key: 'pricing', href: '/admin/pricing', label: 'قیمت‌گذاری', icon: 'i-chart' }
+    ] },
+    { key: 'groups', href: '/admin/groups', label: 'گروه کاربری', icon: 'i-layers' },
+    { key: 'tickets', href: '/admin/tickets', label: 'تیکت‌ها', icon: 'i-ticket', count: c.tickets },
+    { key: 'system', label: 'سیستم', icon: 'i-gear', items: [
+      { key: 'monitoring', href: '/admin/monitoring', label: 'آمار و مانیتورینگ', icon: 'i-pulse' },
+      { key: 'audit', href: '/admin/audit', label: 'رخدادها و لاگ‌ها', icon: 'i-shield' },
+      { key: 'content', href: '/admin/content', label: 'صفحات و محتوا', icon: 'i-file' },
+      { key: 'settings', href: '/admin/settings', label: 'تنظیمات', icon: 'i-gear' },
+      { key: 'telegram', href: '/admin/telegram', label: 'اعلان تلگرام', icon: 'i-bell' }
+    ] }
+  ];
+  function isOn(item) {
+    if (item.items) return item.items.some(function (x) { return x.key === active; });
+    return item.key === active;
+  }
+%>
+<nav class="mainnav">
+  <div class="nav-inner">
+    <% nav.forEach(function (item) { %>
+      <% if (item.items) { %>
+        <div class="nav-item has-sub">
+          <button class="nav-link <%= isOn(item) ? 'on' : '' %>" type="button">
+            <svg><use href="#<%= item.icon %>"/></svg><%= item.label %>
+            <svg class="chev"><use href="#i-chev"/></svg>
+          </button>
+          <div class="nav-sub">
+            <% item.items.forEach(function (sub) { %>
+              <a href="<%= sub.href %>" class="<%= sub.key === active ? 'on' : '' %>">
+                <svg><use href="#<%= sub.icon %>"/></svg><%= sub.label %>
+                <% if (sub.count) { %><span class="nav-badge num" style="margin-inline-start:auto"><%= helpers.fa(sub.count, 0) %></span><% } %>
+              </a>
+            <% }); %>
+          </div>
+        </div>
+      <% } else { %>
+        <div class="nav-item">
+          <a class="nav-link <%= isOn(item) ? 'on' : '' %>" href="<%= item.href %>">
+            <svg><use href="#<%= item.icon %>"/></svg><%= item.label %>
+            <% if (item.count) { %><span class="nav-badge num"><%= helpers.fa(item.count, 0) %></span><% } %>
+          </a>
+        </div>
+      <% } %>
+    <% }); %>
+  </div>
+</nav>
+
+<div class="pagehead">
+  <div class="crumbs">
+    <a href="/admin">پنل مدیریت</a>
+    <span class="sep">/</span>
+    <span><%= title %></span>
+  </div>
+  <div class="ph-row">
+    <h1><%= title %></h1>
+    <% if (typeof filterUser !== 'undefined' && filterUser) { %>
+      <a class="chip" href="/admin/users/<%= filterUser.id %>" title="فیلتر فعال روی این کاربر">
+        <svg><use href="#i-user"/></svg>فقط این کاربر: <b><%= filterUser.full_name || filterUser.phone %></b>
+      </a>
+    <% } %>
+    
+  </div>
+</div>
+
+<div class="rail notif" id="rail">
+  <div class="notif-head">
+    <svg><use href="#i-bell"/></svg><b>اعلان‌ها</b>
+    <button class="r-toggle" type="button" id="railToggle" title="جمع کردن">×</button>
+  </div>
+  <div class="notif-list">
+    <% var notifs = [
+      ['/admin/users?newnote=1', 'ثبت‌نام جدید (بدون نوت)', 'i-user', c.new_users],
+      ['/admin/kyc', 'احراز هویت در انتظار', 'i-id', (c.kyc_docs || 0) + (c.kyc_req || 0)],
+      ['/admin/tickets?status=open', 'تیکت منتظر پاسخ', 'i-ticket', c.tickets],
+      ['/admin/withdrawals', 'برداشت در انتظار', 'i-up', c.withdrawals],
+      ['/admin/desk?side=sell_to_user&amp;status=pending', 'فروش به کاربر (در انتظار)', 'i-cart', c.desk_sell],
+      ['/admin/desk?side=buy_from_user&amp;status=pending', 'خرید از کاربر (در انتظار)', 'i-tag', c.desk_buy],
+    ]; %>
+    <% notifs.forEach(function (n) { var cnt = Number(n[3] || 0); %>
+      <a href="<%= n[0] %>" class="<%= cnt ? 'hot' : 'off' %>">
+        <svg><use href="#<%= n[2] %>"/></svg><span><%= n[1] %></span>
+        <span class="n num"><%= helpers.fa(cnt, 0) %></span>
+      </a>
+    <% }); %>
+  </div>
+</div>
+
+<main class="content">
+<% if (typeof flash !== 'undefined' && flash) { %><div class="flash <%= flash.type %>"><%= flash.text %></div><% } %>
