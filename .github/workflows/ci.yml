@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  sanity:
+    name: Syntax + CSS layer guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: JavaScript syntax check
+        run: |
+          set -euo pipefail
+          find src scripts -name '*.js' -print0 | xargs -0 -n1 node --check
+
+      - name: CSS isolation guard
+        run: npm run check:css
+
+      - name: Documentation presence
+        run: |
+          test -f README.md
+          test -f .env.example
+          test -f docs/README.md
+          for d in architecture flows database api security operations mobile; do test -f "docs/$d.md"; done

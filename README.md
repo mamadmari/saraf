@@ -1,177 +1,198 @@
-# صرافی صراف (Saraf Exchange)
+<div align="center">
+  <img src="docs/assets/banner.svg" alt="Saraf Exchange — صرافی صراف" width="100%">
+</div>
 
-پلتفرم کامل خرید و فروش رمزارز با پنل کاربری و پنل مدیریت جداگانه.
+# صرافی صراف · Saraf Exchange
 
-## پشته فنی
+**[فارسی](#فارسی)** · **[English](#english)** · **[مستندات](docs/README.md)**
 
-- Node.js 22 + Express 4 + EJS (رندر سمت سرور، RTL)
-- PostgreSQL 18 (داده‌های مالی با NUMERIC دقیق)
-- Nginx (پروکسی معکوس) + PM2 (مدیریت فرآیند)
-- بدون وابستگی به فریم‌ورک سنگین؛ همه محاسبات پول با BigInt و دقت ۱۲ رقم
+[![Node.js](https://img.shields.io/badge/Node.js-20.x-339933?logo=node.js&logoColor=white)](#)
+[![Express](https://img.shields.io/badge/Express-4.x-000000?logo=express&logoColor=white)](#)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-14%2B-4169E1?logo=postgresql&logoColor=white)](#)
+[![EJS](https://img.shields.io/badge/View-EJS%20SSR-B4CA65)](#)
+[![PM2](https://img.shields.io/badge/Process-PM2-2B037A)](#)
+[![Nginx](https://img.shields.io/badge/Proxy-Nginx-009639?logo=nginx&logoColor=white)](#)
+[![License](https://img.shields.io/badge/License-Proprietary-red)](#-مجوز--license)
 
-## ساختار
+---
 
+## فارسی
+
+صرافی ارز دیجیتال با رندر سمت سرور (SSR)، دو نسخهٔ رابط کاربری (وب دسکتاپ و اپ موبایل روی ساب‌دامین `m.`)، کیف پول تومانی/رمزارزی با دفتر کل دوطرفه، معاملهٔ لحظه‌ای و دفتر سفارش، میز معاملات OTC، احراز هویت سه‌مرحله‌ای، و پنل مدیریت کامل روی یک **مسیر مخفی** با الزام ورود دومرحله‌ای.
+
+### ✨ امکانات
+
+| حوزه | توضیح |
+| --- | --- |
+| معاملهٔ لحظه‌ای | قیمت مرجع از چند منبع (LBank، Binance، Wallex، Tabdeal، CoinGecko)، اسپرد قابل تنظیم، کارمزد، حداقل سفارش — `services/instant.js` |
+| بازارها و دفتر سفارش | بازارهای IRT با آخرین قیمت، کندل، معاملات و سفارش‌های باز — `services/matching.js`, `routes/api.js` |
+| میز OTC | سفارش‌های دستی خرید/فروش با تحویل و تأیید اپراتور — جدول `desk_orders` |
+| کیف پول | موجودی و گردش با دفتر کل دوبل (ledger) و ردگیری مرجع تراکنش — `services/wallet.js`, `services/accounting.js` |
+| واریز | درگاه پرداخت (زرین‌پال / آیدی‌پی / نکست‌پی) و واریز کارت‌به‌کارت با تأیید ادمین |
+| برداشت | فقط به کارت‌های تأییدشده، سقف روزانه بر اساس سطح KYC، درخواست TOTP در صورت فعال بودن |
+| احراز هویت | مرحله ۱ (کارت/شبا + استعلام)، مرحله ۲ (مدرک)، مرحله ۳ (سلفی) + صف بررسی ادمین |
+| امنیت | Helmet + CSP، CSRF دوگانه (کوکی + سشن، با پشتیبانی سشن ادمین)، سشن هش‌شده، TOTP، مسیر مخفی ادمین، IP allowlist، Audit Log |
+| اپ موبایل | ساب‌دامین `m.`، شناسایی خودکار دستگاه، تم روشن/تاریک، انتخابگر رمزارز با لوگو، ناوبری پایین، کارت‌های بانکی نامحدود |
+| اطلاع‌رسانی | اعلان درون‌برنامه‌ای، تلگرام و پیامک — `services/notify.js`, `services/telegram.js` |
+
+### 🧰 پشتهٔ فناوری
+
+| لایه | فناوری |
+| --- | --- |
+| زبان و محیط | JavaScript (Node.js ≥ 20، CommonJS، `'use strict'`) |
+| وب | Express 4، EJS (SSR)، cookie-parser، multer (آپلود)، qrcode (TOTP) |
+| امنیت | helmet، CSP سفارشی، CSRF دوگانه، رمزنگاری `scrypt`، TOTP (RFC 6238) |
+| دادهٔ اصلی | PostgreSQL (`pg`)، مایگریشن‌های SQL نسخه‌دار (`db/schema*.sql`) |
+| فرانت | CSS و JS بومی (بدون بیلد)، دو لایه استایل `site.css` + `mobile-app.css` |
+| زیرساخت | PM2 (fork, auto-restart)، Nginx (TLS + پروکسی)، `pg_dump` برای بکاپ |
+| یکپارچه‌سازی | LBank / Binance / Wallex / Tabdeal / CoinGecko، درگاه‌های پرداخت ایرانی، SMS (Kavenegar/SMS.ir)، Telegram Bot API |
+
+### 🏗️ معماری (نگاه کلی)
+
+```mermaid
+flowchart LR
+  U[کاربر: وب / موبایل] --> N[Nginx + TLS]
+  N --> E[Express app]
+  E --> MW[Helmet / CSRF / Session / Variant]
+  MW --> R[Routes]
+  R --> S[Services]
+  S --> DB[(PostgreSQL)]
+  S --> P[Price pipeline]
+  P --> API1[LBank / Binance]
+  P --> API2[Wallex / Tabdeal / CoinGecko]
+  R --> V[Views: pages / mobile / admin]
+  E --> AU[Audit log]
 ```
+
+جزئیات کامل: [docs/architecture.md](docs/architecture.md)
+
+### 📁 ساختار پروژه
+
+```text
 src/
-  server.js            راه‌اندازی اکسپرس، امنیت، مسیرها
-  config.js            خواندن .env
-  db.js                اتصال pg + تراکنش
-  lib/                 پول (amount)، امنیت (scrypt/TOTP)، تاریخ شمسی، محدودیت نرخ
-  services/            قیمت‌گیری، موتور تطبیق سفارش، کیف پول، اعلان، تنظیمات
-  middleware/          نشست، CSRF، متغیرهای قالب
-  routes/              صفحات، احراز هویت، API، کیف پول، حساب، پشتیبانی، مدیریت
-  views/               قالب‌های EJS (صفحات کاربر + admin/)
-  public/              CSS/JS/تصاویر/آپلودها
-scripts/               migrate، seed
+  server.js            ورودی اپ: Helmet، پارسرها، مسیر مخفی ادمین، routes، 404/500
+  config.js            خواندن .env و ساخت config
+  db.js                اتصال PostgreSQL و helper های query/one/many
+  routes/              صفحات، احراز هویت، کیف پول، حساب، OTC، API، پشتیبانی، پنل ادمین
+  services/            prices، instant، matching، wallet، payments، accounting، notify، telegram، monitoring ...
+  middleware/          auth (session/csrf)، variant (موبایل/دسکتاپ)، locals، audit، adminCounts
+  lib/                 amount (BigInt)، security (hash/TOTP)، view (انتخاب قالب)، permissions، rate-limit، upload
+  views/               pages (دسکتاپ)، mobile (اپ)، admin (پنل)، partials
+  public/              css، js، img/coins، uploads (خصوصی)
+db/                    مایگریشن‌های SQL نسخه‌دار
+scripts/               migrate، seed، backup، sync-lbank، check-css
 ```
 
-## اجرا
+### 🚀 اجرای محلی
 
 ```bash
-cp .env.example .env      # مقادیر را ویرایش کنید
+# 1) پیش‌نیاز: Node.js 20+ و PostgreSQL
+git clone git@github.com:mamadmari/saraf.git && cd saraf
+cp .env.example .env        # مقادیر واقعی را پر کنید (DATABASE_URL، SESSION_SECRET، ADMIN_PATH ...)
 npm install
-node scripts/migrate.js
-node scripts/seed.js      # ADMIN_PHONE و ADMIN_PASSWORD را ست کنید
-npm start
+
+# 2) ساخت جداول و دادهٔ اولیه
+npm run migrate
+npm run seed                # اختیاری: بازارها/تنظیمات نمونه
+
+# 3) اجرا
+npm start                   # http://localhost:3200/health
+npm run dev                 # با --watch
 ```
 
-## ویژگی‌ها
+هشدار: `.env` هرگز کامیت نمی‌شود؛ فقط `.env.example` در مخزن است.
 
-- ثبت‌نام/ورود با موبایل، ورود دو مرحله‌ای TOTP، کد ضد فیشینگ، مدیریت نشست‌ها
-- احراز هویت چندسطحی (KYC) با بارگذاری مدارک و صف بررسی
-- کیف پول چنددارایی، واریز (کارت به کارت / رمزارز) و برداشت با تایید کارشناس
-- معامله محدود و بازار، دفتر سفارش، موتور تطبیق کاربر-به-کاربر + نقدینگی پلتفرم
-- نمودار شمعی واقعی (Wallex UDF) و قیمت‌های لحظه‌ای (Wallex + Binance)
-- پنل مدیریت: کاربران، KYC، واریز/برداشت، سفارش‌ها، بازارها، دارایی‌ها، تیکت، تنظیمات، محتوا، گزارش فعالیت
-- پشتیبانی تیکتی، اعلان‌ها، برنامه دعوت، کلیدهای API
+### ⚙️ متغیرهای محیطی
 
-## نکات امنیتی
+فهرست کامل و توضیح هر کلید: [docs/operations.md#environment](docs/operations.md). کلیدهای مهم: `DATABASE_URL`، `SESSION_SECRET`، `APP_URL`، `COOKIE_SECURE`، `ADMIN_PATH`، `ADMIN_2FA_ENFORCE`، `ADMIN_SESSION_TTL_DAYS`، `API_IR_TOKEN`، `OTP_*`.
 
-- رمزها با scrypt هش می‌شوند؛ نشست‌ها توکن تصادفی + هش SHA-256
-- همه فرم‌ها CSRF دارند؛ API با هدر `x-csrf-token`
-- پنل مدیریت کوکی جداگانه دارد (`s_admin`) و نقش‌محور است
-- توصیه: پس از استقرار، ۲FA مدیر ارشد را فعال کنید و `COOKIE_SECURE=true` بماند
-## دور ۶ — سایت عمومی: صفحه اصلی، داشبورد کاربری، فوتر و ریسپانسیو
-- فایل جدید `src/public/css/site.css` (۱۸KB) + `src/public/js/site.js`؛ در `head.ejs` بارگذاری می‌شوند (سپرایت SVG در `partials/site_icons.ejs`).
-- `header.ejs` بازنویسی شد: نوار بالای سایت (تلفن/ساعات/لینک‌های سریع)، هدر شیشه‌ای، دکمه اعلان **فقط برای کاربر لاگین‌شده**، آواتار کاربر و منوی کشویی (drawer) موبایل با گروه‌بندی لینک‌ها + خروج.
-- `footer.ejs` بازسازی شد: ۵ ستون واقعی (خدمات، حساب کاربری، راهنما، قوانین)، تلفن پشتیبانی، نشان‌های اعتماد، ردیف پایین با قوانین/حریم خصوصی/تماس و لینک ورود مدیران.
-- `pages/home.ejs` بر اساس نمونه‌های ارسالی: band سرمه‌ای با جستجوی رمزارز، ویجت تبدیل، ۴ کارت میان‌بر، کارت‌های قیمت ارز (لوگو + قیمت USDT/تومان + تغییر ۲۴ ساعته)، «خریدهای اخیر / فروش‌های اخیر بازار / همکاری در فروش»، جدول بازارها، ویژگی‌ها، سه قدم و اطلاعیه‌ها.
-- `pages/dashboard.ejs` تلفیق دو داشبورد نمونه: نوار موجودی کیف پول (KYC/حجم ۳۰ روز/اعلان)، تب‌های میان‌بر، ۴ کارت قیمت، دارایی‌ها، سفارش‌ها/معاملات اخیر و کارت لینک معرف با دکمه کپی.
-- `partials/account_nav.ejs` به سایدبار جدید (`acct-nav`) با آیکون و کارت کاربر تبدیل شد؛ در ≤۱۰۸۰px به نوار افقی اسکرول‌شو تغییر می‌کند.
-- `pages/notifications.ejs` بازطراحی و تأکید شد که فقط پس از ورود قابل مشاهده است (مسیر `/account/*` با `requireUser` محافظت می‌شود).
-- ریسپانسیو: `site.js` همه جدول‌های `.table-wrap` را در ≤۸۲۰px به کارت‌های ستونی با برچسب تبدیل می‌کند (auto data-label)؛ همان منطق با کلاس `.stack` به `admin_foot.ejs` برای پنل مدیریت اضافه شد.
-- بک‌اند: `routes/pages.js` حالا `recentTrades` (۱۴ معامله عمومی) و `referralCount` را به صفحه اصلی می‌دهد؛ `routes/account.js` هم `markets` (۴ بازار اول) و `referralCount` را به داشبورد.
-- بکاپ این دور: `/root/saraf-backup-20261116/round6/`.
-- تست: ۲۰ صفحه ادمین (۰ خطا، rail اعلان و اسکریپت جدول موبایل سالم)، صفحات سایت/حساب ۲۰۰، `/account/notifications` و `/admin` برای مهمان ۳۰۲، CSS/JS جدید ۲۰۰.## دور ۷ — سفارش‌های حضوری (خرید از کاربر / فروش به کاربر) + اصلاح جدول‌ها
-- `db/schema_v6.sql` + ثبت در `scripts/migrate.js`: ستون‌های جدید `desk_orders` = `fee`, `network`, `wallet_address`, `pay_method`, `pay_status`, `pay_ref`, `deposit_amount`, `deposit_card`, `deposit_bank_ref`, `deposit_at`, `platform`, `ip`, `reject_reason`, `delivered_at`, `delivered_by`.
-- مسیرها (`routes/admin_v2.js`): `GET /admin/desk` با جستجو (`q`: شماره سفارش/موبایل/نام/TxID)، شمارش هر وضعیت و مجموع مبلغ؛ `GET /admin/desk/:id` صفحه جزئیات؛ `POST /admin/desk/:id/confirm` (تایید/تحویل با TxID اختیاری)، `POST /admin/desk/:id/reject` (با علت رد)؛ مسیرهای قبلی `complete/cancel` به همین‌ها وصل شدند.
-- `views/admin/desk.ejs` بازنویسی شد: دو تب خرید از کاربر / فروش به کاربر، فیلتر وضعیت با شمارنده، جستجو، ستون TxID با دکمه کپی، اقدامات درون‌جدولی (تایید و واریز / رد سفارش) و فرم «سفارش جدید» پشت یک دکمه.
-- `views/admin/desk_detail.ejs` (جدید): مشخصات کاربر (نام، موبایل، ایمیل، کد ملی، وضعیت، KYC، IP ثبت‌نام/آخرین ورود، حجم ۳۰ روز، کارت‌های ثبت‌شده، یادداشت‌های مدیر) + مشخصات سفارش (روش/وضعیت پرداخت، درگاه، TxID، کارت و مبلغ و زمان واریز، تحویل‌دهنده، توضیحات، علت رد) + جدول «سفارش» با فیلد TxID و دکمه‌های «تایید و تحویل دستی» و «رد درخواست».
-- آیکون‌های `i-minus`, `i-copy`, `i-arrow`, `i-eye` به `admin_icons.ejs` اضافه شد؛ استایل‌های `.kv-grid/.kv/.txid-box/.copy-mini/.page-h/.toolbar/.notice` به `admin.css`.
-- **رفع خروج مقادیر از جدول**: `.table-wrap` با `max-width:100%` و اسکرول افقی، شکستن متن در سلول‌ها (`overflow-wrap:anywhere`) و در `admin_foot.ejs`/`site.js` هر جدولی که بیرون از `.table-wrap` باشد خودکار داخل آن پیچیده می‌شود؛ همچنین دکمه کپی عمومی `[data-copy-text]`.
-- بکاپ: `/root/saraf-backup-20261116/round7-desk.ejs` و `round7-admin_v2.js`.
-- تست: ۲۲ صفحه ادمین ۰ خطا (شامل لیست‌ها و جزئیات سفارش تستی)، تایید/رد سفارش با تغییر وضعیت درست و پاک‌سازی داده تست، صفحات سایت ۲۰۰.## دور ۸ — یکسان‌سازی بازارها/رمزارزها، فوتر سبک، حذف اطلاعیه و بک‌گراند آبی
-- پارشال‌های جدید `partials/market_table.ejs` و `partials/coin_cards.ejs`: صفحه اصلی، «بازارها» و «رمزارزها» حالا دقیقاً از یک جدول و یک گرید کارت یکسان استفاده می‌کنند (ستون‌ها: بازار، قیمت، تغییر ۲۴ ساعته، حجم ۲۴ ساعته، معاملات ۲۴ ساعته، معامله) با به‌روزرسانی زنده از `/api/ticker`.
-- `/coins` هم جستجو گرفت (`?q=`) و داده‌اش دقیقاً همان بازارهاست؛ استایل `.market-table` با تراز ستون‌ها، `vertical-align` و عرض دکمه اصلاح شد (جدول به‌هم‌ریخته قبلی رفع شد).
-- پنل‌های «خریدهای اخیر بازار» و «فروش‌های اخیر بازار» با داده واقعی بازار ساخته می‌شوند (بیشترین/کمترین تغییر ۲۴ ساعته از قیمت‌های ثبت‌شده) با برچسب «لحظه‌ای»، بدون ساخت معامله جعلی.
-- بخش اطلاعیه‌های صفحه اصلی حذف شد؛ `hero-band` آبی با یک پنل خنثی (کارت + گرادیان ملایم برند) جایگزین شد که در تم روشن و تاریک درست است.
-- فوتر بازسازی شد: فقط «قوانین و مقررات»، «سوالات متداول»، «درباره ما» + برند و تلفن پشتیبانی؛ «حریم خصوصی» با قوانین یکسان شد: `/privacy` → ۳۰۱ به `/terms#privacy` و متن حریم خصوصی داخل صفحه قوانین.
-- بکاپ: `/root/saraf-backup-20261116/round8-{home,markets,coins,footer}`.
-- تست: `/`, `/markets`, `/coins`, `?q=`، `/terms`, `/faq`, `/about` → ۲۰۰، `/privacy` → ۳۰۱؛ ۸ کارت + جدول ۶ ستونه در خانه، ۲۴ ردیف در بازارها، ۰ خطای رندر.## دور ۹ — حذف سفارش‌گذاری، فقط خرید/فروش لحظه‌ای + رفع باگ قیمت
-- سرویس جدید `src/services/instant.js`: خرید/فروش آنی با نرخ لحظه‌ای بدون دفتر سفارش؛ قیمت از `assets.irt_price` (و در نبود آن `markets.last_price`)، کارمزد از `markets.taker_fee`، حداقل مبلغ از `min_notional`، همه محاسبات با `lib/amount` (BigInt 1e-12) و در یک تراکنش اتمی.
-- صفحه `/trade/:symbol` بازنویسی شد به «خرید و فروش لحظه‌ای» (`views/pages/exchange.ejs`): قیمت و کارمزد و حداقل، موجودی تومان/رمزارز، تب خرید (مبلغ تومانی + مبالغ سریع) و تب فروش (مقدار + همه موجودی)، پیش‌نمایش لحظه‌ای دریافتی. دفتر سفارش، سفارش محدود، سفارش‌های باز و نمودار حذف شدند.
-- مسیرهای `POST /trade/:symbol/buy` و `POST /trade/:symbol/sell` با CSRF و بررسی موجودی؛ پیام موفقیت شامل مقدار، مبلغ و کارمزد.
-- سفارش‌گذاری غیرفعال شد: `POST/DELETE /api/orders` → 410 با پیام فارسی؛ `/account/orders` → ریدایرکت به `/account/trades`؛ لینک «سفارش‌ها» از سایدبار حساب و منوی موبایل حذف و با «معاملات من» جایگزین شد.
-- **باگ قیمت**: ریشه‌اش فرم سفارش قبلی بود که با `quote.last = 0` و مقیاس ۱۲ رقمی کار می‌کرد؛ حالا نرخ مستقیماً از قیمت ثبت‌شده دارایی خوانده و محاسبه سمت سرور انجام می‌شود.
-- تست واقعی (کاربر تست، سپس بازگردانی موجودی و پاک‌سازی ledger): خرید ۳۰۰,۰۰۰ تومان → ۱.۱۰ USDT (IRt −۲۹۸,۵۱۷ با کارمزد ۹۰۰)؛ فروش ۱ USDT → ۲۶۹,۷۴۹ تومان. ۱ USDT ≈ ۲۷۰,۵۶۱ تومان (نه میلیارد).
-- بکاپ: `/root/saraf-backup-20261116/round9-{pages,api}.js`.## دور ۱۰ — رفع قطعی به‌هم‌ریختگی جدول‌ها
-- ریشه باگ: کلاس `.num` (اعداد) در `app.css` مقدار `display:inline-block` داشت؛ وقتی روی `<td>` می‌نشست سلول از ساختار جدول خارج می‌شد و ستون‌ها/سرستون‌ها ناهم‌تراز می‌شدند («مقادیر بیرون از جدول»).
-- اصلاح: `.num` دیگر `display` تعیین نمی‌کند (`unicode-bidi:isolate` جایش آمد) + گارد `.table td.num{display:table-cell}` و گارد دسکتاپ `@media(min-width:821px){… display:table-cell !important}` در `site.css` و نسخه ۹۰۱px در `admin.css` (موبایل و حالت `.stacked/.stack` دست‌نخورده).
-- نتیجه: جدول بازارهای پرطرفدار، لیست بازارها/رمزارزها و همه جدول‌های کیف پول/داشبورد/ادمین دوباره ۶ ستون هم‌تراز دارند؛ نسخه CSS (`?v=`) با هر ری‌استارت عوض می‌شود پس کش CDN هم تازه می‌شود.
-- تست: `app.css` سرو شده بدون `inline-block` روی `.num`، گارد فعال، `/` `/markets` `/coins` `/trade/USDTIRT` → ۲۰۰.## دور ۱۱ — منو، پشتیبانی، حذف API، سقف برداشت تومان، اعلان‌ها
-- جدول‌ها: گارد `.table:not(.stacked) th/td { display:table-cell !important }` (و معادل `:not(.stack)` در ادمین) + هم‌ترازی یکسان همه ستون‌ها (مرکز، ستون اول راست) در جدول‌های کیف پول/تراکنش‌ها/معاملات/امنیت/پشتیبانی.
-- `/support` بدون هدر رندر می‌شد (منو ناپدید می‌شد)؛ حالا `partials/header` دارد و منو/دراور سرجایش است.
-- منو: «معاملات من» تکراری حذف شد؛ آیتم تازه «خرید و فروش» (`/trade/USDTIRT`) در نویگیشن دسکتاپ، دراور موبایل، سایدبار حساب و کاشی داشبورد اضافه شد.
-- بخش API حذف شد: `/api-docs` → ۳۰۱ به `/faq`، `/account/api-keys` (GET/POST) → ریدایرکت به `/account`، لینک کلیدهای API از سایدبار حذف. (اندپوینت‌های داخلی `/api/ticker` و … که خود سایت برای قیمت زنده استفاده می‌کند باقی مانده‌اند.)
-- برداشت تومان فقط از محل فروش: `wallet.salesWithdrawable()` = مجموع واریزهای حاصل از فروش لحظه‌ای منهای برداشت‌های تومانی؛ در `POST /wallet/withdraw` برای IRT اعتبارسنجی می‌شود و در صفحه برداشت با برچسب «قابل برداشت (حاصل از فروش)» نمایش داده می‌شود.
-- اعلان‌ها: باز کردن صفحه اعلان‌ها همه را خوانده می‌کند (read_at) و منطق پاپ‌آپ `app.js` بازنویسی شد: فقط برای اعلان تازه بوق/توست می‌زند (lastSeen در localStorage، بدون تکرار هر ۲۰ ثانیه) و در خود صفحه اعلان‌ها هرگز بوق نمی‌زند؛ نشانگر هدر هم به‌روز می‌شود.
-- تست: ۲۰ صفحه (خانه/بازارها/رمزارزها/خرید و فروش/پشتیبانی/حساب/کیف پول/…) ۰ خطا؛ برداشت ۱ میلیون تومان بدون سابقه فروش → رد شد؛ صفحه برداشت مقدار ۰؛ صفحه اعلان‌ها → unread=0.## دور ۱۲ — یکپارچه‌سازی کیف پول و حساب کاربری
-- آیکون منو: سیمبل `si-swap` در `site_icons.ejs` نبود (آیتم «خرید و فروش» بی‌آیکون بود)؛ اضافه شد و در منوی کشویی، سایدبار حساب و نوار پایین موبایل استفاده می‌شود.
-- صفحه خرید و فروش حالا داخل لایه حساب کاربری است (سایدبار + تب‌بالای داشبورد/خرید و فروش/کیف پول/حساب کاربری)؛ قبلاً تمام‌صفحه و بدون دسترسی به منو بود.
-- کیف پول فقط تومانی: صفحه `/wallet` بازنویسی شد (کارت موجودی + قابل‌برداشت از فروش + دکمه شارژ/برداشت + تاریخچه ۳۰ تراکنش تومانی). دارایی رمزارزی در کیف پول نمایش داده نمی‌شود؛ موجودی رمزارز در صفحه خرید و فروش دیده می‌شود.
-- شارژ/برداشت با کیف پول یکسان شد: هر سه صفحه یک تب‌بار مشترک دارند، تب رمزارز از شارژ حذف شد و مسیر شارژ/برداشت فقط IRT است (asset در سرور به IRT قفل شده).
-- تراکنش‌ها → تاریخچه کیف پول: `/wallet/transactions` با ۳۰۱ به `/wallet#history`.
-- معاملات → تاریخچه خرید و فروش: جدول «تاریخچه خرید و فروش» در صفحه خرید و فروش (نوع، مقدار، مبلغ تومانی، زمان) و `/account/trades` و `/account/orders` با ۳۰۱ به `/trade/USDTIRT#history`.
-- حساب کاربری یکپارچه: `/account/profile` = هاب با چهار بخش «اطلاعات حساب / احراز هویت / امنیت حساب / دعوت دوستان» و تب‌های لنگری؛ سایدبار و منوها به یک آیتم «حساب کاربری» کاهش یافتند (کیف پول هم یک آیتم با تب شارژ/برداشت).
-- تست: ۱۸ صفحه ۰ خطا، توازن DIV همه صفحات جدید، ریدایرکت‌ها ۳۰۱، منوی کشویی سرجایش، بدون خطای pm2.## دور ۱۳ — کیف پول تومانی، برداشت بانکی، خرید/فروش با ولت، ۵۰ رمزارز
-- `/wallet`: تکرار دکمه‌های شارژ/برداشت حذف شد (فقط تب‌بار کیف پول | شارژ | برداشت).
-- برداشت تومان فقط به شبا/کارت ثبت‌شده خود کاربر: فرم دیگر ورودی شبا ندارد، سرور شبا را از پروفایل (ثبت‌شده در احراز هویت) می‌خواند و در نبود آن به `/account/kyc` هدایت می‌کند.
-- `/support`: هدر دوبار include شده بود (دو هدر + منوی از دست رفته)؛ یک هدر شد.
-- `/account/profile`: نوار تب لنگری حذف شد؛ بخش‌ها به‌صورت پشت‌سرهم.
-- آدرس‌های ولت: جدول `wallet_addresses` (نام دلخواه، رمزارز، شبکه، آدرس، وضعیت) + بخش «آدرس‌های ولت من» در حساب کاربری (ثبت/حذف، تایید خودکار).
-- خرید رمزارز: سفارش OTC با انتخاب شبکه و آدرس تاییدشده؛ تومان از کیف پول کسر و سفارش در `desk_orders` (side=buy, pay_status=paid) ثبت می‌شود تا کارشناس، رمزارز را به ولت کاربر بفرستد.
-- فروش رمزارز: آدرس ولت صرافی همان شبکه نمایش داده می‌شود، کاربر انتقال می‌دهد و هش تراکنش را ثبت می‌کند (side=sell, txid)؛ پس از تایید، تومان واریز می‌شود.
-- ۵۰ رمزارز: ۲۶ دارایی/بازار جدید (PEPE, WIF, BONK, FLOKI, NOT, DOGS, HMSTR, MAJOR, SUI, SEI, TIA, IMX, FIL, SAND, MANA, AXS, ETC, XMR, ALGO, HBAR, ICP, GRT, AAVE, WLD, JUP, RENDER) با قیمت‌گیری خودکار Wallex؛ انتخاب‌گر رمزارز (چیپ با آیکون) در صفحه خرید و فروش.
-- آیکون‌ها: `coinIcon` از پوشه `public/img/coins` خوانده می‌شود (svg/png/webp)؛ آیکون TON تامین و برای بقیه فایل ساخته/دانلود شد.
-- «دارایی‌های من» در داشبورد فقط تومان.
-- مسیر جدید `src/routes/otc.js` (قبل از pages مونت می‌شود): GET /trade/:symbol، POST buy/sell، POST /account/addresses(+/delete).
-- تست: ۱۳ صفحه ۲۰۰ و بالانس div، خرید ۵۰۰٫۰۰۰ تومانی → ۱٫۱۵۱ TON سفارش #9 (بعداً برگشت داده شد)، فروش با هش ثبت شد، برداشت بدون شبا/سابقه فروش رد شد، ادمین ۲۰۰.## دور ۱۴ — اصلاح چیدمان صفحه معامله، حواله بانکی، حساب‌های بانکی، رفع خطای CSRF آپلود
-- صفحه `/trade/*` به‌هم‌ریختگی افقی داشت (نوار ۵۰ رمزارز عرض صفحه را می‌شکست و ستون‌ها جابه‌جا می‌شدند): گاردهای `.split > *`, `.instant-grid > *`, `.card { min-width:0 }`، `.coin-strip{max-width:100%}` و `overflow-x:hidden` اضافه شد؛ همچنین `%NaN` تغییر ۲۴ساعته با استفاده از `quote.base.change` رفع شد.
-- حواله بانکی شارژ: شماره حساب/کارت/شبای صرافی نمایش داده می‌شود، کاربر فقط کارت ثبت‌شده خود را انتخاب و مبلغ را ثبت می‌کند؛ آپلود رسید و فیلدهای پیگیری/نام حذف شدند (deposit با method=bank_transfer و payer_card از حساب ثبت‌شده).
-- حساب‌های بانکی کاربر: جدول `user_bank_accounts` + بخش «اطلاعات بانکی» در حساب کاربری (ثبت/حذف، چند کارت و شبا، اطلاعات فعلی KYC به‌صورت خودکار منتقل شد).
-- برداشت تومان: لیست کشویی کارت‌های ثبت‌شده و نمایش خودکار شبای همان کارت (data-sheba)؛ سرور شبا/کارت را از رکورد انتخاب‌شده می‌گیرد و در `withdrawals` ذخیره می‌کند.
-- خطای «توکن امنیتی باطل» در آپلود احراز هویت: فرم‌های multipart توکن را در body می‌فرستادند ولی csrfGuard قبل از multer اجرا می‌شود؛ توکن به query اضافه شد (`?_csrf=`) و verifyCsrf از query هم می‌خواند. فرم آپلود کریپتو شارژ هم اصلاح شد.
-- کلید `payments.account_number` به تنظیمات ادمین (پرداخت و درگاه) اضافه شد تا شماره حساب صرافی قابل تنظیم باشد.
-- تست: ۱۵ صفحه ۲۰۰ و بالانس div، ثبت واریز ۲۵۰٫۰۰۰ تومانی با کارت ثبت‌شده (بدون رسید) ✓، آپلود احراز هویت بدون ۴۱۹ ✓، برداشت با شبا/کارت انتخاب‌شده ✓.## دور ۱۵ — حذف تکرار سفارش/پیام، هدر اختصاصی کاربر، منوی پشتیبانی، رفع خطای آپلود
-- پیام موفقیت سفارش خرید/فروش دوبار نمایش داده می‌شد (هدر + بلوک محلی صفحه معامله)؛ بلوک محلی حذف شد و پیام فقط از هدر رندر می‌شود.
-- محیط حساب کاربری: برای کاربر لاگین‌شده در صفحات account/wallet/trade/support هدر عمومی سایت (نوار بالا، تیکر قیمت، منوی بازارها و دراور) نمایش داده نمی‌شود؛ به‌جای آن یک اپ‌بار سبک (لوگو → داشبورد، اعلان‌ها، حساب، تم، خروج) + سایدبار حساب نمایش داده می‌شود. بازگشت پس از ورود هم به `/account` است.
-- صفحه پشتیبانی (لیست/تیکت جدید/جزئیات) حالا سایدبار حساب را دارد و منو از بین نمی‌رود.
-- آپلود احراز هویت: اعتبارسنجی بر اساس mimetype (image/* و pdf) علاوه بر پسوند، پوشش فرمت‌های موبایل؛ خطاهای multer/فرمت/حجم به‌جای ۵۰۰ به پیام فلش + ریدایرکت تبدیل شد (uploadGuard، verifyUpload دوستانه).
-- تست: ۱۴ صفحه ۲۰۰ با توازن DIV، آپلود jpg در مرحله ۲ احراز هویت بدون ۴۱۹/۵۰۰، اپ‌بار و سایدبار در پشتیبانی/کیف پول/معامله، بدون هدر عمومی.## دور ۱۶ — دیده‌شدن سفارش‌ها در ادمین، استعلام‌های api.ir (شاهکار/کارت/شبا)، پاکسازی اعلان‌های ادمین
-- علت دیده‌نشدن سفارش‌های ثبت‌شده در پنل: desk_orders وب با side = buy/sell ذخیره می‌شد ولی ادمین فقط side = sell_to_user / buy_from_user را فیلتر می‌کرد. فیلتر ادمین و شمارنده‌های `adminCounts` حالا هر دو گروه را شامل می‌شوند (`side = ANY($1)` و `IN (...)`). تست: سفارش خرید وب در `/admin/desk?side=sell_to_user&status=pending` دیده شد.
-- اعلان‌های پنل ادمین: آیتم‌های «واریز در انتظار تایید» و «تراکنش بدون نوت» از ریل حذف شدند؛ در عوض کارت «اعلان‌های اخیر» با ۸ اعلان آخر کارشناس در داشبورد ادمین اضافه شد (notifyStaff قبلاً برای نقش‌های staff ثبت می‌شد).
-- api.ir: سرویس `src/services/apiiir.js` (ShahkarLite، CardToIban، CardInfo، CardMatch) با توکن `API_IR_TOKEN` در `.env` و `config.apiIr`.
-- مرحله ۱ احراز هویت بازنویسی شد: کد ملی (با رقم کنترل) + کارت + تاریخ تولد؛ استعلام کارت برای نام صاحب کارت و شبای خودکار، تطبیق کد ملی با کارت (CardMatch) و تطبیق موبایل با کد ملی (شاهکار Lite). مغایرت شاهکار → `users.shahkar_status='mismatch'` و مسدودسازی خدمات؛ در دسترس نبودن سرویس → ثبت با وضعیت error و بررسی کارشناس.
-- ثبت کارت بانکی (حساب کاربری › اطلاعات بانکی): فقط شماره کارت؛ شبا و نام صاحب کارت خودکار از بانک، الزام تطبیق نام با نام کاربر، جلوگیری از کارت/شبای تکراری، ستون‌های `bank_name`, `verified_name`, `card_verified`.
-- گیت شاهکار روی `POST /wallet/withdraw`, `POST /wallet/deposit`, خرید و فروش OTC: در صورت mismatch دسترسی بسته و به `/account/kyc` هدایت می‌شود.
-- تست: صفحات کاربر ۲۰۰ و بدون خطا، سفارش وب → دیده‌شدن در ادمین، mismatch → مسدود شدن برداشت و خرید، فرم KYC با کارت نامعتبر → پیام خطای کنترل‌شده (بدون ۵۰۰).## دور ۱۷ — فعال‌سازی OTP پیامکی با api.ir + کد تست
-- سرویس `src/services/sms.js`: ارسال OTP با اولویت api.ir (`/api/sw1/SmsOTP`) و در نبود آن پنل پیامکی قبلی؛ ارسال پیامک متنی با `/api/sw1/SendSms`.
-- ثبت‌نام (`POST /register`) و «ارسال مجدد کد» از سرویس جدید استفاده می‌کنند و ارسال کد به‌صورت async انجام می‌شود تا صفحه معطل نماند؛ نتیجه در لاگ ثبت می‌گردد.
-- کد تست (bypass) برای تست‌ها: `OTP_BYPASS=true` و `OTP_BYPASS_CODE=000000` در `.env`؛ کد ۰۰۰۰۰۰ در `/verify` پذیرفته می‌شود و راهنما در همان صفحه نمایش داده می‌شود. برای غیرفعال کردن: `OTP_BYPASS=false` و ری‌استارت.
-- `OTP_DEV_MODE=false` شد تا کد واقعی روی صفحه نمایش داده نشود (قبلاً کد ساخته‌شده در صفحه دیده می‌شد).
-- تنظیمات جدید: `OTP_PROVIDER=apiiir`، `OTP_TEMPLATE=2` (کد تایید)، `apiIr` در config.
-- تست: ارسال OTP با api.ir موفق (`ok:true`)، کد اشتباه رد شد، کد ۰۰۰۰۰۰ ثبت‌نام را فعال کرد (`status=active`) و کاربر تستی پاک شد؛ بدون خطای جدید در لاگ.
+### 🧪 اسکریپت‌ها
 
-## دور ۲۲ — قیمت دلاری درست، فقط رمزارزهای LBank، شبکه‌های LBank و آیکون خودکار
-- علت صفر بودن قیمت دلاری در `/coins`: نرخ تتر (`usdtRate` در locals) با واحد داخلی (۱e۱۲) به ویو می‌رفت و تقسیم تومان بر آن صفر می‌شد. حالا `A.toDb` می‌شود و کارت‌ها قیمت دلاری را از `assets.usd_price` (همان قیمت LBank) می‌خوانند؛ `/`, `/coins`, `/markets`, `/trade`, `/admin/desk` همه درست شدند.
-- ستون جدید `assets.lbank_listed` (schema_v7): سرویس قیمت در هر رفرش نمادهای واقعاً موجود در LBank را علامت می‌زند. ایران‌تتر true می‌ماند. `matching.markets()`، لیست دارایی برداشت، انتخاب رمزارز معامله و کوئری `loadQuote` فقط ردیف‌های LBank را برمی‌گردانند (TON/MATIC/XMR فعلاً در LBank نیستند و از لیست‌ها حذف شدند).
-- قالب شبکه‌ها طبق LBank: `src/lib/lbankCatalog.js` (شبکه‌های واریز/برداشت هر رمزارز) + `node scripts/sync-lbank.js` که `assets.networks` را بازسازی می‌کند، آدرس‌های موجود را حفظ می‌کند و برای شبکه‌های جدید `enabled=false` می‌گذارد تا ادمین آدرس را پر کند.
-- آیکون: همان اسکریپت برای هر نمادی که فایل آیکون ندارد، مونوگرام SVG گرادیانی در `src/public/img/coins/<symbol>.svg` می‌سازد. وضعیت فعلی: هر ۴۷ رمزارز لیست‌شده آیکون دارند و هیچ لینک شکسته‌ای در `/coins` نیست.
-- تست: `/`, `/coins` (۴۷ کارت، بدون صفر دلاری)، `/markets`, `/trade/BTCIRT`, `/trade/TONIRT`→۴۰۴، `/fees`, `/api/markets`, `/wallet/deposit`, `/wallet/withdraw`, `/admin/desk` همه ۲۰۰؛ ۴۷ آیکون ۲۰۰؛ شبکه‌های USDT روی صفحه معامله (TRC20/ERC20/BEP20/SOL/TON) رندر شد؛ خطای جدید در لاگ نیست.
+| دستور | کار |
+| --- | --- |
+| `npm run migrate` | اجرای مایگریشن‌های `db/schema*.sql` به ترتیب |
+| `npm run seed` | دادهٔ اولیه (دارایی‌ها، بازارها، تنظیمات) |
+| `npm run sync:lbank` | به‌روزرسانی فهرست دارایی‌های موجود در LBank |
+| `npm run check:css` | گارد ایزوله‌بودن لایهٔ CSS موبایل |
+| `scripts/backup.sh` | بکاپ روزانه دیتابیس + آپلودها |
 
-## دور ۲۳ — پنل اپراتوری کیف پول (الگوی پنل مرجع)
-- صفحه `/admin/wallet` بازطراحی شد: بدون انتخاب کاربر فقط کادر جستجوی موبایل/نام و لیست کاربران با دکمه «انتخاب و تعدیل» دیده می‌شود؛ با `?user=ID` پنل تعدیل باز می‌شود.
-- چهار عملیات به‌صورت کارت‌های رادیویی: افزایش موجودی، کسر از موجودی، افزایش قابل برداشت، کسر از قابل برداشت. مبلغ با `data-money` سه‌رقمی و زیرنویس حروفی، چهار دکمه مبلغ سریع، و فیلد «توضیحات» که در ledger و اعلان کاربر ثبت می‌شود.
-- سمت سرور `POST /admin/users/:id/balance` حالا `op` را می‌فهمد (سازگار با direction/bucket قبلی)، `note` را با برچسب «توسط ادمین — توضیح» ذخیره می‌کند، بعد از ثبت به `?user=` برمی‌گردد و سقف «قابل برداشت» و منفی‌نشدن موجودی را با پیام واضح کنترل می‌کند.
-- جدول تراکنش‌ها: ستون‌های # ترتیبی، کاربر، زمان جلالی، توضیحات (جدا از نام ادمین)، مبلغ رنگی +/−، مانده، توسط، نوع؛ در موبایل با همان مکانیزم `stacked` کارت می‌شود. فرم تب «موجودی» در پرونده کاربر هم همان ۴ عملیات + توضیحات را گرفت.
-- تست: جستجو → انتخاب کاربر، افزایش ۲۵۰٬۰۰۰ با توضیح، افزایش قابل برداشت ۱۰۰٬۰۰۰، رد شدن کسر ۹۰۰٬۰۰۰ از قابل برداشت و ۹٬۰۰۰٬۰۰۰ از موجودی، نمایش توضیح و «توسط» در جدول، ۱۰ صفحه ادمین ۲۰۰ و div متوازن، بدون خطای جدید.
+### 📚 مستندات
 
-## دور ۲۴ — لایه موبایل جدا از دسکتاپ (اپ‌مانند در موبایل، دست‌نخورده در دسکتاپ)
-- همه بلوک‌های `@media (max-width: …)` از سه فایل پایه جدا شدند: `admin-mobile.css` (۱۵ بلوک، گیت ۱۴۰۰px)، `app-mobile.css` (۹ بلوک، گیت ۱۰۰۰px)، `site-mobile.css` (۱۱ بلوک، گیت ۱۰۸۰px). فایل‌های موبایل با `media` attribute لود می‌شوند؛ دسکتاپ حتی آن‌ها را دانلود/اعمال نمی‌کند.
-- `body.adm { overflow-x: hidden }` و بقیه قواعد «فقط موبایل» از لایه پایه حذف شدند؛ فایل‌های پایه اکنون صفر بلوک `max-width` دارند.
-- اسکریپت گارد `npm run check:css` (scripts/check-css-scope.js): نشت مدیای موبایل به لایه دسکتاپ، نبود فایل موبایل یا نامتوازن‌بودن آکولادها را fail می‌کند.
-- کش CSS/JS: `assetVersion` از «۶ رقم زمان» به **هش محتوای فایل‌های css/js** تغییر کرد؛ با هر تغییر، آدرس `?v=` عوض می‌شود و مرورگر نسخه تازه می‌گیرد (قبلاً تا ۷ روز نسخه کهنه سرو می‌شد).
-- صفحه ورود ادمین: لینک `admin-mobile.css` + **CSS بحرانی inline** برای `.login-wrap/.login-card` (کارت ۴۲۰px وسط‌چین با `100dvh`، در موبایل padding کمتر) تا در هر شرایطی دسکتاپ به‌هم نریزد.
-- حالت اپ‌مانند: `manifest.webmanifest` برای سایت و `admin.webmanifest` (start_url=/admin، display=standalone) + متاتگ‌های `mobile-web-app-capable` و `apple-mobile-web-app-*` اضافه شد؛ نوار پایین، مگاشییت، فرم تک‌ستونه و کارت‌شدن جدول‌ها فقط در لایه موبایل فعال‌اند.
-- تست: `/admin/login`، `/admin`، `/admin/wallet`، `/admin/wallet?user=6`، `/admin/users/6`، `/admin/desk`، `/admin/kyc`، `/admin/pricing` و صفحات سایت ۲۰۰؛ `check:css` OK؛ فایل‌های موبایل ۲۰۰؛ مانيفست‌ها ۲۰۰؛ بدون خطای جدید.
+| سند | موضوع |
+| --- | --- |
+| [docs/README.md](docs/README.md) | نقشهٔ مستندات |
+| [docs/architecture.md](docs/architecture.md) | معماری، لایه‌ها، چرخهٔ درخواست |
+| [docs/flows.md](docs/flows.md) | جریان‌های کاری با دیاگرام ترتیبی |
+| [docs/database.md](docs/database.md) | مدل داده و ER |
+| [docs/api.md](docs/api.md) | API عمومی + نمونه‌ها |
+| [docs/security.md](docs/security.md) | کنترل‌های امنیتی و چک‌لیست |
+| [docs/operations.md](docs/operations.md) | استقرار، PM2، Nginx، بکاپ، گیت |
+| [docs/mobile.md](docs/mobile.md) | اپ موبایل و سیستم دو نسخه‌ای |
 
-## دور ۲۵ — ساده‌سازی کیف پول ادمین، حذف «موجودی درگیر»، قواعد واریز/برداشت
-- پنل `/admin/wallet?user=` ساده شد: فقط «افزایش/کسر موجودی» + مبلغ + چک‌باکس «جزو قابل برداشت محسوب شود» + توضیحات. دکمه‌های چهارگانه قبلی حذف شدند.
-- دکمه‌های سریع مبلغ حالا +/- دارند (+100,000 تا +5,000,000 و منفی‌ها) و مقدار فیلد را کم/زیاد می‌کنند؛ ثبت نهایی با دو تایید: هشدار «مبلغ بالای ۱۰۰ میلیون» و هشدار «در ۲ دقیقه اخیر مبلغی به این کاربر اضافه شده» (اطلاعات آخرین کردیت از سرور با `data-lastcredit`).
-- جدول تراکنش‌ها مرتب شد: # ترتیبی، نام کاربر (بدون موبایل)، زمان، شرح، مبلغ با علامت +/-، مانده، «توسط» با **نام ادمین** (برای ردیف‌های قدیمی، شماره در نوت با نام کاربر مطابقت داده می‌شود). موبایل فقط در پرونده کاربر و لیست کاربران نمایش داده می‌شود.
-- نوع تراکنش‌ها فارسی شد (`admin_credit` → «افزایش توسط پشتیبانی»، `desk_buy` → «خرید از کاربر»، `desk_refund` → «بازگشت مبلغ سفارش» و …) و توضیح پیش‌فرض هم فارسی است.
-- اعداد پنل ادمین انگلیسی شدند (ورودی‌ها از قبل با `formatMoney` انگلیسی بودند): در `middleware/locals` برای مسیرهای `/admin` توابع `fa/faDate/faDateTime` با نسخه انگلیسی جایگزین می‌شوند؛ سایت عمومی فارسی می‌ماند.
-- موجودی «درگیر/در سفارش» حذف شد: چیپ هدر، کیف پول، داشبورد، کاشی‌های ادمین و پرونده کاربر فقط «موجودی» و «قابل برداشت» را نشان می‌دهند.
-- سفارش‌ها: پرداخت با کیف پول در لحظه ثبت کسر می‌شود و سفارش «در انتظار تایید دستی» می‌ماند؛ لغو توسط کاربر (`POST /trade/order/:id/cancel`، دکمه «لغو» در جدول سفارش‌ها) یا رد توسط ادمین، مبلغ را برمی‌گرداند. بازگشت فقط یک‌بار انجام می‌شود (ردیف `desk_refund` به‌عنوان نشانگر).
-- واریز تومانی فقط از کارت **ثبت‌شده، تاییدشده و به نام خود کاربر** (`user_bank_accounts.verified_name` = نام کاربر) پذیرفته می‌شود؛ در غیر این صورت پیام خطا و بدون ثبت واریز. حداقل شارژ درگاه و حداقل برداشت حذف شدند (سقف برداشت = حاصل از فروش/تایید ادمین باقی است) و حساب مقصد برداشت هم باید به نام کاربر باشد.
-- تست: افزایش ۲۰۰k با قابل برداشت، کسر ۱۰۰k، رد کسر بیش از سقف/موجودی، نام ادمین در نوت، صفر بودن ارقام فارسی در صفحات ادمین، بازگشت یک‌باره مبلغ در لغو کاربر و رد ادمین، رد واریز کارت غیرهم‌نام و پذیرش کارت هم‌نام، ۱۶ صفحه ۲۰۰ با div متوازن، `check:css` سبز.
+### 🛡️ امنیت
+
+مسیر پنل ادمین با `ADMIN_PATH` پنهان می‌شود (`/admin` برای عموم 404 است)، ورود ادمین بدون 2FA رد می‌شود، توکن سشن فقط به‌صورت SHA-256 ذخیره می‌شود و CSRF به‌صورت دوگانه (کوکی + سشن) بررسی می‌شود. چک‌لیست کامل و کارهای باقی‌مانده: [docs/security.md](docs/security.md).
+
+---
+
+## English
+
+A server-rendered cryptocurrency exchange with **two UI variants** (desktop web + mobile app on the `m.` subdomain), a double-entry wallet ledger, instant trading and order books, an OTC desk, three-stage KYC, and a full admin panel behind a **secret URL** that enforces two-factor authentication.
+
+### ✨ Features
+
+| Area | What it does |
+| --- | --- |
+| Instant trade | Reference price from LBank → Binance → Wallex → Tabdeal → CoinGecko, configurable spread, fee and minimum order (`services/instant.js`) |
+| Markets & book | IRT markets with last price, candles, recent trades and open orders (`services/matching.js`, `routes/api.js`) |
+| OTC desk | Manual buy/sell orders with operator delivery and hashes (`desk_orders`) |
+| Wallet | Balances and statements backed by an immutable ledger (`services/wallet.js`, `services/accounting.js`) |
+| Deposits | Online gateway (Zarinpal / IDPay / NextPay) and card-to-card transfer with admin approval |
+| Withdrawals | Only to verified bank cards, daily caps by KYC level, TOTP challenge when enabled |
+| KYC | Stage 1 (card + IBAN inquiry), stage 2 (document), stage 3 (selfie) with an admin review queue |
+| Security | Helmet + CSP, double-submit CSRF (with admin-session support), hashed sessions, TOTP, secret admin path, IP allowlist, audit log |
+| Mobile app | `m.` subdomain, device detection, light/dark theme, coin picker with logos, bottom nav, unlimited bank cards |
+| Notifications | In-app, Telegram and SMS (`services/notify.js`, `services/telegram.js`) |
+
+### 🧰 Tech stack
+
+JavaScript (Node.js ≥ 20, CommonJS) · Express 4 + EJS SSR · PostgreSQL (`pg`) with versioned SQL migrations · helmet/CSP, CSRF, scrypt, TOTP · vanilla CSS/JS (no build step) · PM2 + Nginx + `pg_dump` · LBank/Binance/Wallex/Tabdeal/CoinGecko, Iranian payment gateways, SMS and Telegram Bot API.
+
+### 🏗️ Architecture
+
+```mermaid
+flowchart TD
+  A[Browser / Mobile] --> B[Nginx + TLS]
+  B --> C[Express]
+  C --> D[helmet · cookies · variant · session · csrf]
+  D --> E{Route layer}
+  E -->|SSR| F[pages / mobile / admin views]
+  E --> G[Service layer]
+  G --> H[(PostgreSQL)]
+  G --> I[Price pipeline]
+  G --> J[Gateways · SMS · Telegram]
+```
+
+More: [docs/architecture.md](docs/architecture.md)
+
+### 🚀 Quick start
+
+```bash
+git clone git@github.com:mamadmari/saraf.git && cd saraf
+cp .env.example .env      # fill DATABASE_URL, SESSION_SECRET, ADMIN_PATH, ...
+npm install
+npm run migrate
+npm start                 # GET /health
+```
+
+### 📚 Documentation
+
+[docs/README.md](docs/README.md) — architecture, flows, database, API, security, operations and the mobile app, all bilingual.
+
+---
+
+## 📄 مجوز / License
+
+مخزن خصوصی و اختصاصی است؛ انتشار، بازتوزیع یا استفادهٔ تجاری کد بدون اجازهٔ کتبی مالک مجاز نیست.
+
+Private and proprietary. Redistribution or commercial use without written permission of the owner is not allowed.
