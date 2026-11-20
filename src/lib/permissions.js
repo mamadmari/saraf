@@ -20,14 +20,18 @@ const PERMISSIONS = {
   deliver_desk: 'ثبت تحویل و هش تراکنش سفارش‌ها',
   inquiry_card: 'استعلام کارت و شبا',
   send_sms: 'ارسال پیامک به کاربران',
-  view_sales_cost: 'دیدن بهای تمام‌شده و کارمزد سفارش‌ها'
+  view_sales_cost: 'دیدن بهای تمام‌شده و کارمزد سفارش‌ها',
+  finance_review2: 'تایید دوم برداشت‌ها (اپراتور دوم)',
+  finance_pay: 'پرداخت برداشت‌ها از حساب بانکی',
+  crm_view: 'مشاهده پرونده مشتریان (CRM)',
+  crm_manage: 'مدیریت CRM: یادداشت، وظیفه و برچسب'
 };
 
 const ROLE_PERMISSIONS = {
   superadmin: ['*'],
   admin: ['*'],
-  finance: ['view_reports', 'approve_deposits', 'approve_withdrawals', 'view_full_phone', 'adjust_wallet', 'inquiry_card', 'view_sales_cost'],
-  support: ['view_reports', 'review_kyc', 'inquiry_card']
+  finance: ['view_reports', 'approve_deposits', 'approve_withdrawals', 'view_full_phone', 'adjust_wallet', 'inquiry_card', 'view_sales_cost', 'finance_review2', 'finance_pay', 'crm_view'],
+  support: ['view_reports', 'review_kyc', 'inquiry_card', 'crm_view', 'crm_manage']
 };
 
 function can(user, permission) {

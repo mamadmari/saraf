@@ -34,6 +34,8 @@
 | امنیت | Helmet + CSP، CSRF دوگانه (کوکی + سشن، با پشتیبانی سشن ادمین)، سشن هش‌شده، TOTP، مسیر مخفی ادمین، IP allowlist، Audit Log |
 | اپ موبایل | ساب‌دامین `m.`، شناسایی خودکار دستگاه، تم روشن/تاریک، انتخابگر رمزارز با لوگو، ناوبری پایین، کارت‌های بانکی نامحدود |
 | اطلاع‌رسانی | اعلان درون‌برنامه‌ای، تلگرام و پیامک — `services/notify.js`, `services/telegram.js` |
+| حسابداری | تایید دوم برداشت توسط اپراتور دیگر، صف پرداخت واحد مالی، پرداخت از حساب بانکی با کد پیگیری، صورت حساب و خروجی CSV — `routes/admin_finance.js` |
+| CRM | پروندهٔ ۳۶۰ درجه مشتری، بخش‌بندی و فیلتر، یادداشت داخلی، برچسب و وظایف پیگیری — `routes/admin_crm.js` |
 
 ### 🧰 پشتهٔ فناوری
 
@@ -128,6 +130,7 @@ npm run dev                 # با --watch
 | [docs/security.md](docs/security.md) | کنترل‌های امنیتی و چک‌لیست |
 | [docs/operations.md](docs/operations.md) | استقرار، PM2، Nginx، بکاپ، گیت |
 | [docs/mobile.md](docs/mobile.md) | اپ موبایل و سیستم دو نسخه‌ای |
+| [docs/admin-finance-crm.md](docs/admin-finance-crm.md) | حسابداری دو‌مرحله‌ای و CRM پنل مدیریت |
 
 ### 🛡️ امنیت
 
@@ -153,6 +156,8 @@ A server-rendered cryptocurrency exchange with **two UI variants** (desktop web 
 | Security | Helmet + CSP, double-submit CSRF (with admin-session support), hashed sessions, TOTP, secret admin path, IP allowlist, audit log |
 | Mobile app | `m.` subdomain, device detection, light/dark theme, coin picker with logos, bottom nav, unlimited bank cards |
 | Notifications | In-app, Telegram and SMS (`services/notify.js`, `services/telegram.js`) |
+| Accounting | Second-operator approval, finance payout queue, bank-source payment with reference, statements and CSV export (`routes/admin_finance.js`) |
+| CRM | Customer 360, segmentation and filters, internal notes, tags and follow-up tasks (`routes/admin_crm.js`) |
 
 ### 🧰 Tech stack
 

@@ -1,0 +1,106 @@
+<%- include('../../partials/admin_head') %>
+<% var isIrt = row.symbol === 'IRT'; var fmt = function (v) { return isIrt ? helpers.fa(v, 0) + ' تومان' : helpers.fixed(v, row.decimals) + ' ' + row.symbol; }; %>
+
+<div class="card mb2">
+  <div class="between mb2">
+    <b>درخواست برداشت #<%= row.id %></b>
+    <div class="row" style="gap:6px">
+      <% if (row.stage === 'op2') { %><span class="badge warning">در انتظار تایید دوم</span><% } %>
+      <% if (row.stage === 'payable') { %><span class="badge info">آماده پرداخت</span><% } %>
+      <% if (row.stage === 'paid') { %><span class="badge success">پرداخت شده</span><% } %>
+      <% if (row.stage === 'rejected') { %><span class="badge danger">رد شده</span><% } %>
+      <a class="btn btn-sm" href="/admin/crm/user/<%= row.user_id %>">پرونده مشتری</a>
+      <a class="btn btn-sm" href="/admin/withdrawals?status=<%= row.status %>">فهرست برداشت‌ها</a>
+    </div>
+  </div>
+
+  <div class="detail-grid">
+    <div class="item"><span class="tiny muted">کاربر</span><b><%= row.full_name || '—' %></b></div>
+    <div class="item"><span class="tiny muted">کد ملی</span><b class="ltr"><%= row.national_id || '—' %></b></div>
+    <div class="item"><span class="tiny muted">شماره موبایل</span><b class="ltr"><%= row.phone || '—' %></b></div>
+    <div class="item"><span class="tiny muted">سایت</span><b>صرافی صراف</b></div>
+    <div class="item"><span class="tiny muted">گروه / رتبه</span><b><%= row.group_name || 'بدون گروه' %> · سطح <%= helpers.fa(row.level, 0) %></b></div>
+    <div class="item"><span class="tiny muted">زمان درخواست</span><b class="num"><%= helpers.faDateTime(row.created_at) %></b></div>
+    <div class="item"><span class="tiny muted">شماره شبا</span><b class="ltr" style="word-break:break-all"><%= row.iban || '—' %></b></div>
+    <div class="item"><span class="tiny muted">شماره کارت</span><b class="ltr"><%= row.card_number || '—' %></b></div>
+    <div class="item"><span class="tiny muted">بانک مقصد</span><b><%= row.bank_name || '—' %></b></div>
+    <div class="item"><span class="tiny muted">مبلغ کل درخواستی</span><b class="num"><%= fmt(row.amount) %></b></div>
+    <div class="item"><span class="tiny muted">کارمزد</span><b class="num"><%= fmt(row.fee || 0) %></b></div>
+    <div class="item"><span class="tiny muted">مبلغ قابل واریز</span><b class="num"><%= fmt(row.net_amount || row.amount) %></b></div>
+    <div class="item"><span class="tiny muted">تاییدکننده اول</span><b><%= row.first_admin_name || '—' %></b></div>
+    <div class="item"><span class="tiny muted">زمان تایید اول</span><b class="num"><%= row.first_approved_at ? helpers.faDateTime(row.first_approved_at) : '—' %></b></div>
+    <div class="item"><span class="tiny muted">تاییدکننده دوم</span><b><%= row.second_admin_name || '—' %></b></div>
+    <div class="item"><span class="tiny muted">زمان تایید دوم</span><b class="num"><%= row.second_approved_at ? helpers.faDateTime(row.second_approved_at) : '—' %></b></div>
+    <div class="item"><span class="tiny muted">حساب بانکی مبدأ</span><b><%= row.company_bank_title ? row.company_bank_title + (row.company_bank_iban ? ' (' + row.company_bank_iban + ')' : '') : '—' %></b></div>
+    <div class="item"><span class="tiny muted">کد پیگیری پرداخت</span><b class="ltr"><%= row.payment_ref || '—' %></b></div>
+    <div class="item"><span class="tiny muted">پرداخت‌کننده</span><b><%= row.paid_by_name || '—' %><% if (row.paid_at) { %> · <span class="num"><%= helpers.faDateTime(row.paid_at) %></span><% } %></b></div>
+  </div>
+
+  <% if (row.reject_reason || row.admin_note) { %>
+    <div class="flash info mt2">یادداشت: <%= row.reject_reason || row.admin_note %><% if (row.reject_stage) { %> (مرحله: <%= row.reject_stage %>)<% } %></div>
+  <% } %>
+</div>
+
+<div class="grid grid-2 mb2">
+  <div class="card">
+    <b>اقدام</b>
+    <% if (row.stage === 'op2') { %>
+      <p class="tiny muted">این درخواست توسط اپراتور اول تایید شده است. صحت شبا، نام صاحب حساب و مبلغ را کنترل کنید.</p>
+      <form method="post" action="/admin/finance/withdrawals/<%= row.id %>/approve2" class="mt2">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="form-group"><label>یادداشت تایید (اختیاری)</label><input name="note" placeholder="مثلاً: شبا و نام تطبیق داده شد"></div>
+        <button class="btn btn-primary" type="submit">تایید دوم و ارسال به واحد مالی</button>
+      </form>
+      <hr class="sep">
+      <form method="post" action="/admin/finance/withdrawals/<%= row.id %>/reject">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="form-group"><label>دلیل رد (الزامی)</label><input name="note" required placeholder="مثلاً: نام صاحب شبا با کاربر یکسان نیست"></div>
+        <button class="btn btn-sm" type="submit" style="color:#d9534f" data-confirm="درخواست رد شود؟ مبلغ به کیف پول کاربر بازمی‌گردد.">رد درخواست</button>
+      </form>
+    <% } else if (row.stage === 'payable') { %>
+      <p class="tiny muted">درخواست تایید دوم شده است. پرداخت را از یکی از حساب‌های بانکی متصل انجام دهید و کد پیگیری را ثبت کنید.</p>
+      <% if (!accounts.length) { %>
+        <div class="flash error mt2">هیچ حساب بانکی فعالی ثبت نشده است. ابتدا از بخش حسابداری سایت حساب اضافه کنید.</div>
+      <% } %>
+      <form method="post" action="/admin/finance/withdrawals/<%= row.id %>/pay" class="mt2">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="form-group"><label>حساب بانکی مبدأ</label>
+          <select name="company_bank_account_id" required>
+            <option value="">انتخاب کنید…</option>
+            <% accounts.forEach(function (a) { %><option value="<%= a.id %>"><%= a.title %><%= a.bank_name ? ' - ' + a.bank_name : '' %><%= a.iban ? ' - ' + a.iban : '' %></option><% }); %>
+          </select>
+        </div>
+        <div class="form-group"><label>کد پیگیری / شماره تراکنش</label><input name="payment_ref" required class="ltr" placeholder="شماره پیگیری بانک"></div>
+        <div class="form-group"><label>یادداشت (اختیاری)</label><input name="note"></div>
+        <button class="btn btn-primary" type="submit" data-confirm="پرداخت انجام شده و کد پیگیری درست است؟">ثبت پرداخت و بستن درخواست</button>
+      </form>
+      <hr class="sep">
+      <form method="post" action="/admin/finance/withdrawals/<%= row.id %>/reject">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="form-group"><label>دلیل رد (الزامی)</label><input name="note" required></div>
+        <button class="btn btn-sm" type="submit" style="color:#d9534f" data-confirm="درخواست رد شود؟">رد درخواست</button>
+      </form>
+    <% } else { %>
+      <div class="empty">این درخواست در وضعیت «<%= row.stage === 'paid' ? 'پرداخت شده' : 'رد شده' %>» است و اقدام دیگری لازم ندارد.</div>
+    <% } %>
+  </div>
+
+  <div class="card">
+    <b>تاریخچه بررسی</b>
+    <div class="table-wrap mt2"><table class="table">
+      <thead><tr><th>#</th><th>مرحله</th><th>اقدام</th><th>ادمین</th><th>یادداشت</th><th>زمان</th></tr></thead>
+      <tbody>
+      <% reviews.forEach(function (r) { %>
+        <tr><td class="num tiny"><%= r.id %></td>
+          <td class="tiny"><%= ({ op1: 'اپراتور اول', op2: 'اپراتور دوم', finance: 'واحد مالی' })[r.stage] || r.stage %></td>
+          <td><span class="badge <%= r.action === 'reject' ? 'danger' : (r.action === 'pay' ? 'success' : 'info') %>"><%= ({ approve: 'تایید', reject: 'رد', pay: 'پرداخت' })[r.action] || r.action %></span></td>
+          <td class="tiny"><%= r.admin_name || '—' %></td>
+          <td class="tiny muted"><%= r.note || '—' %></td>
+          <td class="tiny muted num"><%= helpers.faDateTime(r.created_at) %></td></tr>
+      <% }); %>
+      <% if (!reviews.length) { %><tr><td colspan="6"><div class="empty">هنوز بررسی ثبت نشده است.</div></td></tr><% } %>
+      </tbody>
+    </table></div>
+  </div>
+</div>
+<%- include('../../partials/admin_foot') %>

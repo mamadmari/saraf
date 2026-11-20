@@ -1,0 +1,55 @@
+<%- include('../../partials/admin_head') %>
+<div class="card mb2">
+  <div class="between mb2"><b>حساب‌های بانکی</b><a class="btn btn-sm" href="/admin/accounting">تنظیم و همگام‌سازی حساب‌ها</a></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>#</th><th>عنوان</th><th>بانک</th><th>شبا</th><th>سرویس</th><th>وضعیت</th><th>آخرین همگام‌سازی</th></tr></thead>
+    <tbody>
+    <% accounts.forEach(function (b) { %>
+      <tr><td class="num tiny"><%= b.id %></td><td><%= b.title %></td><td class="tiny"><%= b.bank_name || '—' %></td>
+        <td class="ltr tiny"><%= b.iban || '—' %></td><td class="tiny"><%= b.provider || '—' %></td>
+        <td><span class="badge <%= b.enabled ? 'success' : 'info' %>"><%= b.enabled ? 'فعال' : 'غیرفعال' %></span></td>
+        <td class="tiny muted"><%= b.last_sync_at ? helpers.relative(b.last_sync_at) : '—' %></td></tr>
+    <% }); %>
+    <% if (!accounts.length) { %><tr><td colspan="7"><div class="empty">حسابی ثبت نشده است.</div></td></tr><% } %>
+    </tbody>
+  </table></div>
+</div>
+
+<div class="card mb2">
+  <form method="get" action="/admin/finance/bank" class="form-row" style="align-items:flex-end;gap:8px;flex-wrap:wrap">
+    <div class="form-group" style="margin:0"><label>حساب</label><select name="account">
+      <option value="">همه حساب‌ها</option>
+      <% accounts.forEach(function (b) { %><option value="<%= b.id %>" <%= Number(filters.account) === Number(b.id) ? 'selected' : '' %>><%= b.title %></option><% }); %>
+    </select></div>
+    <div class="form-group" style="margin:0"><label>از تاریخ</label><input name="from" value="<%= filters.from %>" class="ltr" placeholder="YYYY-MM-DD"></div>
+    <div class="form-group" style="margin:0"><label>تا تاریخ</label><input name="to" value="<%= filters.to %>" class="ltr" placeholder="YYYY-MM-DD"></div>
+    <button class="btn btn-sm btn-primary" type="submit">فیلتر</button>
+    <a class="btn btn-sm" href="/admin/finance/bank">حذف فیلتر</a>
+  </form>
+</div>
+
+<div class="kpi mb2">
+  <div class="stat"><div class="label">مجموع ورودی</div><div class="value num up"><%= helpers.fa(totals.inSum, 0) %></div><div class="tiny muted">تومان</div></div>
+  <div class="stat"><div class="label">مجموع خروجی</div><div class="value num down"><%= helpers.fa(totals.outSum, 0) %></div><div class="tiny muted">تومان</div></div>
+  <div class="stat"><div class="label">تعداد تراکنش</div><div class="value num"><%= helpers.fa(totals.count, 0) %></div><div class="tiny muted">ردیف</div></div>
+</div>
+
+<div class="card flush">
+  <div class="box-head" style="padding:11px 14px;margin:0"><span>صورت حساب بانکی</span><span class="tiny muted">پرداخت برداشت‌ها به‌صورت خودکار اینجا ثبت می‌شود</span></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>#</th><th>تاریخ</th><th>حساب</th><th>نوع</th><th>مبلغ</th><th>کد پیگیری</th><th>شرح</th><th>وضعیت</th></tr></thead>
+    <tbody>
+    <% rows.forEach(function (t) { %>
+      <tr><td class="num tiny"><%= t.id %></td><td class="tiny num"><%= helpers.faDate(t.tx_date) %></td>
+        <td class="tiny"><%= t.account_title || '—' %><div class="tiny muted ltr"><%= t.account_iban || '' %></div></td>
+        <td><span class="badge <%= t.direction === 'in' ? 'success' : 'info' %>"><%= t.direction === 'in' ? 'ورودی' : 'خروجی' %></span></td>
+        <td class="num"><%= helpers.fa(t.amount, 0) %></td>
+        <td class="ltr tiny"><%= t.ref || '—' %></td>
+        <td class="tiny muted"><%= t.description || '—' %></td>
+        <td class="tiny"><%= t.status || '—' %></td></tr>
+    <% }); %>
+    <% if (!rows.length) { %><tr><td colspan="8"><div class="empty">تراکنشی در این بازه ثبت نشده است.</div></td></tr><% } %>
+    </tbody>
+  </table></div>
+</div>
+<%- include('../../partials/admin_foot') %>

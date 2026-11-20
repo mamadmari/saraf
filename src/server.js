@@ -138,6 +138,8 @@ app.use('/admin', require('./middleware/adminCounts'));
 app.use('/admin', require('./routes/admin_v2'));
 app.use('/admin', require('./routes/admin'));
 app.use('/admin', require('./routes/admin_ui'));
+app.use('/admin/finance', require('./routes/admin_finance'));
+app.use('/admin/crm', require('./routes/admin_crm'));
 
 app.get('/health', async (req, res) => {
   try {

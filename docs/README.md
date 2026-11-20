@@ -19,6 +19,7 @@
 | [security.md](security.md) | کنترل‌های امنیتی، سناریوهای تهدید، چک‌لیست و کارهای باقی‌مانده |
 | [operations.md](operations.md) | استقرار (PM2/Nginx)، متغیرهای محیطی، بکاپ، مایگریشن، گردش‌کار گیت، عیب‌یابی |
 | [mobile.md](mobile.md) | اپ موبایل: تشخیص دستگاه، تم، انتخابگر رمزارز، الگوها، نکات UI |
+| [admin-finance-crm.md](admin-finance-crm.md) | بخش حسابداری (تایید دوم + پرداخت) و CRM داخل پنل مدیریت |
 
 ### قراردادهای پروژه
 
@@ -46,6 +47,7 @@ This folder is the technical reference for the project. Every document opens wit
 | [security.md](security.md) | Security controls, threat scenarios, checklist and open items |
 | [operations.md](operations.md) | Deployment (PM2/Nginx), environment variables, backups, migrations, git workflow, troubleshooting |
 | [mobile.md](mobile.md) | Mobile app: device detection, theme, coin picker, templates, UI notes |
+| [admin-finance-crm.md](admin-finance-crm.md) | Admin finance workspace (second approval + payout) and CRM |
 
 ### Conventions
 

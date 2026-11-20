@@ -1,0 +1,137 @@
+<%- include('../../partials/admin_head') %>
+<% var money = function (w) { return w.symbol === 'IRT' ? helpers.fa(w.amount, 0) + ' تومان' : helpers.fixed(w.amount, w.decimals) + ' ' + w.symbol; }; %>
+<% var stageFa = { op1: 'اپراتور اول', op2: 'در انتظار تایید دوم', payable: 'آماده پرداخت', paid: 'پرداخت شده', rejected: 'رد شده' }; %>
+
+<div class="kpi mb2">
+  <a class="stat" href="/admin/finance/queue?stage=op2" style="text-decoration:none;color:inherit">
+    <div class="label">در انتظار تایید دوم</div>
+    <div class="value num"><%= helpers.fa(totals.review2, 0) %></div>
+    <div class="tiny muted"><%= helpers.fa(totals.review2Sum, 0) %> تومان</div>
+  </a>
+  <a class="stat" href="/admin/finance/queue?stage=payable" style="text-decoration:none;color:inherit">
+    <div class="label">آماده پرداخت</div>
+    <div class="value num"><%= helpers.fa(totals.payable, 0) %></div>
+    <div class="tiny muted"><%= helpers.fa(totals.payableSum, 0) %> تومان</div>
+  </a>
+  <div class="stat">
+    <div class="label">پرداخت امروز</div>
+    <div class="value num up"><%= helpers.fa(totals.paidToday, 0) %></div>
+    <div class="tiny muted"><%= helpers.fa(totals.paidTodaySum, 0) %> تومان</div>
+  </div>
+  <div class="stat">
+    <div class="label">مجموع پرداخت‌ها</div>
+    <div class="value num"><%= helpers.fa(totals.paidAll, 0) %></div>
+    <div class="tiny muted"><%= helpers.fa(totals.paidAllSum, 0) %> تومان</div>
+  </div>
+</div>
+
+<div class="grid grid-2 mb2">
+  <div class="card flush">
+    <div class="box-head" style="padding:11px 14px;margin:0">
+      <span>صف تایید دوم</span>
+      <a class="btn btn-sm" href="/admin/finance/queue?stage=op2">همه</a>
+    </div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>#</th><th>کاربر</th><th>مبلغ</th><th>شبا</th><th></th></tr></thead>
+      <tbody>
+      <% queueRows.forEach(function (w) { %>
+        <tr>
+          <td class="num tiny"><%= w.id %></td>
+          <td class="right"><a href="/admin/crm/user/<%= w.user_id %>"><b><%= w.full_name || w.phone %></b></a><div class="tiny muted ltr"><%= w.phone %></div></td>
+          <td class="num"><b><%= money(w) %></b></td>
+          <td class="ltr tiny" style="max-width:140px;word-break:break-all"><%= w.iban || '—' %></td>
+          <td><a class="btn btn-sm btn-primary" href="/admin/finance/withdrawals/<%= w.id %>">بررسی</a></td>
+        </tr>
+      <% }); %>
+      <% if (!queueRows.length) { %><tr><td colspan="5"><div class="empty">درخواستی در صف تایید دوم نیست.</div></td></tr><% } %>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="card flush">
+    <div class="box-head" style="padding:11px 14px;margin:0">
+      <span>آماده پرداخت (واحد مالی)</span>
+      <a class="btn btn-sm" href="/admin/finance/queue?stage=payable">همه</a>
+    </div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>#</th><th>کاربر</th><th>مبلغ</th><th>تایید دوم</th><th></th></tr></thead>
+      <tbody>
+      <% payableRows.forEach(function (w) { %>
+        <tr>
+          <td class="num tiny"><%= w.id %></td>
+          <td class="right"><b><%= w.full_name || w.phone %></b><div class="tiny muted ltr"><%= w.phone %></div></td>
+          <td class="num"><b><%= money(w) %></b></td>
+          <td class="tiny muted"><%= w.second_admin_name || '—' %></td>
+          <td><a class="btn btn-sm btn-primary" href="/admin/finance/withdrawals/<%= w.id %>">پرداخت</a></td>
+        </tr>
+      <% }); %>
+      <% if (!payableRows.length) { %><tr><td colspan="5"><div class="empty">درخواستی آماده پرداخت نیست.</div></td></tr><% } %>
+      </tbody>
+    </table></div>
+  </div>
+</div>
+
+<div class="grid grid-2 mb2">
+  <div class="card flush">
+    <div class="box-head" style="padding:11px 14px;margin:0">
+      <span>آخرین پرداخت‌ها</span>
+      <a class="btn btn-sm" href="/admin/finance/payments">گزارش کامل</a>
+    </div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>#</th><th>کاربر</th><th>مبلغ</th><th>حساب مبدأ</th><th>کد پیگیری</th><th>زمان</th></tr></thead>
+      <tbody>
+      <% lastPaid.forEach(function (w) { %>
+        <tr>
+          <td class="num tiny"><a href="/admin/finance/withdrawals/<%= w.id %>"><%= w.id %></a></td>
+          <td class="tiny"><%= w.full_name || w.phone %></td>
+          <td class="num"><%= money(w) %></td>
+          <td class="tiny muted"><%= w.company_bank_title || '—' %></td>
+          <td class="ltr tiny"><%= w.payment_ref || '—' %></td>
+          <td class="tiny muted num"><%= w.paid_at ? helpers.faDateTime(w.paid_at) : '—' %></td>
+        </tr>
+      <% }); %>
+      <% if (!lastPaid.length) { %><tr><td colspan="6"><div class="empty">پرداختی ثبت نشده است.</div></td></tr><% } %>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="card flush">
+    <div class="box-head" style="padding:11px 14px;margin:0">
+      <span>حساب‌های بانکی متصل</span>
+      <a class="btn btn-sm" href="/admin/finance/bank">صورت حساب</a>
+    </div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>عنوان</th><th>بانک</th><th>شبا</th><th>سرویس</th><th>آخرین همگام‌سازی</th></tr></thead>
+      <tbody>
+      <% accounts.forEach(function (b) { %>
+        <tr><td><%= b.title %></td><td class="tiny"><%= b.bank_name || '—' %></td>
+          <td class="ltr tiny"><%= b.iban || '—' %></td><td class="tiny"><%= b.provider || '—' %></td>
+          <td class="tiny muted"><%= b.last_sync_at ? helpers.relative(b.last_sync_at) : '—' %></td></tr>
+      <% }); %>
+      <% if (!accounts.length) { %><tr><td colspan="5"><div class="empty">حساب بانکی فعالی ثبت نشده است. از بخش حسابداری سایت حساب اضافه کنید.</div></td></tr><% } %>
+      </tbody>
+    </table></div>
+  </div>
+</div>
+
+<div class="card flush">
+  <div class="box-head" style="padding:11px 14px;margin:0"><span>آخرین رویدادهای بررسی</span><span class="tiny muted">هر تایید یا رد در جدول یادداشت می‌شود</span></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>#</th><th>برداشت</th><th>مرحله</th><th>اقدام</th><th>کاربر ادمین</th><th>یادداشت</th><th>زمان</th></tr></thead>
+    <tbody>
+    <% reviews.forEach(function (r) { %>
+      <tr>
+        <td class="num tiny"><%= r.id %></td>
+        <td class="tiny"><a href="/admin/finance/withdrawals/<%= r.withdrawal_id %>">#<%= r.withdrawal_id %></a></td>
+        <td class="tiny"><%= stageFa[r.stage] || r.stage %></td>
+        <td><span class="badge <%= r.action === 'reject' ? 'danger' : (r.action === 'pay' ? 'success' : 'info') %>"><%= r.action === 'reject' ? 'رد' : (r.action === 'pay' ? 'پرداخت' : 'تایید') %></span></td>
+        <td class="tiny"><%= r.admin_name || '—' %></td>
+        <td class="tiny muted"><%= r.note || '—' %></td>
+        <td class="tiny muted num"><%= helpers.faDateTime(r.created_at) %></td>
+      </tr>
+    <% }); %>
+    <% if (!reviews.length) { %><tr><td colspan="7"><div class="empty">هنوز رویدادی ثبت نشده است.</div></td></tr><% } %>
+    </tbody>
+  </table></div>
+</div>
+<%- include('../../partials/admin_foot') %>

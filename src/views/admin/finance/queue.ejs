@@ -1,0 +1,56 @@
+<%- include('../../partials/admin_head') %>
+<% var money = function (w) { return w.symbol === 'IRT' ? helpers.fa(w.amount, 0) + ' تومان' : helpers.fixed(w.amount, w.decimals) + ' ' + w.symbol; }; %>
+
+<div class="card mb2">
+  <div class="tabs-line mb2">
+    <a href="/admin/finance/queue?stage=op2" class="<%= stage === 'op2' ? 'active' : '' %>">در انتظار تایید دوم</a>
+    <a href="/admin/finance/queue?stage=payable" class="<%= stage === 'payable' ? 'active' : '' %>">آماده پرداخت</a>
+    <a href="/admin/finance/queue?stage=all" class="<%= stage === 'all' ? 'active' : '' %>">همه</a>
+  </div>
+  <form method="get" action="/admin/finance/queue" class="form-row" style="align-items:flex-end;gap:8px;flex-wrap:wrap">
+    <input type="hidden" name="stage" value="<%= stage %>">
+    <div class="form-group" style="margin:0;min-width:220px"><label>جستجو</label><input name="q" value="<%= filters.q %>" placeholder="کد برداشت، نام، موبایل، کد ملی، شبا، کارت یا کد پیگیری"></div>
+    <div class="form-group" style="margin:0"><label>از تاریخ</label><input name="from" value="<%= filters.from %>" class="ltr" placeholder="YYYY-MM-DD"></div>
+    <div class="form-group" style="margin:0"><label>تا تاریخ</label><input name="to" value="<%= filters.to %>" class="ltr" placeholder="YYYY-MM-DD"></div>
+    <button class="btn btn-sm btn-primary" type="submit">فیلتر</button>
+    <a class="btn btn-sm" href="/admin/finance/queue?stage=<%= stage %>">حذف فیلتر</a>
+  </form>
+</div>
+
+<div class="card flush">
+  <div class="box-head" style="padding:11px 14px;margin:0">
+    <span>لیست درخواست‌ها</span>
+    <span class="tiny muted"><%= helpers.fa((rows || []).length, 0) %> درخواست</span>
+  </div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr>
+      <th>#</th><th>زمان درخواست</th><th>کاربر</th><th>کد ملی</th><th>مبلغ</th><th>شبا</th><th>کارت</th><th>مرحله</th><th>وضعیت</th><th></th>
+    </tr></thead>
+    <tbody>
+    <% rows.forEach(function (w) { %>
+      <tr>
+        <td class="num tiny"><%= w.id %></td>
+        <td class="tiny muted num"><%= helpers.faDateTime(w.created_at) %></td>
+        <td class="right"><a href="/admin/crm/user/<%= w.user_id %>"><b><%= w.full_name || w.phone %></b></a><div class="tiny muted ltr"><%= w.phone %></div></td>
+        <td class="ltr tiny"><%= w.national_id || '—' %></td>
+        <td class="num"><b><%= money(w) %></b><% if (Number(w.fee) > 0) { %><div class="tiny muted">کارمزد: <%= w.symbol === 'IRT' ? helpers.fa(w.fee, 0) : helpers.fixed(w.fee, w.decimals) %></div><% } %></td>
+        <td class="ltr tiny" style="max-width:170px;word-break:break-all"><%= w.iban || '—' %></td>
+        <td class="ltr tiny"><%= w.card_number || '—' %></td>
+        <td class="tiny">
+          <% if (w.stage === 'op2') { %><span class="badge warning">تایید دوم</span><% } %>
+          <% if (w.stage === 'payable') { %><span class="badge info">آماده پرداخت</span><% } %>
+          <% if (w.stage === 'paid') { %><span class="badge success">پرداخت شده</span><% } %>
+          <% if (w.stage === 'rejected') { %><span class="badge danger">رد شده</span><% } %>
+        </td>
+        <td class="tiny">
+          <span class="badge <%= w.status === 'done' ? 'success' : (w.status === 'rejected' ? 'danger' : 'info') %>"><%= helpers.statusFa(w.status) %></span>
+          <% if (w.first_admin_name) { %><div class="tiny muted">اپراتور ۱: <%= w.first_admin_name %></div><% } %>
+        </td>
+        <td><a class="btn btn-sm btn-primary" href="/admin/finance/withdrawals/<%= w.id %>">مشاهده</a></td>
+      </tr>
+    <% }); %>
+    <% if (!rows.length) { %><tr><td colspan="10"><div class="empty">موردی با این فیلتر پیدا نشد.</div></td></tr><% } %>
+    </tbody>
+  </table></div>
+</div>
+<%- include('../../partials/admin_foot') %>

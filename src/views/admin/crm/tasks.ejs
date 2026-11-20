@@ -1,0 +1,61 @@
+<%- include('../../partials/admin_head') %>
+<div class="grid grid-2 mb2">
+  <div class="card">
+    <b>وظیفه جدید</b>
+    <form method="post" action="/admin/crm/tasks" class="mt2">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="back" value="/admin/crm/tasks">
+      <div class="form-group"><label>عنوان</label><input name="title" required placeholder="مثلاً: پیگیری واریز کاربر"></div>
+      <div class="form-row" style="gap:8px;flex-wrap:wrap">
+        <div class="form-group" style="margin:0"><label>نوع</label><select name="kind">
+          <option value="followup">پیگیری</option><option value="kyc">احراز هویت</option><option value="payment">مالی</option><option value="call">تماس</option><option value="other">سایر</option>
+        </select></div>
+        <div class="form-group" style="margin:0"><label>اولویت</label><select name="priority"><option value="1">کم</option><option value="2" selected>معمولی</option><option value="3">فوری</option></select></div>
+        <div class="form-group" style="margin:0"><label>سررسید</label><input name="due_at" class="ltr" placeholder="YYYY-MM-DD"></div>
+        <div class="form-group" style="margin:0"><label>مسئول</label><select name="assignee_id"><% staff.forEach(function (s) { %><option value="<%= s.id %>" <%= s.id === currentUser.id ? 'selected' : '' %>><%= s.full_name || s.phone %></option><% }); %></select></div>
+      </div>
+      <div class="form-group"><label>شناسه کاربر (اختیاری)</label><input name="user_id" class="ltr" placeholder="مثلاً 6"></div>
+      <div class="form-group"><label>توضیح</label><textarea name="body" rows="2"></textarea></div>
+      <button class="btn btn-primary" type="submit">ثبت وظیفه</button>
+    </form>
+  </div>
+</div>
+
+<div class="card mb2">
+  <div class="tabs-line mb2">
+    <a href="/admin/crm/tasks?status=open" class="<%= status === 'open' ? 'active' : '' %>">باز</a>
+    <a href="/admin/crm/tasks?status=done" class="<%= status === 'done' ? 'active' : '' %>">انجام‌شده</a>
+    <a href="/admin/crm/tasks?status=all" class="<%= status === 'all' ? 'active' : '' %>">همه</a>
+  </div>
+  <form method="get" action="/admin/crm/tasks" class="form-row" style="align-items:flex-end;gap:8px;flex-wrap:wrap">
+    <input type="hidden" name="status" value="<%= status %>">
+    <div class="form-group" style="margin:0;min-width:240px"><label>جستجو</label><input name="q" value="<%= filters.q %>" placeholder="عنوان، توضیح، نام یا موبایل کاربر"></div>
+    <button class="btn btn-sm btn-primary" type="submit">جستجو</button>
+  </form>
+</div>
+
+<div class="card flush">
+  <div class="box-head" style="padding:11px 14px;margin:0"><span>لیست وظایف</span><span class="tiny muted"><%= helpers.fa(rows.length, 0) %> ردیف</span></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>#</th><th>عنوان</th><th>کاربر</th><th>مسئول</th><th>سررسید</th><th>اولویت</th><th>وضعیت</th><th></th></tr></thead>
+    <tbody>
+    <% rows.forEach(function (t) { var overdue = t.status === 'open' && t.due_at && new Date(t.due_at) < new Date(); %>
+      <tr>
+        <td class="num tiny"><%= t.id %></td>
+        <td><b><%= t.title %></b><div class="tiny muted"><%= ({ followup: 'پیگیری', kyc: 'احراز هویت', payment: 'مالی', call: 'تماس', other: 'سایر' })[t.kind] || t.kind %><% if (t.body) { %> · <%= t.body %><% } %></div></td>
+        <td class="tiny"><% if (t.user_id) { %><a href="/admin/crm/user/<%= t.user_id %>"><%= t.full_name || t.phone %></a><% } else { %>—<% } %></td>
+        <td class="tiny"><%= t.assignee_name || '—' %></td>
+        <td class="tiny num <%= overdue ? 'down' : 'muted' %>"><%= t.due_at ? helpers.faDate(t.due_at) : '—' %></td>
+        <td class="tiny"><%= ['', 'کم', 'معمولی', 'فوری'][t.priority] || t.priority %></td>
+        <td><span class="badge <%= t.status === 'done' ? 'success' : 'warning' %>"><%= t.status === 'done' ? 'انجام‌شده' : 'باز' %></span></td>
+        <td class="row" style="gap:4px">
+          <% if (t.status === 'open') { %><form method="post" action="/admin/crm/tasks/<%= t.id %>/done" class="inline-form"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm" type="submit">انجام شد</button></form><% } %>
+          <form method="post" action="/admin/crm/tasks/<%= t.id %>/delete" class="inline-form"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm" type="submit" data-confirm="حذف شود؟">حذف</button></form>
+        </td>
+      </tr>
+    <% }); %>
+    <% if (!rows.length) { %><tr><td colspan="8"><div class="empty">وظیفه‌ای پیدا نشد.</div></td></tr><% } %>
+    </tbody>
+  </table></div>
+</div>
+<%- include('../../partials/admin_foot') %>

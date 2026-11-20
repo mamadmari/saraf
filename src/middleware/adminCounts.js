@@ -25,7 +25,10 @@ module.exports = async function adminCounts(req, res, next) {
            (SELECT COUNT(*)::int FROM tickets WHERE status = 'open') AS tickets,
            (SELECT COUNT(*)::int FROM users WHERE role <> 'system') AS users,
            (SELECT COUNT(*)::int FROM users u WHERE u.role <> 'system' AND u.created_at > now() - interval '30 days' AND NOT EXISTS (SELECT 1 FROM user_notes n WHERE n.user_id = u.id)) AS new_users,
-           (SELECT COUNT(*)::int FROM desk_orders WHERE status = 'pending' AND (note IS NULL OR note = '')) AS desk_no_note`
+           (SELECT COUNT(*)::int FROM desk_orders WHERE status = 'pending' AND (note IS NULL OR note = '')) AS desk_no_note,
+           (SELECT COUNT(*)::int FROM withdrawals WHERE stage = 'op2' AND status IN ('pending','approved')) AS finance_review2,
+           (SELECT COUNT(*)::int FROM withdrawals WHERE stage = 'payable') AS finance_payable,
+           (SELECT COUNT(*)::int FROM crm_tasks WHERE status = 'open' AND (due_at IS NULL OR due_at < NOW() + interval '2 days')) AS crm_tasks`
       );
       cache.at = Date.now();
     }

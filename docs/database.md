@@ -83,6 +83,8 @@ erDiagram
 | `payment_gateways` | Operational gateway configuration |
 | `api_keys` | Legacy table, no API-key product any more (kept for history) |
 | `referral_earnings` | Referral commission rows (`referrer_id`, `referee_id`, `trade_id`, `amount`) |
+| `withdrawal_reviews` | Audit trail of withdrawal reviews (`stage`: op1/op2/finance, `action`, `admin_id`, `note`, `meta`) |
+| `crm_tasks` | CRM follow-up tasks (`user_id`, `title`, `kind`, `priority`, `assignee_id`, `due_at`, `status`) |
 | `page_views` | Lightweight traffic counters |
 
 ## Migrations

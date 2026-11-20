@@ -467,16 +467,17 @@ router.post('/withdrawals/:id/review', requirePerm('approve_withdrawals'), async
           refType: 'withdrawal', refId: w.id, note: 'بازگشت برداشت رد شده'
         });
         await client.query(
-          "UPDATE withdrawals SET status = 'rejected', admin_id = $2, admin_note = $3, processed_at = NOW() WHERE id = $1",
+          "UPDATE withdrawals SET status = 'rejected', stage = 'rejected', reject_stage = 'op1', admin_id = $2, admin_note = $3, reject_reason = $3, processed_at = NOW() WHERE id = $1",
           [w.id, req.user.id, note]
         );
+        await client.query("INSERT INTO withdrawal_reviews (withdrawal_id, stage, action, admin_id, note) VALUES ($1, 'op1', 'reject', $2, $3)", [w.id, req.user.id, note]);
       });
       await notify.create(w.user_id, 'برداشت رد شد', 'درخواست برداشت شما رد و مبلغ به کیف پول بازگشت. ' + (note || ''), 'error');
     } else if (action === 'approve') {
-      await db.query(
-        "UPDATE withdrawals SET status = 'approved', admin_id = $2, admin_note = $3 WHERE id = $1",
-        [w.id, req.user.id, note]
-      );
+      await db.tx(async (client) => {
+        await client.query("UPDATE withdrawals SET status = 'approved', stage = 'op2', first_admin_id = $2, first_approved_at = NOW(), admin_id = $2, admin_note = $3 WHERE id = $1", [w.id, req.user.id, note]);
+        await client.query("INSERT INTO withdrawal_reviews (withdrawal_id, stage, action, admin_id, note) VALUES ($1, 'op1', 'approve', $2, $3)", [w.id, req.user.id, note]);
+      });
       await notify.create(w.user_id, 'برداشت تایید شد', 'درخواست برداشت شما تایید شد و در صف پرداخت قرار گرفت.', 'info');
     } else if (action === 'done') {
       await db.tx(async (client) => {
@@ -488,10 +489,11 @@ router.post('/withdrawals/:id/review', requirePerm('approve_withdrawals'), async
           refType: 'withdrawal', refId: w.id, note: txHash ? 'هش: ' + txHash : null
         });
         await client.query(
-          `UPDATE withdrawals SET status = 'done', admin_id = $2, admin_note = $3,
+          `UPDATE withdrawals SET status = 'done', stage = 'paid', paid_by = $2, paid_at = NOW(), admin_id = $2, admin_note = $3,
                   tx_hash = COALESCE($4, tx_hash), processed_at = NOW() WHERE id = $1`,
           [w.id, req.user.id, note, txHash]
         );
+        await client.query("INSERT INTO withdrawal_reviews (withdrawal_id, stage, action, admin_id, note) VALUES ($1, 'finance', 'pay', $2, $3)", [w.id, req.user.id, note]);
         await accounting.onWithdrawalPaid(client, { id: w.id, amount: w.amount, asset: w.symbol });
       });
       await notify.create(w.user_id, 'برداشت انجام شد', 'درخواست برداشت شما پرداخت شد.', 'success');

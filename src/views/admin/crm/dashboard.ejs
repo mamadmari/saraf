@@ -1,0 +1,75 @@
+<%- include('../../partials/admin_head') %>
+
+<div class="kpi mb2">
+  <a class="stat" href="/admin/crm/contacts" style="text-decoration:none;color:inherit"><div class="label">کل کاربران</div><div class="value num"><%= helpers.fa(counts.users, 0) %></div><div class="tiny muted"><%= helpers.fa(counts.new30, 0) %> نفر در ۳۰ روز</div></a>
+  <a class="stat" href="/admin/crm/contacts?sort=login" style="text-decoration:none;color:inherit"><div class="label">فعال ۷ روز اخیر</div><div class="value num up"><%= helpers.fa(counts.active7, 0) %></div><div class="tiny muted"><%= helpers.fa(counts.sleeping30, 0) %> غیرفعال ۳۰ روز</div></a>
+  <a class="stat" href="/admin/crm/contacts?kyc=pending" style="text-decoration:none;color:inherit"><div class="label">احراز هویت در انتظار</div><div class="value num"><%= helpers.fa(counts.kycPending, 0) %></div><div class="tiny muted"><%= helpers.fa(counts.kycApproved, 0) %> تاییدشده</div></a>
+  <a class="stat" href="/admin/tickets?status=open" style="text-decoration:none;color:inherit"><div class="label">تیکت باز</div><div class="value num"><%= helpers.fa(counts.tickets, 0) %></div><div class="tiny muted">پاسخ نداده</div></a>
+  <a class="stat" href="/admin/crm/tasks" style="text-decoration:none;color:inherit"><div class="label">وظایف پیگیری</div><div class="value num"><%= helpers.fa(counts.tasksOpen, 0) %></div><div class="tiny muted"><%= helpers.fa(counts.tasksOverdue, 0) %> سررسید گذشته</div></a>
+</div>
+
+<div class="card mb2">
+  <div class="between mb2"><b>بخش‌بندی سریع</b><span class="tiny muted">با کلیک، فهرست فیلترشده باز می‌شود</span></div>
+  <div class="form-row" style="gap:8px;flex-wrap:wrap">
+    <a class="btn btn-sm" href="/admin/crm/contacts">همه کاربران</a>
+    <a class="btn btn-sm" href="/admin/crm/contacts?kyc=approved">احراز هویت کامل</a>
+    <a class="btn btn-sm" href="/admin/crm/contacts?level=2">سطح ۲ (<%= helpers.fa(counts.level2, 0) %>)</a>
+    <a class="btn btn-sm" href="/admin/crm/contacts?has_irt=1&amp;sort=balance">دارای موجودی تومانی (<%= helpers.fa(counts.withIrt, 0) %>)</a>
+    <a class="btn btn-sm" href="/admin/crm/contacts?sort=login">آخرین ورود</a>
+    <a class="btn btn-sm" href="/admin/crm/contacts?kyc=pending">در انتظار احراز هویت</a>
+    <a class="btn btn-sm" href="/admin/users?newnote=1">بدون یادداشت (<%= helpers.fa(counts.noNote, 0) %>)</a>
+    <a class="btn btn-sm" href="/admin/crm/contacts?tag=پیگیری">برچسب «پیگیری»</a>
+  </div>
+</div>
+
+<div class="grid grid-2 mb2">
+  <div class="card flush">
+    <div class="box-head" style="padding:11px 14px;margin:0"><span>آخرین یادداشت‌ها</span><span class="tiny muted">ثبت‌شده توسط تیم</span></div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>کاربر</th><th>یادداشت</th><th>ثبت‌کننده</th><th>زمان</th></tr></thead>
+      <tbody>
+      <% recentNotes.forEach(function (n) { %>
+        <tr><td class="tiny"><a href="/admin/crm/user/<%= n.user_id %>"><b><%= n.user_name || n.user_phone || ('#' + n.user_id) %></b></a></td>
+          <td class="tiny muted" style="max-width:320px"><%= n.body %></td>
+          <td class="tiny"><%= n.admin_name || '—' %></td>
+          <td class="tiny muted num"><%= helpers.relative(n.created_at) %></td></tr>
+      <% }); %>
+      <% if (!recentNotes.length) { %><tr><td colspan="4"><div class="empty">یادداشتی ثبت نشده است.</div></td></tr><% } %>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="card flush">
+    <div class="box-head" style="padding:11px 14px;margin:0"><span>وظایف در انتظار</span><a class="btn btn-sm" href="/admin/crm/tasks">همه</a></div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>عنوان</th><th>کاربر</th><th>سررسید</th><th></th></tr></thead>
+      <tbody>
+      <% tasks.forEach(function (t) { var overdue = t.due_at && new Date(t.due_at) < new Date(); %>
+        <tr><td class="tiny"><b><%= t.title %></b><div class="tiny muted"><%= ({ followup: 'پیگیری', kyc: 'احراز هویت', payment: 'مالی', call: 'تماس', other: 'سایر' })[t.kind] || t.kind %></div></td>
+          <td class="tiny"><% if (t.user_id) { %><a href="/admin/crm/user/<%= t.user_id %>"><%= t.full_name || t.phone %></a><% } else { %>—<% } %></td>
+          <td class="tiny num <%= overdue ? 'down' : 'muted' %>"><%= t.due_at ? helpers.faDate(t.due_at) : '—' %></td>
+          <td><form method="post" action="/admin/crm/tasks/<%= t.id %>/done" class="inline-form"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm" type="submit">انجام شد</button></form></td></tr>
+      <% }); %>
+      <% if (!tasks.length) { %><tr><td colspan="4"><div class="empty">وظیفه‌ای باز نیست.</div></td></tr><% } %>
+      </tbody>
+    </table></div>
+  </div>
+</div>
+
+<div class="card flush">
+  <div class="box-head" style="padding:11px 14px;margin:0"><span>بیشترین موجودی تومانی</span><span class="tiny muted">۶ کاربر برتر</span></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>کاربر</th><th>موبایل</th><th>سطح</th><th>احراز هویت</th><th>موجودی (تومان)</th><th></th></tr></thead>
+    <tbody>
+    <% topUsers.forEach(function (u) { %>
+      <tr><td><a href="/admin/crm/user/<%= u.id %>"><b><%= u.full_name || u.phone %></b></a></td>
+        <td class="ltr tiny"><%= u.phone %></td><td class="tiny">سطح <%= helpers.fa(u.level, 0) %></td>
+        <td><span class="badge <%= u.kyc_status === 'approved' ? 'success' : (u.kyc_status === 'rejected' ? 'danger' : 'warning') %>"><%= KYC_LABEL[u.kyc_status] || u.kyc_status %></span></td>
+        <td class="num"><b><%= helpers.fa(u.available, 0) %></b></td>
+        <td><a class="btn btn-sm" href="/admin/crm/user/<%= u.id %>">پرونده</a></td></tr>
+    <% }); %>
+    <% if (!topUsers.length) { %><tr><td colspan="6"><div class="empty">داده‌ای برای نمایش نیست.</div></td></tr><% } %>
+    </tbody>
+  </table></div>
+</div>
+<%- include('../../partials/admin_foot') %>

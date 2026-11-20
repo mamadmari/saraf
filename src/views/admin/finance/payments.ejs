@@ -1,0 +1,39 @@
+<%- include('../../partials/admin_head') %>
+<div class="card mb2">
+  <form method="get" action="/admin/finance/payments" class="form-row" style="align-items:flex-end;gap:8px;flex-wrap:wrap">
+    <div class="form-group" style="margin:0;min-width:240px"><label>جستجو</label><input name="q" value="<%= filters.q %>" placeholder="کد برداشت، نام، موبایل، شبا یا کد پیگیری"></div>
+    <div class="form-group" style="margin:0"><label>از تاریخ پرداخت</label><input name="from" value="<%= filters.from %>" class="ltr" placeholder="YYYY-MM-DD"></div>
+    <div class="form-group" style="margin:0"><label>تا تاریخ</label><input name="to" value="<%= filters.to %>" class="ltr" placeholder="YYYY-MM-DD"></div>
+    <button class="btn btn-sm btn-primary" type="submit">فیلتر</button>
+    <a class="btn btn-sm" href="/admin/finance/payments">حذف فیلتر</a>
+    <a class="btn btn-sm" href="/admin/finance/payments.csv">خروجی CSV</a>
+  </form>
+</div>
+
+<div class="kpi mb2">
+  <div class="stat"><div class="label">تعداد پرداخت (فیلتر فعلی)</div><div class="value num"><%= helpers.fa(totals.count, 0) %></div><div class="tiny muted">درخواست</div></div>
+  <div class="stat"><div class="label">مجموع مبلغ</div><div class="value num"><%= helpers.fa(totals.sum, 0) %></div><div class="tiny muted">واحد ریالی (IRT)</div></div>
+</div>
+
+<div class="card flush">
+  <div class="box-head" style="padding:11px 14px;margin:0"><span>پرداخت‌های انجام‌شده</span><span class="tiny muted">حداکثر ۳۰۰ ردیف آخر</span></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>#</th><th>کاربر</th><th>مبلغ</th><th>شبا</th><th>حساب مبدأ</th><th>کد پیگیری</th><th>پرداخت‌کننده</th><th>زمان پرداخت</th></tr></thead>
+    <tbody>
+    <% rows.forEach(function (w) { %>
+      <tr>
+        <td class="num tiny"><a href="/admin/finance/withdrawals/<%= w.id %>"><%= w.id %></a></td>
+        <td class="right"><a href="/admin/crm/user/<%= w.user_id %>"><b><%= w.full_name || w.phone %></b></a><div class="tiny muted ltr"><%= w.phone %></div></td>
+        <td class="num"><b><%= w.symbol === 'IRT' ? helpers.fa(w.amount, 0) + ' تومان' : helpers.fixed(w.amount, w.decimals) + ' ' + w.symbol %></b></td>
+        <td class="ltr tiny" style="max-width:170px;word-break:break-all"><%= w.iban || '—' %></td>
+        <td class="tiny"><%= w.company_bank_title || '—' %></td>
+        <td class="ltr tiny"><%= w.payment_ref || '—' %></td>
+        <td class="tiny"><%= w.paid_by_name || '—' %></td>
+        <td class="tiny muted num"><%= w.paid_at ? helpers.faDateTime(w.paid_at) : '—' %></td>
+      </tr>
+    <% }); %>
+    <% if (!rows.length) { %><tr><td colspan="8"><div class="empty">پرداختی با این فیلتر پیدا نشد.</div></td></tr><% } %>
+    </tbody>
+  </table></div>
+</div>
+<%- include('../../partials/admin_foot') %>

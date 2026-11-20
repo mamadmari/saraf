@@ -159,6 +159,8 @@ sequenceDiagram
   AD->>U: notification + ledger entry (done)
 ```
 
+**Accounting stages:** after the first operator approval the request moves to the finance workspace (`/admin/finance`): a **second operator** approves it, then the finance unit pays it from a connected bank account with a payment reference. Every step is logged in `withdrawal_reviews`, and a paid IRT withdrawal creates a bank statement row and an accounting entry. See [admin-finance-crm.md](admin-finance-crm.md).
+
 **IRT cap rule:** withdrawable = income from instant sells (`ledger.ref_type IN ('instant','income')`) minus previous withdrawals in `pending|approved|processing|done`. Deposits alone do not raise the cap.
 
 ## 7. Instant buy / sell

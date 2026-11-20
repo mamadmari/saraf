@@ -106,6 +106,19 @@
       <a href="/admin/assets"><svg><use href="#i-layers"/></svg> رمزارزها</a>
       <a href="/admin/pricing"><svg><use href="#i-chart"/></svg> قیمت‌گذاری</a>
     </div>
+    <div id="mega-finance">
+      <div class="gtitle">حسابداری</div>
+      <a href="/admin/finance"><svg><use href="#i-chart"/></svg> داشبورد حسابداری</a>
+      <a href="/admin/finance/queue"><svg><use href="#i-up"/></svg> صف برداشت‌ها</a>
+      <a href="/admin/finance/payments"><svg><use href="#i-check"/></svg> پرداخت‌های انجام‌شده</a>
+      <a href="/admin/finance/bank"><svg><use href="#i-card"/></svg> صورت حساب بانکی</a>
+    </div>
+    <div id="mega-crm">
+      <div class="gtitle">CRM</div>
+      <a href="/admin/crm"><svg><use href="#i-pulse"/></svg> داشبورد CRM</a>
+      <a href="/admin/crm/contacts"><svg><use href="#i-users"/></svg> مخاطبین</a>
+      <a href="/admin/crm/tasks"><svg><use href="#i-check"/></svg> وظایف و پیگیری</a>
+    </div>
     <div>
       <div class="gtitle">سیستم</div>
       <a href="/admin/groups"><svg><use href="#i-layers"/></svg> گروه کاربری</a>
@@ -130,6 +143,12 @@
       { key: 'accounting', href: '/admin/accounting', label: 'حسابداری و گزارشات', icon: 'i-file' },
       { key: 'gateways', href: '/admin/gateways', label: 'درگاه‌های پرداخت', icon: 'i-card' }
     ] },
+    { key: 'finance', label: 'حسابداری', icon: 'i-file', items: [
+      { key: 'finance', href: '/admin/finance', label: 'داشبورد حسابداری', icon: 'i-chart' },
+      { key: 'finance-queue', href: '/admin/finance/queue', label: 'صف برداشت‌ها', icon: 'i-up', count: (c.finance_review2 || 0) + (c.finance_payable || 0) },
+      { key: 'finance-payments', href: '/admin/finance/payments', label: 'پرداخت‌های انجام‌شده', icon: 'i-check' },
+      { key: 'finance-bank', href: '/admin/finance/bank', label: 'صورت حساب بانکی', icon: 'i-card' },
+    ] },
     { key: 'trade', label: 'معاملات', icon: 'i-swap', items: [
       { key: 'desk-sell', href: '/admin/desk?side=sell_to_user', label: 'فروش به کاربر', icon: 'i-cart', count: c.desk_sell },
       { key: 'desk-buy', href: '/admin/desk?side=buy_from_user', label: 'خرید از کاربر', icon: 'i-tag', count: c.desk_buy },
@@ -140,6 +159,11 @@
     ] },
     { key: 'groups', href: '/admin/groups', label: 'گروه کاربری', icon: 'i-layers' },
     { key: 'tickets', href: '/admin/tickets', label: 'تیکت‌ها', icon: 'i-ticket', count: c.tickets },
+    { key: 'crm', label: 'CRM مشتریان', icon: 'i-users', items: [
+      { key: 'crm', href: '/admin/crm', label: 'داشبورد CRM', icon: 'i-pulse' },
+      { key: 'crm-contacts', href: '/admin/crm/contacts', label: 'مخاطبین', icon: 'i-users' },
+      { key: 'crm-tasks', href: '/admin/crm/tasks', label: 'وظایف و پیگیری', icon: 'i-check', count: c.crm_tasks },
+    ] },
     { key: 'system', label: 'سیستم', icon: 'i-gear', items: [
       { key: 'monitoring', href: '/admin/monitoring', label: 'آمار و مانیتورینگ', icon: 'i-pulse' },
       { key: 'audit', href: '/admin/audit', label: 'رخدادها و لاگ‌ها', icon: 'i-shield' },

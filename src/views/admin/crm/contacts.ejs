@@ -1,0 +1,68 @@
+<%- include('../../partials/admin_head') %>
+<% var qs = function (pg) { var p = new URLSearchParams(); Object.keys(filters).forEach(function (k) { var v = filters[k]; if (v !== '' && v !== 0 && v !== false && v !== null) p.set(k, v); }); p.set('page', pg); return p.toString(); }; %>
+
+<div class="card mb2">
+  <form method="get" action="/admin/crm/contacts" class="form-row" style="align-items:flex-end;gap:8px;flex-wrap:wrap">
+    <div class="form-group" style="margin:0;min-width:220px"><label>جستجو</label><input name="q" value="<%= filters.q %>" placeholder="نام، موبایل، کد ملی یا شناسه"></div>
+    <div class="form-group" style="margin:0"><label>احراز هویت</label><select name="kyc">
+      <option value="">همه</option>
+      <option value="approved" <%= filters.kyc === 'approved' ? 'selected' : '' %>>تایید شده</option>
+      <option value="pending" <%= filters.kyc === 'pending' ? 'selected' : '' %>>در انتظار</option>
+      <option value="rejected" <%= filters.kyc === 'rejected' ? 'selected' : '' %>>رد شده</option>
+      <option value="none" <%= filters.kyc === 'none' ? 'selected' : '' %>>بدون احراز</option>
+    </select></div>
+    <div class="form-group" style="margin:0"><label>سطح</label><select name="level">
+      <option value="">همه</option>
+      <% [0,1,2,3].forEach(function (l) { %><option value="<%= l %>" <%= String(filters.level) === String(l) ? 'selected' : '' %>>سطح <%= helpers.fa(l, 0) %></option><% }); %>
+    </select></div>
+    <div class="form-group" style="margin:0"><label>گروه</label><select name="group">
+      <option value="">همه</option>
+      <% groups.forEach(function (g) { %><option value="<%= g.id %>" <%= Number(filters.group) === Number(g.id) ? 'selected' : '' %>><%= g.name %></option><% }); %>
+    </select></div>
+    <div class="form-group" style="margin:0"><label>برچسب</label><input name="tag" value="<%= filters.tag %>" placeholder="مثلاً: پیگیری"></div>
+    <div class="form-group" style="margin:0"><label>ترتیب</label><select name="sort">
+      <option value="new" <%= filters.sort === 'new' ? 'selected' : '' %>>جدیدترین</option>
+      <option value="balance" <%= filters.sort === 'balance' ? 'selected' : '' %>>بیشترین موجودی</option>
+      <option value="login" <%= filters.sort === 'login' ? 'selected' : '' %>>آخرین ورود</option>
+      <option value="name" <%= filters.sort === 'name' ? 'selected' : '' %>>نام</option>
+    </select></div>
+    <label class="row small" style="gap:6px"><input type="checkbox" name="has_irt" value="1" style="width:auto" <%= filters.has_irt === '1' ? 'checked' : '' %>> فقط دارای موجودی</label>
+    <button class="btn btn-sm btn-primary" type="submit">فیلتر</button>
+    <a class="btn btn-sm" href="/admin/crm/contacts">پاک کردن</a>
+  </form>
+</div>
+
+<div class="card flush">
+  <div class="box-head" style="padding:11px 14px;margin:0"><span>مخاطبین</span><span class="tiny muted"><%= helpers.fa(total, 0) %> کاربر · صفحه <%= helpers.fa(page, 0) %> از <%= helpers.fa(pages, 0) %></span></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>#</th><th>کاربر</th><th>احراز هویت</th><th>سطح</th><th>گروه</th><th>موجودی تومانی</th><th>تیکت باز</th><th>یادداشت</th><th>وظیفه باز</th><th>آخرین ورود</th><th></th></tr></thead>
+    <tbody>
+    <% rows.forEach(function (u) { var tags = u.crm_tags || []; %>
+      <tr>
+        <td class="num tiny"><%= u.id %></td>
+        <td class="right"><a href="/admin/crm/user/<%= u.id %>"><b><%= u.full_name || 'بدون نام' %></b></a><div class="tiny muted ltr"><%= u.phone %></div>
+          <% if (tags.length) { %><div class="tiny" style="margin-top:2px"><% tags.slice(0, 4).forEach(function (t) { %><span class="badge info" style="margin-inline-end:3px"><%= t %></span><% }); %></div><% } %>
+        </td>
+        <td><span class="badge <%= u.kyc_status === 'approved' ? 'success' : (u.kyc_status === 'rejected' ? 'danger' : 'warning') %>"><%= KYC_LABEL[u.kyc_status === 'pending' ? 'pending' : u.kyc_status] || u.kyc_status %></span></td>
+        <td class="tiny">سطح <%= helpers.fa(u.level, 0) %></td>
+        <td class="tiny"><%= u.group_name || '—' %></td>
+        <td class="num"><%= helpers.fa(u.irt_available, 0) %></td>
+        <td class="num tiny"><%= u.open_tickets ? helpers.fa(u.open_tickets, 0) : '—' %></td>
+        <td class="num tiny"><%= u.notes_count ? helpers.fa(u.notes_count, 0) : '—' %></td>
+        <td class="num tiny"><%= u.open_tasks ? helpers.fa(u.open_tasks, 0) : '—' %></td>
+        <td class="tiny muted num"><%= u.last_login_at ? helpers.relative(u.last_login_at) : '—' %></td>
+        <td><a class="btn btn-sm btn-primary" href="/admin/crm/user/<%= u.id %>">پرونده</a></td>
+      </tr>
+    <% }); %>
+    <% if (!rows.length) { %><tr><td colspan="11"><div class="empty">کاربری با این فیلتر پیدا نشد.</div></td></tr><% } %>
+    </tbody>
+  </table></div>
+  <% if (pages > 1) { %>
+    <div class="row" style="justify-content:center;gap:6px;padding:10px">
+      <% if (page > 1) { %><a class="btn btn-sm" href="?<%= qs(page - 1) %>">قبلی</a><% } %>
+      <span class="tiny muted num">صفحه <%= helpers.fa(page, 0) %></span>
+      <% if (page < pages) { %><a class="btn btn-sm" href="?<%= qs(page + 1) %>">بعدی</a><% } %>
+    </div>
+  <% } %>
+</div>
+<%- include('../../partials/admin_foot') %>
