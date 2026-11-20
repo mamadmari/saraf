@@ -100,6 +100,11 @@ router.get('/contacts', async (req, res, next) => {
     const hasIrt = req.query.has_irt === '1';
     const tag = String(req.query.tag || '').trim();
     const sort = ['new', 'balance', 'name', 'login'].includes(req.query.sort) ? String(req.query.sort) : 'new';
+    const call = ['called', 'no_answer', 'answered', 'wrong_number', 'none'].includes(req.query.call) ? String(req.query.call) : '';
+    const sms = ['sent', 'delivered', 'failed', 'blocked', 'none'].includes(req.query.sms) ? String(req.query.sms) : '';
+    const followup = ['open', 'waiting', 'done', 'none'].includes(req.query.followup) ? String(req.query.followup) : '';
+    const lifecycle = ['lead', 'active', 'vip', 'at_risk', 'churned'].includes(req.query.lifecycle) ? String(req.query.lifecycle) : '';
+    const owner = Number(req.query.owner) || 0;
 
     const params = [];
     const where = [" WHERE u.role = 'user'"];
@@ -114,6 +119,11 @@ router.get('/contacts', async (req, res, next) => {
     if (level !== '' && /^\d$/.test(level)) { params.push(Number(level)); where.push(`u.level = $${params.length}`); }
     if (groupId) { params.push(groupId); where.push(`u.group_id = $${params.length}`); }
     if (tag) { params.push('%' + tag + '%'); where.push(`array_to_string(COALESCE(u.crm_tags, '{}'), ',') ILIKE $${params.length}`); }
+    if (call) { params.push(call); where.push(`u.crm_call_status = $${params.length}`); }
+    if (sms) { params.push(sms); where.push(`u.crm_sms_status = $${params.length}`); }
+    if (followup) { params.push(followup); where.push(`u.crm_followup_state = $${params.length}`); }
+    if (lifecycle) { params.push(lifecycle); where.push(`u.crm_lifecycle = $${params.length}`); }
+    if (owner) { params.push(owner); where.push(`u.crm_owner_id = $${params.length}`); }
     const having = hasIrt ? ' AND COALESCE(b.available, 0) > 0' : '';
 
     const orderBy = sort === 'balance' ? ' ORDER BY irt_available DESC NULLS LAST, u.id DESC'
@@ -124,23 +134,27 @@ router.get('/contacts', async (req, res, next) => {
     const base = `FROM users u
       LEFT JOIN user_groups g ON g.id = u.group_id
       LEFT JOIN balances b ON b.user_id = u.id AND b.asset_id = (SELECT id FROM assets WHERE symbol = 'IRT')
+      LEFT JOIN users o ON o.id = u.crm_owner_id
       ${where.join(' AND ')}${having}`;
 
-    const [rows, total, groups] = await Promise.all([
+    const [rows, total, groups, owners] = await Promise.all([
       db.many(`SELECT u.id, u.phone, u.full_name, u.national_id, u.level, u.status, u.kyc_status, u.kyc_stage,
                  u.kyc1_status, u.kyc2_status, u.kyc3_status, u.created_at, u.last_login_at, u.crm_tags,
+                 u.crm_call_status, u.crm_sms_status, u.crm_followup_state, u.crm_lifecycle,
+                 u.crm_owner_id, u.crm_last_contact_at, o.full_name AS owner_name,
                  g.name AS group_name, COALESCE(b.available, 0) AS irt_available,
                  (SELECT COUNT(*)::int FROM tickets t WHERE t.user_id = u.id AND t.status = 'open') AS open_tickets,
                  (SELECT COUNT(*)::int FROM user_notes n WHERE n.user_id = u.id) AS notes_count,
                  (SELECT COUNT(*)::int FROM crm_tasks ct WHERE ct.user_id = u.id AND ct.status = 'open') AS open_tasks
                ${base}${orderBy} LIMIT ${PAGE_SIZE} OFFSET ${(p - 1) * PAGE_SIZE}`, params),
       db.one('SELECT COUNT(*)::int AS c ' + base, params),
-      db.many('SELECT id, name FROM user_groups ORDER BY id')
+      db.many('SELECT id, name FROM user_groups ORDER BY id'),
+      db.many("SELECT id, COALESCE(full_name, phone) AS name FROM users WHERE role IN ('support','finance','admin','superadmin') AND status = 'active' ORDER BY id")
     ]);
     res.render('admin/crm/contacts', {
       layout: 'admin', title: 'مخاطبین CRM', active: 'crm-contacts', rows,
-      groups, total: total.c, page: p, pages: Math.max(1, Math.ceil(total.c / PAGE_SIZE)), KYC_LABEL,
-      filters: { q, kyc, level, group: groupId, has_irt: hasIrt ? '1' : '', tag, sort }
+      groups, owners, total: total.c, page: p, pages: Math.max(1, Math.ceil(total.c / PAGE_SIZE)), KYC_LABEL,
+      filters: { q, kyc, level, group: groupId, has_irt: hasIrt ? '1' : '', tag, sort, call, sms, followup, lifecycle, owner }
     });
   } catch (err) { next(err); }
 });

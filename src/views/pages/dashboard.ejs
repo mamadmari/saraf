@@ -117,4 +117,17 @@
 <script>
 (function(){var i=document.getElementById('refInput');if(i&&i.value&&i.value.charAt(0)==='/'){i.value=location.origin+i.value;}})();
 </script>
+<% if (typeof loyalty !== 'undefined' && loyalty && loyalty.account) { %>
+<div class="card mt2">
+  <div class="box-head"><span>کیف پول باشگاه وفاداری</span><span class="tiny muted">پاداش خرید ماهانه</span></div>
+  <div style="padding:14px">
+    <div class="wb-meta"><span>موجودی باشگاه: <b class="num"><%= helpers.fa(loyalty.account.balance, 0) %></b> تومان</span>
+      <span>مجموع دریافتی: <b class="num"><%= helpers.fa(loyalty.account.lifetime, 0) %></b> تومان</span></div>
+    <% var voucher = (loyalty.credits || []).filter(function (c) { return c.voucher_code; })[0]; %>
+    <% if (voucher) { %><div class="chip" style="margin-top:8px">کد ووچر فعال: <b class="ltr"><%= voucher.voucher_code %></b> (<%= Number(voucher.usd_value || 0).toFixed(2) %> USDT)</div><% } %>
+    <div class="tiny muted" style="margin-top:8px">این موجودی فقط برای استفاده در باشگاه وفاداری است و جزئیات محاسبه نمایش داده نمی‌شود.</div>
+  </div>
+</div>
+<% } %>
+
 <%- include('../partials/footer') %>

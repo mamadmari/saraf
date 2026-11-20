@@ -194,5 +194,36 @@
     }
   })();
 </script>
+<script data-live-badges>
+(function () {
+  var FA = '۰۱۲۳۴۵۶۷۸۹';
+  function fa(n) { return String(n == null ? 0 : n).replace(/[0-9]/g, function (d) { return FA[Number(d)]; }); }
+  function paint(map) {
+    document.querySelectorAll('[data-badge]').forEach(function (el) {
+      var key = el.getAttribute('data-badge'); if (!key) return;
+      var v = Number(map[key] || 0);
+      el.textContent = fa(v);
+      if (v > 0) { el.style.display = ''; el.classList.add('hot'); } else { el.style.display = 'none'; el.classList.remove('hot'); }
+    });
+    document.querySelectorAll('[data-rail]').forEach(function (a) {
+      var v = Number(map[a.getAttribute('data-rail')] || 0);
+      a.classList.toggle('hot', v > 0); a.classList.toggle('off', v === 0);
+    });
+  }
+  var busy = false;
+  function tick() {
+    if (busy || document.hidden) return; busy = true;
+    fetch('/admin/api/badges', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d && d.ok) paint(d.counts || {}); })
+      .catch(function () {})
+      .then(function () { busy = false; });
+  }
+  setInterval(tick, 10000);
+  document.addEventListener('visibilitychange', tick);
+  window.addEventListener('focus', tick);
+  setTimeout(tick, 1500);
+})();
+</script>
 </body>
 </html>

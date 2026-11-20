@@ -1,0 +1,52 @@
+<%- include('../../partials/admin_head') %>
+
+<div class="kpi-row">
+  <div class="kpi"><span class="tiny muted">ردیف‌های این فیلتر</span><b class="num"><%= helpers.fa(totals.count, 0) %></b></div>
+  <div class="kpi"><span class="tiny muted">جمع خسارت در انتظار تایید</span><b class="num"><%= helpers.fa(totals.pendingSum, 0) %></b><span class="tiny muted">تومان</span></div>
+</div>
+
+<div class="card">
+  <div class="box-head">
+    <span>خسارت تاخیر پرداخت برداشت</span>
+    <span class="tiny muted">تاخیر تا ۱ ساعت ۱٪ · ۱ تا ۲ ساعت ۳٪ · ۲ تا ۳ ساعت ۵٪ · بیش از ۳ ساعت ۸٪ + ۸٪ برای هر ۲۴ ساعت</span>
+  </div>
+  <div class="row" style="gap:6px;padding:10px 14px;flex-wrap:wrap">
+    <% [['pending','در انتظار تایید'],['approved','تایید شده'],['rejected','رد شده'],['all','همه']].forEach(function (t) { %>
+      <a class="btn btn-sm <%= status === t[0] ? 'btn-primary' : '' %>" href="/admin/finance/compensation?status=<%= t[0] %>"><%= t[1] %></a>
+    <% }); %>
+  </div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>#</th><th>برداشت</th><th>کاربر</th><th>مبلغ برداشت</th><th>تاخیر</th><th>درصد</th><th>خسارت</th><th>وضعیت</th><th>اقدام</th></tr></thead>
+    <tbody>
+    <% rows.forEach(function (r) { %>
+      <tr>
+        <td class="num tiny"><%= r.id %></td>
+        <td class="tiny"><a href="/admin/finance/withdrawals/<%= r.withdrawal_id %>">#<%= r.withdrawal_id %></a><div class="tiny muted ltr"><%= r.payment_ref || '—' %></div></td>
+        <td class="right tiny"><a href="/admin/crm/user/<%= r.user_id %>"><b><%= r.full_name || r.phone %></b></a><div class="tiny muted ltr"><%= r.phone %></div></td>
+        <td class="num"><%= helpers.fa(r.w_amount, 0) %></td>
+        <td class="num tiny"><%= r.hours_late %> ساعت<%= r.days ? ' (' + helpers.fa(r.days, 0) + ' روز)' : '' %></td>
+        <td class="num tiny"><%= r.tier_percent %><%= r.daily_percent ? ' + ' + r.daily_percent : '' %>%</td>
+        <td class="num"><b><%= helpers.fa(r.amount, 0) %></b></td>
+        <td><span class="badge <%= r.status === 'approved' ? 'success' : (r.status === 'rejected' ? 'danger' : 'warning') %>"><%= r.status === 'approved' ? 'تایید شده' : (r.status === 'rejected' ? 'رد شده' : 'در انتظار') %></span>
+          <% if (r.approver) { %><div class="tiny muted"><%= r.approver %></div><% } %></td>
+        <td>
+          <% if (r.status === 'pending') { %>
+            <form method="post" action="/admin/finance/compensation/<%= r.id %>/approve" style="display:inline">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <input name="note" placeholder="یادداشت" class="tiny" style="width:110px">
+              <button class="btn btn-sm btn-primary" type="submit">تایید و واریز</button>
+            </form>
+            <form method="post" action="/admin/finance/compensation/<%= r.id %>/reject" style="display:inline">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <button class="btn btn-sm" type="submit">رد</button>
+            </form>
+          <% } else { %><span class="tiny muted"><%= r.note || '—' %></span><% } %>
+        </td>
+      </tr>
+    <% }); %>
+    <% if (!rows.length) { %><tr><td colspan="9"><div class="empty">ردیفی در این وضعیت نیست.</div></td></tr><% } %>
+    </tbody>
+  </table></div>
+</div>
+
+<%- include('../../partials/admin_foot') %>

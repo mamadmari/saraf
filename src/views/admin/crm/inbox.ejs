@@ -1,0 +1,44 @@
+<%- include('../../partials/admin_head') %>
+
+<div class="card mb2">
+  <div class="box-head"><span>اعلان‌های من</span>
+    <form method="post" action="/admin/crm/inbox/read" style="margin:0"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm" type="submit">همه را خوانده کن</button></form>
+  </div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>#</th><th>عنوان</th><th>متن</th><th>دسته</th><th>زمان</th></tr></thead>
+    <tbody>
+    <% rows.forEach(function (n) { %>
+      <tr class="<%= n.read_at ? '' : 'hot' %>">
+        <td class="num tiny"><%= n.id %></td>
+        <td class="right"><b><%= n.title %></b></td>
+        <td class="tiny"><%= n.body %></td>
+        <td class="tiny"><span class="badge <%= n.kind === 'error' ? 'danger' : (n.kind === 'success' ? 'success' : 'info') %>"><%= n.kind %></span>
+          <% if (n.link) { %><a class="tiny" href="<%= n.link %>">بازکردن</a><% } %></td>
+        <td class="tiny muted"><%= helpers.relative(n.created_at) %></td>
+      </tr>
+    <% }); %>
+    <% if (!rows.length) { %><tr><td colspan="5"><div class="empty">اعلانی ندارید.</div></td></tr><% } %>
+    </tbody>
+  </table></div>
+</div>
+
+<div class="card flush">
+  <div class="box-head" style="padding:11px 14px;margin:0"><span>آخرین پیامک‌های CRM</span></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>#</th><th>کاربر</th><th>متن</th><th>وضعیت</th><th>زمان</th></tr></thead>
+    <tbody>
+    <% messages.forEach(function (m) { %>
+      <tr>
+        <td class="num tiny"><%= m.id %></td>
+        <td class="right tiny"><a href="/admin/crm/user/<%= m.user_id %>"><b><%= m.full_name || m.phone %></b></a></td>
+        <td class="tiny" style="max-width:360px"><%= String(m.body || '').slice(0, 100) %></td>
+        <td><span class="badge <%= m.status === 'sent' ? 'success' : (m.status === 'failed' ? 'danger' : 'info') %>"><%= m.status %></span></td>
+        <td class="tiny muted"><%= helpers.relative(m.created_at) %></td>
+      </tr>
+    <% }); %>
+    <% if (!messages.length) { %><tr><td colspan="5"><div class="empty">پیامی ثبت نشده است.</div></td></tr><% } %>
+    </tbody>
+  </table></div>
+</div>
+
+<%- include('../../partials/admin_foot') %>

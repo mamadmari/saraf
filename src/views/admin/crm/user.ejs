@@ -148,4 +148,29 @@
     </table></div>
   </div>
 </div>
+<div class="card mt2" id="crm-quick-status">
+  <div class="box-head"><span>وضعیت CRM و تماس</span><span class="tiny muted">نتیجه تماس، پیامک و پیگیری این مشتری</span></div>
+  <div class="row" style="gap:8px;padding:12px 14px;flex-wrap:wrap">
+    <span class="badge info">تماس: <%= user.crm_call_status || 'none' %></span>
+    <span class="badge info">پیامک: <%= user.crm_sms_status || 'none' %></span>
+    <span class="badge info">پیگیری: <%= user.crm_followup_state || 'none' %></span>
+    <span class="badge info">چرخه عمر: <%= user.crm_lifecycle || 'lead' %></span>
+    <% if (user.crm_last_contact_at) { %><span class="tiny muted">آخرین تماس: <%= helpers.relative(user.crm_last_contact_at) %></span><% } %>
+  </div>
+  <form method="post" action="/admin/crm/user/<%= user.id %>/crm" class="grid-form" style="padding:0 14px 14px">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="form-group"><label>نتیجه تماس</label><select name="crm_call_status"><option value="">بدون تغییر</option><option value="called">تماس گرفته شد</option><option value="no_answer">پاسخ نداد</option><option value="answered">پاسخ داد</option><option value="wrong_number">شماره اشتباه</option></select></div>
+    <div class="form-group"><label>وضعیت پیامک</label><select name="crm_sms_status"><option value="">بدون تغییر</option><option value="sent">ارسال شده</option><option value="failed">ناموفق</option><option value="blocked">مسدود</option></select></div>
+    <div class="form-group"><label>پیگیری</label><select name="crm_followup_state"><option value="">بدون تغییر</option><option value="open">باز</option><option value="waiting">در انتظار</option><option value="done">انجام شده</option></select></div>
+    <div class="form-group"><label>چرخه عمر</label><select name="crm_lifecycle"><option value="">بدون تغییر</option><option value="lead">سرنخ</option><option value="active">فعال</option><option value="vip">ویژه</option><option value="at_risk">در خطر ریزش</option><option value="churned">ریزش کرده</option></select></div>
+    <div class="form-group"><label>کارشناس (شناسه)</label><input name="crm_owner_id" class="ltr" value="<%= user.crm_owner_id || '' %>"></div>
+    <div style="grid-column:1/-1"><button class="btn btn-primary" type="submit">ذخیره وضعیت</button></div>
+  </form>
+  <form method="post" action="/admin/crm/user/<%= user.id %>/sms" style="padding:0 14px 16px">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="form-group"><label>ارسال پیامک به این مشتری</label><textarea name="body" rows="2" maxlength="480" required></textarea></div>
+    <button class="btn btn-sm btn-primary" type="submit">ارسال پیامک</button>
+  </form>
+</div>
+
 <%- include('../../partials/admin_foot') %>

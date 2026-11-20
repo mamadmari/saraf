@@ -107,4 +107,19 @@ async function test() {
   return send('<b>پیام آزمایشی صراف</b>\nاتصال ربات تلگرام با موفقیت برقرار است. ✅');
 }
 
-module.exports = { EVENTS, config, send, notify, test };
+
+/** Send one message to a specific chat id (per-admin notifications). */
+async function sendToChat(chatId, text) {
+  const cfg = await config();
+  if (!cfg.token || !chatId) return { ok: false, reason: 'not-configured' };
+  try {
+    await sendTo((cfg.token), chatId, text);
+    return { ok: true };
+  } catch (err) {
+    console.error('[telegram:admin] failed:', err.message);
+    return { ok: false, error: err.message };
+  }
+}
+
+module.exports = {
+  sendToChat, EVENTS, config, send, notify, test };

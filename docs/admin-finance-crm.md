@@ -109,3 +109,96 @@ The admin navigation shows two new entries (حسابداری، CRM) with counter
 - No data, users, or tables from the external accounting service or the CRM project were imported; the two services remain separate systems.
 - The panel only consumes the exchange database (`withdrawals`, `bank_accounts`, `bank_transactions`, `accounting_entries`, `user_notes`, `tickets`, `users`).
 - External payout API integration can be added later behind the same “pay” action (replace the manual `payment_ref` with the provider response).
+---
+
+## 6. Access control v2 (~215 keys)
+
+- `src/lib/perm-catalog.js` holds 21 groups / 215 keys (`users.view_phone`, `withdrawals.approve2`, `crm.sms_send`, `loyalty.approve`, …).
+- `src/lib/permissions.js` resolves access in this order: **superadmin** → allow, per-admin **deny** → block, per-admin **grant** → allow, **role defaults** (table `role_permissions`, editable) → allow, legacy permission names → mapped automatically.
+- Screen: `/admin/access` — per admin a 3-state selector (پیش‌فرض نقش / اجازه / منع) for every key, «همه اجازه/منع/پیش‌فرض» per group, and a role-default editor for `finance` and `support` (one-time setup per unit).
+- Every admin can store a numeric **Telegram chat id**; `notify.notifyPermission(perm, …)` writes an in-app notification for every admin holding that permission and mirrors it to their Telegram chat.
+- The shell polls `GET /admin/api/badges` every 10 s (also on tab focus) and repaints the counters without a page reload.
+
+## 7. CRM v2
+
+- Contacts now carry: call result (`crm_call_status`), SMS state (`crm_sms_status`), follow-up state (`crm_followup_state`), lifecycle (`crm_lifecycle`), owner (`crm_owner_id`), score, last contact time.
+- `/admin/crm/contacts` filters by all of them and shows the IRT balance next to each row.
+- `/admin/crm/user/:id` has a «وضعیت CRM» card (call/SMS/follow-up/lifecycle/owner) and a per-customer SMS box; every action lands in `crm_activity`.
+- `/admin/crm/campaigns`: build an audience (KYC, balance, lifecycle, call result, tag, limit ≤ 300), send by SMS, log every message in `crm_messages`.
+- `/admin/crm/inbox`: the admin's own notifications plus the last 40 CRM messages.
+- CRM and payout notifications go to the right team: `crm.followup` / `crm.task_view` for support, `withdrawals.pay` for the accountant, superadmin always receives everything.
+
+## 8. Payout-delay compensation (`/admin/finance/compensation`)
+
+| Delay between request and payout | Compensation |
+| --- | --- |
+| 1 second – 1 hour | 1% of the withdrawal |
+| 1 – 2 hours | 3% |
+| 2 – 3 hours | 5% |
+| more than 3 hours | 8% |
+| every full 24 h of delay | +8% |
+
+- `services/compensation.compute(withdrawalId)` runs automatically after a payout, writes a `pending` row and pings everyone with `compensation.approve`.
+- A manager approves (money goes to the wallet through `wallet.credit`, ledger type `withdraw_compensation`) or rejects; nothing is paid without approval.
+- Tier math verified on a 2.5 h / 1,000,000 IRT sample → 5% = 50,000 IRT.
+
+## 9. Loyalty club (`/admin/crm/loyalty`)
+
+- Monthly volume = paid IRT deposits + completed desk buys (`desk_orders` side `buy` / `sell_to_user`).
+- Tiers: under 500,000,000 IRT → **2%**, 500m–1,000m → **3%**, above 1,000m → **4%** (editable in settings).
+- `compute(YYYY-MM)` stores a draft period with one `pending` credit per user; approving the period moves every reward into `loyalty_accounts` (a wallet separate from the main balance) and issues a `USDT-…` voucher code with the USD equivalent.
+- The customer dashboard only shows the loyalty wallet balance and the active voucher code when such an account exists — no calculation details.
+
+## 10. Small fixes in this round
+
+- `/admin/login` used to 404 (staff were redirected to a missing page): it now forwards to the normal login with `next=/admin`.
+- Withdrawal counters are split into first approval / second approval / payable, so two pending withdrawals are no longer shown as one.
+- The customer dashboard hides «ارزش رمزارزها / ارزش کل دارایی‌ها» unless the crypto value is at least 1,000 IRT (users with only IRT no longer see it).
+EOF
+echo docs-updated
+
+---
+
+## 6. Access control v2 (~215 keys)
+
+- `src/lib/perm-catalog.js` holds 21 groups / 215 keys (`users.view_phone`, `withdrawals.approve2`, `crm.sms_send`, `loyalty.approve`, ...).
+- `src/lib/permissions.js` resolves access in this order: **superadmin** -> allow, per-admin **deny** -> block, per-admin **grant** -> allow, **role defaults** (table `role_permissions`, editable) -> allow, legacy permission names are mapped automatically.
+- Screen: `/admin/access` - per admin a 3-state selector (پیش‌فرض نقش / اجازه / منع) for every key, «همه اجازه/منع/پیش‌فرض» per group, and a role-default editor for `finance` and `support` (one-time setup per unit).
+- Every admin can store a numeric **Telegram chat id**; `notify.notifyPermission(perm, ...)` writes an in-app notification for every admin holding that permission and mirrors it to their Telegram chat.
+- The shell polls `GET /admin/api/badges` every 10 s (also on tab focus) and repaints the counters without a page reload.
+
+## 7. CRM v2
+
+- Contacts now carry: call result (`crm_call_status`), SMS state (`crm_sms_status`), follow-up state (`crm_followup_state`), lifecycle (`crm_lifecycle`), owner (`crm_owner_id`), score and the last contact time.
+- `/admin/crm/contacts` filters by all of them and shows the IRT balance next to each row.
+- `/admin/crm/user/:id` has a «وضعیت CRM» card (call / SMS / follow-up / lifecycle / owner) and a per-customer SMS box; every action lands in `crm_activity`.
+- `/admin/crm/campaigns`: build an audience (KYC, balance, lifecycle, call result, tag, limit <= 300), send by SMS and log every message in `crm_messages`.
+- `/admin/crm/inbox`: the admin's own notifications plus the last 40 CRM messages.
+- CRM and payout notifications go to the right team: `crm.followup` / `crm.task_view` for support, `withdrawals.pay` for the accountant, superadmin always receives everything.
+
+## 8. Payout-delay compensation (`/admin/finance/compensation`)
+
+| Delay between request and payout | Compensation |
+| --- | --- |
+| 1 second - 1 hour | 1% of the withdrawal |
+| 1 - 2 hours | 3% |
+| 2 - 3 hours | 5% |
+| more than 3 hours | 8% |
+| every full 24 h of delay | +8% |
+
+- `services/compensation.compute(withdrawalId)` runs automatically after a payout, writes a `pending` row and notifies everyone with `compensation.approve`.
+- A manager approves (money goes to the wallet through `wallet.credit`, ledger type `withdraw_compensation`) or rejects; nothing is paid without approval.
+- Tier math verified on a 2.5 h / 1,000,000 IRT sample -> 5% = 50,000 IRT.
+
+## 9. Loyalty club (`/admin/crm/loyalty`)
+
+- Monthly volume = paid IRT deposits + completed desk buys (`desk_orders` side `buy` / `sell_to_user`).
+- Tiers: under 500,000,000 IRT -> **2%**, 500m-1,000m -> **3%**, above 1,000m -> **4%** (editable in settings).
+- `compute(YYYY-MM)` stores a draft period with one `pending` credit per user; approving the period moves every reward into `loyalty_accounts` (a wallet separate from the main balance) and issues a `USDT-...` voucher code with the USD equivalent.
+- The customer dashboard only shows the loyalty wallet balance and the active voucher code when such an account exists - no calculation details.
+
+## 10. Small fixes in this round
+
+- `/admin/login` used to 404 (staff were redirected to a missing page): it now forwards to the normal login with `next=/admin`.
+- Withdrawal counters are split into first approval / second approval / payable, so two pending withdrawals are no longer shown as one.
+- The customer dashboard hides «ارزش رمزارزها / ارزش کل دارایی‌ها» unless the crypto value is at least 1,000 IRT.

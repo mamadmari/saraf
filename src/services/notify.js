@@ -74,4 +74,38 @@ async function notifyStaff(title, body, kind = 'warning') {
   }
 }
 
-module.exports = { create, notifyStaff, sendSms, unreadCount, list };
+
+/**
+ * Notify every active staff member who holds a permission (finance payout, CRM follow-up, ...).
+ * Writes one in-app notification per admin and mirrors it to their Telegram chat id.
+ */
+async function notifyPermission(permission, title, body, kind = 'warning', link = null) {
+  try {
+    const perms = require('../lib/permissions');
+    const telegram = require('./telegram');
+    const rows = await db.many(
+      "SELECT id, role, permissions, permissions_deny, telegram_chat_id FROM users WHERE role IN ('support','finance','admin','superadmin') AND status = 'active'"
+    );
+    const targets = rows.filter(function (r) {
+      return perms.can({ role: r.role, permissions: r.permissions || {}, permissions_deny: r.permissions_deny || {} }, permission);
+    });
+    for (const row of targets) {
+      await db.query(
+        'INSERT INTO notifications (user_id, title, body, kind, link, audience) VALUES ($1,$2,$3,$4,$5,$6)',
+        [row.id, latin(title), latin(body), kind, link, permission]
+      ).catch(function () {});
+      if (row.telegram_chat_id) await telegram.sendToChat(row.telegram_chat_id, '<b>' + escapeHtml(title) + '</b>\n' + escapeHtml(body));
+    }
+    return targets.length;
+  } catch (err) {
+    console.error('[notify] permission failed:', err.message);
+    return 0;
+  }
+}
+
+function escapeHtml(value) {
+  return String(value == null ? '' : value).replace(/[&<>]/g, function (ch) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[ch]; });
+}
+
+module.exports = {
+  notifyPermission, create, notifyStaff, sendSms, unreadCount, list };

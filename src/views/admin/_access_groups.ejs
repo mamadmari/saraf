@@ -1,0 +1,34 @@
+<% groups.forEach(function (g) { %>
+  <details class="acc-group" data-group="<%= g.key %>" style="border:1px solid var(--line);border-radius:10px;margin-bottom:6px;padding:6px 10px">
+    <summary style="cursor:pointer;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <b><%= g.label %></b><span class="tiny muted">(<%= g.items.length %>)</span>
+      <span class="tiny" style="margin-inline-start:auto;display:flex;gap:4px">
+        <% if (mode === 'select') { %>
+          <button type="button" class="btn btn-xs" data-set="reset">پیش‌فرض نقش</button>
+          <button type="button" class="btn btn-xs" data-set="1">همه اجازه</button>
+          <button type="button" class="btn btn-xs" data-set="0">همه منع</button>
+        <% } else { %>
+          <button type="button" class="btn btn-xs" data-check="1">انتخاب همه</button>
+          <button type="button" class="btn btn-xs" data-check="0">پاک کردن</button>
+        <% } %>
+      </span>
+    </summary>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:4px;padding:8px 2px">
+      <% g.items.forEach(function (it) { %>
+        <label class="acc-item" style="display:flex;gap:6px;align-items:center;font-size:12px">
+          <% if (mode === 'select') { %>
+            <select name="p_<%= it.key %>" class="acc-sel" style="min-width:74px">
+              <option value="">پیش‌فرض</option>
+              <option value="1" <%= state[it.key] === 'grant' ? 'selected' : '' %>>اجازه</option>
+              <option value="0" <%= state[it.key] === 'deny' ? 'selected' : '' %>>منع</option>
+            </select>
+          <% } else { %>
+            <input type="checkbox" name="<%= prefix %><%= it.key %>" <%= state.indexOf(it.key) !== -1 ? 'checked' : '' %>>
+          <% } %>
+          <span><%= it.label %></span>
+          <% if (mode === 'select' && roleSet.indexOf(it.key) !== -1) { %><span class="badge success tiny">نقش</span><% } %>
+        </label>
+      <% }); %>
+    </div>
+  </details>
+<% }); %>

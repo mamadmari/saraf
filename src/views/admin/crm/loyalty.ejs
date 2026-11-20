@@ -1,0 +1,77 @@
+<%- include('../../partials/admin_head') %>
+
+<div class="card mb2">
+  <div class="box-head"><span>تنظیمات باشگاه وفاداری</span>
+    <span class="badge <%= st.enabled ? 'success' : 'warning' %>"><%= st.enabled ? 'فعال' : 'غیرفعال' %></span></div>
+  <form method="post" action="/admin/crm/loyalty/settings" style="padding:14px">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="grid-form">
+      <div class="form-group"><label>سقف پله اول (تومان)</label><input name="tier1_max" value="<%= helpers.fa(st.tier1_max, 0) %>" class="ltr"></div>
+      <div class="form-group"><label>درصد پله اول</label><input name="tier1_percent" value="<%= st.tier1_percent %>" class="ltr"></div>
+      <div class="form-group"><label>سقف پله دوم (تومان)</label><input name="tier2_max" value="<%= helpers.fa(st.tier2_max, 0) %>" class="ltr"></div>
+      <div class="form-group"><label>درصد پله دوم</label><input name="tier2_percent" value="<%= st.tier2_percent %>" class="ltr"></div>
+      <div class="form-group"><label>درصد پله سوم (بالاتر از سقف دوم)</label><input name="tier3_percent" value="<%= st.tier3_percent %>" class="ltr"></div>
+      <div class="form-group"><label>حداقل خرید ماه (تومان)</label><input name="min_volume" value="<%= helpers.fa(st.min_volume, 0) %>" class="ltr"></div>
+    </div>
+    <label class="row small" style="gap:6px;margin:8px 0"><input type="checkbox" name="enabled" style="width:auto" <%= st.enabled ? 'checked' : '' %>> باشگاه فعال باشد</label>
+    <button class="btn btn-primary" type="submit"><svg><use href="#i-check"/></svg>ذخیره تنظیمات</button>
+  </form>
+</div>
+
+<div class="card mb2">
+  <div class="box-head"><span>محاسبه ماهانه</span><span class="tiny muted">حجم خرید = واریزهای تاییدشده + خریدهای حضوری تکمیل‌شده در آن ماه</span></div>
+  <form method="post" action="/admin/crm/loyalty/compute" class="form-row" style="padding:14px;align-items:flex-end;gap:8px">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="form-group" style="margin:0"><label>دوره (YYYY-MM)</label><input name="period" class="ltr" placeholder="2026-11" required></div>
+    <button class="btn btn-primary" type="submit">محاسبه و ساخت پیش‌نویس</button>
+  </form>
+</div>
+
+<div class="card mb2 flush">
+  <div class="box-head" style="padding:11px 14px;margin:0"><span>دوره‌ها</span></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>دوره</th><th>حجم خرید</th><th>پاداش کل</th><th>وضعیت</th><th>اقدام</th></tr></thead>
+    <tbody>
+    <% periods.forEach(function (p) { %>
+      <tr>
+        <td class="ltr tiny"><b><%= p.period %></b></td>
+        <td class="num"><%= helpers.fa(p.volume, 0) %></td>
+        <td class="num"><%= helpers.fa(p.amount, 0) %></td>
+        <td><span class="badge <%= p.status === 'paid' ? 'success' : 'warning' %>"><%= p.status === 'paid' ? 'پرداخت شده' : 'پیش‌نویس' %></span></td>
+        <td>
+          <% if (p.status === 'draft') { %>
+            <form method="post" action="/admin/crm/loyalty/<%= p.id %>/approve" style="display:inline">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <button class="btn btn-sm btn-primary" type="submit">تایید و صدور ووچر</button>
+            </form>
+          <% } else { %><span class="tiny muted">—</span><% } %>
+        </td>
+      </tr>
+    <% }); %>
+    <% if (!periods.length) { %><tr><td colspan="5"><div class="empty">دوره‌ای محاسبه نشده است.</div></td></tr><% } %>
+    </tbody>
+  </table></div>
+</div>
+
+<div class="card flush">
+  <div class="box-head" style="padding:11px 14px;margin:0"><span>ووچرها و پاداش‌ها</span></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>کاربر</th><th>حجم ماه</th><th>درصد</th><th>مبلغ پاداش</th><th>معادل دلاری</th><th>کد ووچر</th><th>وضعیت</th></tr></thead>
+    <tbody>
+    <% credits.forEach(function (c) { %>
+      <tr>
+        <td class="right tiny"><a href="/admin/crm/user/<%= c.user_id %>"><b><%= c.full_name || c.phone %></b></a></td>
+        <td class="num tiny"><%= helpers.fa(c.volume, 0) %></td>
+        <td class="num tiny"><%= c.percent %>%</td>
+        <td class="num"><%= helpers.fa(c.amount, 0) %></td>
+        <td class="num tiny"><%= Number(c.usd_value || 0).toFixed(2) %> USDT</td>
+        <td class="ltr tiny"><%= c.voucher_code || '—' %></td>
+        <td><span class="badge <%= c.status === 'issued' ? 'success' : 'warning' %>"><%= c.status === 'issued' ? 'صادر شده' : 'در انتظار' %></span></td>
+      </tr>
+    <% }); %>
+    <% if (!credits.length) { %><tr><td colspan="7"><div class="empty">پاداشی ثبت نشده است.</div></td></tr><% } %>
+    </tbody>
+  </table></div>
+</div>
+
+<%- include('../../partials/admin_foot') %>

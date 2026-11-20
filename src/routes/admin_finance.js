@@ -16,6 +16,7 @@ const accounting = require('../services/accounting');
 const notify = require('../services/notify');
 const telegram = require('../services/telegram');
 const perms = require('../lib/permissions');
+const compensation = require('../services/compensation');
 
 const router = express.Router();
 router.use(auth.loadSession('admin'));
@@ -189,7 +190,7 @@ router.post('/withdrawals/:id/approve2', requirePerm('finance_review2'), async (
       );
     });
     await notify.create(w.user_id, 'برداشت تایید نهایی شد', 'درخواست برداشت شما توسط اپراتور دوم تایید شد و در صف پرداخت واحد مالی قرار گرفت.', 'success');
-    await notify.notifyStaff('برداشت آماده پرداخت', `برداشت #${id} تایید دوم شد و در صف پرداخت است.`, 'info');
+    await notify.notifyPermission('withdrawals.pay', 'برداشت آماده پرداخت', `برداشت #${id} تایید دوم شد و در صف پرداخت است.`, 'warning', '/admin/finance/queue?stage=payable');
     await audit(req, 'withdrawal_approve2', 'withdrawal', id, { note });
     flash(res, 'success', 'تایید دوم ثبت شد و درخواست به صف پرداخت رفت.');
     return res.redirect(back);
@@ -282,6 +283,7 @@ router.post('/withdrawals/:id/pay', requirePerm('finance_pay'), async (req, res,
     });
     await notify.create(w.user_id, 'برداشت پرداخت شد', `درخواست برداشت شما پرداخت شد. کد پیگیری: ${ref}`, 'success');
     await telegram.notify('new_withdrawal', `برداشت #${id} به مبلغ ${A.fa(w.amount, 4)} ${w.symbol} پرداخت شد.`);
+    await compensation.compute(id).catch(function () {});
     await audit(req, 'withdrawal_pay', 'withdrawal', id, { ref, bank_account_id: acc.id, note });
     flash(res, 'success', 'پرداخت ثبت شد، سند حسابداری و صورت حساب بانکی به‌روزرسانی شد.');
     return res.redirect(back);
@@ -360,6 +362,50 @@ router.get('/bank', async (req, res, next) => {
       totals: { inSum: A.parse(totals.total_in), outSum: A.parse(totals.total_out), count: totals.c },
       filters: { account: accId, from, to }
     });
+  } catch (err) { next(err); }
+});
+
+
+// ------------------------------------------------------------ خسارت تاخیر پرداخت
+router.get('/compensation', async (req, res, next) => {
+  try {
+    await compensation.refreshPending().catch(function () {});
+    const status = ['pending', 'approved', 'rejected', 'all'].includes(req.query.status) ? String(req.query.status) : 'pending';
+    const where = status === 'all' ? '' : " WHERE c.status = '" + status + "'";
+    const [rows, totals] = await Promise.all([
+      db.many(`SELECT c.*, w.amount AS w_amount, w.payment_ref, w.paid_at, w.created_at AS w_created_at,
+                 u.full_name, u.phone, a.full_name AS approver
+               FROM withdrawal_compensations c
+               JOIN withdrawals w ON w.id = c.withdrawal_id
+               JOIN users u ON u.id = c.user_id
+               LEFT JOIN users a ON a.id = c.approved_by
+               ${where} ORDER BY c.id DESC LIMIT 300`),
+      db.one(`SELECT COUNT(*)::int AS c, COALESCE(SUM(CASE WHEN c.status = 'pending' THEN c.amount ELSE 0 END),0) AS pending_sum
+                FROM withdrawal_compensations c ${where}`)
+    ]);
+    res.render('admin/finance/compensation', {
+      layout: 'admin', title: 'خسارت تاخیر پرداخت', active: 'finance-compensation', rows,
+      status, totals: { count: totals.c, pendingSum: A.parse(totals.pending_sum) }
+    });
+  } catch (err) { next(err); }
+});
+
+router.post('/compensation/:id(\\d+)/approve', requirePerm('compensation.approve'), async (req, res, next) => {
+  try {
+    const out = await compensation.approve(Number(req.params.id), req.user.id, String(req.body.note || '').trim() || null);
+    if (!out.ok) { flash(res, 'error', out.error || 'تایید انجام نشد.'); return res.redirect('/admin/finance/compensation'); }
+    await audit(req, 'compensation_approve', 'withdrawal_compensation', Number(req.params.id), { amount: out.amount });
+    flash(res, 'success', 'خسارت تاخیر تایید و به کیف پول کاربر واریز شد.');
+    res.redirect('/admin/finance/compensation');
+  } catch (err) { next(err); }
+});
+
+router.post('/compensation/:id(\\d+)/reject', requirePerm('compensation.reject'), async (req, res, next) => {
+  try {
+    await compensation.reject(Number(req.params.id), req.user.id, String(req.body.note || '').trim() || null);
+    await audit(req, 'compensation_reject', 'withdrawal_compensation', Number(req.params.id), {});
+    flash(res, 'success', 'خسارت رد شد.');
+    res.redirect('/admin/finance/compensation');
   } catch (err) { next(err); }
 });
 

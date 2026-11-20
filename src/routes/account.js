@@ -8,6 +8,7 @@ const db = require('../db');
 const auth = require('../middleware/auth');
 const security = require('../lib/security');
 const wallet = require('../services/wallet');
+const loyalty = require('../services/loyalty');
 const matching = require('../services/matching');
 const notify = require('../services/notify');
 const telegram = require('../services/telegram');
@@ -23,6 +24,7 @@ router.get('/', async (req, res, next) => {
     let total = 0n;
     let irtBalance = 0n;
     let cryptoValue = 0n;
+    const cryptoThreshold = A.parse('1000');
     for (const row of balances) {
       const available = A.parse(row.available || 0);
       const value = A.mul(available, A.parse(row.irt_price || 0));
@@ -43,13 +45,14 @@ router.get('/', async (req, res, next) => {
     const markets = (await matching.markets()).slice(0, 4);
     const rc = await db.one('SELECT COUNT(*)::int AS c FROM users WHERE referred_by = $1', [req.user.id]).catch(() => null);
     const referralCount = rc ? rc.c : 0;
+    const loyaltyData = await loyalty.account(req.user.id).catch(function () { return { account: null, credits: [] }; });
     const volume = await db.one(
       `SELECT COALESCE(SUM(notional),0) AS v, COUNT(*)::int AS c FROM trades
        WHERE (buyer_id = $1 OR seller_id = $1) AND created_at > NOW() - INTERVAL '30 days'`,
       [req.user.id]
     );
     res.render(res.locals.isMobileView ? 'mobile/account' : 'pages/dashboard', {
-      title: 'داشبورد', balances, total, irtBalance, cryptoValue, hasCrypto: cryptoValue > 0n, orders, trades, unread, kyc, markets, referralCount,
+      title: 'داشبورد', balances, total, irtBalance, cryptoValue, loyalty: loyaltyData, hasCrypto: cryptoValue >= cryptoThreshold, orders, trades, unread, kyc, markets, referralCount,
       volume, page: 'account', active: 'dashboard'
     });
   } catch (err) { next(err); }

@@ -1,0 +1,95 @@
+<%- include('../partials/admin_head') %>
+
+<div class="card">
+  <div class="box-head">
+    <span>مدیران و دسترسی‌ها</span>
+    <span class="tiny muted"><%= catalogCount %> دسترسی | پیش‌فرض نقش + استثنا برای هر مدیر</span>
+  </div>
+  <% staff.forEach(function (m) { var map = maps[m.id] || {}; var rs = roleSets[m.role] || []; %>
+  <details style="border-top:1px solid var(--line);padding:10px 14px" id="staff-<%= m.id %>">
+    <summary style="cursor:pointer;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <b><%= m.full_name || m.phone %></b>
+      <span class="badge info"><%= m.role %></span>
+      <span class="badge <%= m.status === 'active' ? 'success' : 'danger' %>"><%= m.status === 'active' ? 'فعال' : 'غیرفعال' %></span>
+      <span class="tiny muted ltr"><%= m.phone %></span>
+      <span class="tiny muted">تلگرام: <span class="ltr"><%= m.telegram_chat_id || '—' %></span></span>
+      <span class="tiny muted">2FA: <%= m.totp_enabled ? 'فعال' : 'خاموش' %></span>
+      <% var granted = 0, denied = 0; Object.keys(map).forEach(function (k) { if (map[k] === 'grant') granted++; if (map[k] === 'deny') denied++; }); %>
+      <span class="tiny muted" style="margin-inline-start:auto">استثنا: <%= granted %> اجازه / <%= denied %> منع</span>
+    </summary>
+    <form method="post" action="/admin/access/staff/<%= m.id %>" style="padding-top:10px">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="grid-form">
+        <div class="form-group"><label>نام</label><input name="full_name" value="<%= m.full_name || '' %>"></div>
+        <div class="form-group"><label>نقش</label>
+          <select name="role"><% roles.forEach(function (r) { %><option value="<%= r %>" <%= m.role === r ? 'selected' : '' %>><%= r %></option><% }); %></select>
+        </div>
+        <div class="form-group"><label>وضعیت</label>
+          <select name="status"><option value="active" <%= m.status === 'active' ? 'selected' : '' %>>فعال</option><option value="frozen" <%= m.status !== 'active' ? 'selected' : '' %>>غیرفعال</option></select>
+        </div>
+        <div class="form-group"><label>آیدی عددی تلگرام</label><input name="telegram_chat_id" class="ltr" value="<%= m.telegram_chat_id || '' %>" placeholder="123456789"></div>
+        <div class="form-group"><label>رمز جدید (اختیاری)</label><input name="password" type="password" autocomplete="new-password" minlength="8"></div>
+      </div>
+      <div class="tiny muted" style="margin:8px 0">دسترسی‌ها: «پیش‌فرض» یعنی هرچه برای نقش تعریف شده؛ «اجازه/منع» استثنای همین مدیر است.</div>
+      <%- include('_access_groups', { groups: groups, state: map, prefix: 'p_', mode: 'select', roleSet: rs }) %>
+      <div style="margin-top:10px"><button class="btn btn-primary" type="submit"><svg><use href="#i-check"/></svg>ذخیره دسترسی‌ها</button></div>
+    </form>
+  </details>
+  <% }); %>
+</div>
+
+<div class="card mt2">
+  <div class="box-head"><span>پیش‌فرض دسترسی نقش‌ها</span><span class="tiny muted">یک‌بار برای کل واحد تعریف کنید؛ بعد فقط استثناها را تغییر دهید.</span></div>
+  <% ['finance', 'support'].forEach(function (role) { var rs = roleSets[role] || []; %>
+  <details style="padding:12px 14px;border-top:1px solid var(--line)">
+    <summary style="cursor:pointer"><b>نقش <%= role %></b> <span class="tiny muted">(<%= rs.length %> دسترسی)</span></summary>
+    <form method="post" action="/admin/access/roles/<%= role %>" style="padding-top:10px">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <%- include('_access_groups', { groups: groups, state: rs, prefix: 'rd_', mode: 'check', roleSet: [] }) %>
+      <div style="margin-top:10px"><button class="btn btn-primary" type="submit"><svg><use href="#i-check"/></svg>ذخیره پیش‌فرض <%= role %></button></div>
+    </form>
+  </details>
+  <% }); %>
+</div>
+
+<div class="card mt2" id="new-staff">
+  <div class="box-head"><span>ساخت مدیر جدید</span><span class="tiny muted">ورود از همان صفحه ورود سایت با موبایل و رمز</span></div>
+  <form method="post" action="/admin/access/staff" style="padding:14px">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="grid-form">
+      <div class="form-group"><label>نام و نام خانوادگی</label><input name="full_name"></div>
+      <div class="form-group"><label>موبایل</label><input name="phone" class="ltr" placeholder="09xxxxxxxxx" required></div>
+      <div class="form-group"><label>رمز عبور (حداقل ۸ کاراکتر)</label><input name="password" type="password" autocomplete="new-password" minlength="8" required></div>
+      <div class="form-group"><label>نقش</label>
+        <select name="role"><% roles.forEach(function (r) { %><option value="<%= r %>"><%= r %></option><% }); %></select>
+      </div>
+      <div class="form-group"><label>آیدی عددی تلگرام (اختیاری)</label><input name="telegram_chat_id" class="ltr" placeholder="123456789"></div>
+    </div>
+    <div class="tiny muted" style="margin:8px 0">برای اعمال پیش‌فرض نقش کاری لازم نیست؛ فقط استثناها را انتخاب کنید.</div>
+    <%- include('_access_groups', { groups: groups, state: {}, prefix: 'p_', mode: 'select', roleSet: [] }) %>
+    <div style="margin-top:10px"><button class="btn btn-primary" type="submit"><svg><use href="#i-plus"/></svg>ساخت مدیر</button></div>
+  </form>
+</div>
+
+<script>
+(function () {
+  document.querySelectorAll('details[data-group]').forEach(function (box) {
+    box.querySelectorAll('[data-set]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        var v = btn.getAttribute('data-set');
+        box.querySelectorAll('select.acc-sel').forEach(function (s) { s.value = v === 'reset' ? '' : v; });
+      });
+    });
+    box.querySelectorAll('[data-check]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        var on = btn.getAttribute('data-check') === '1';
+        box.querySelectorAll('input[type=checkbox]').forEach(function (i) { i.checked = on; });
+      });
+    });
+  });
+})();
+</script>
+
+<%- include('../partials/admin_foot') %>

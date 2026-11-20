@@ -20,7 +20,7 @@
       <% groups.forEach(function (g) { %><option value="<%= g.id %>" <%= Number(filters.group) === Number(g.id) ? 'selected' : '' %>><%= g.name %></option><% }); %>
     </select></div>
     <div class="form-group" style="margin:0"><label>برچسب</label><input name="tag" value="<%= filters.tag %>" placeholder="مثلاً: پیگیری"></div>
-    <div class="form-group" style="margin:0"><label>ترتیب</label><select name="sort">
+    <div class="form-group" style="margin:0"><label>تماس</label><select name="call"><option value="">همه</option><option value="called" <%= filters.call === 'called' ? 'selected' : '' %>>تماس گرفته شد</option><option value="no_answer" <%= filters.call === 'no_answer' ? 'selected' : '' %>>پاسخ نداد</option><option value="answered" <%= filters.call === 'answered' ? 'selected' : '' %>>پاسخ داد</option><option value="wrong_number" <%= filters.call === 'wrong_number' ? 'selected' : '' %>>شماره اشتباه</option></select></div><div class="form-group" style="margin:0"><label>پیامک</label><select name="sms"><option value="">همه</option><option value="sent" <%= filters.sms === 'sent' ? 'selected' : '' %>>ارسال شده</option><option value="failed" <%= filters.sms === 'failed' ? 'selected' : '' %>>ناموفق</option></select></div><div class="form-group" style="margin:0"><label>پیگیری</label><select name="followup"><option value="">همه</option><option value="open" <%= filters.followup === 'open' ? 'selected' : '' %>>باز</option><option value="waiting" <%= filters.followup === 'waiting' ? 'selected' : '' %>>در انتظار</option><option value="done" <%= filters.followup === 'done' ? 'selected' : '' %>>انجام شده</option></select></div><div class="form-group" style="margin:0"><label>چرخه عمر</label><select name="lifecycle"><option value="">همه</option><option value="lead" <%= filters.lifecycle === 'lead' ? 'selected' : '' %>>سرنخ</option><option value="active" <%= filters.lifecycle === 'active' ? 'selected' : '' %>>فعال</option><option value="vip" <%= filters.lifecycle === 'vip' ? 'selected' : '' %>>ویژه</option><option value="at_risk" <%= filters.lifecycle === 'at_risk' ? 'selected' : '' %>>در خطر ریزش</option><option value="churned" <%= filters.lifecycle === 'churned' ? 'selected' : '' %>>ریزش کرده</option></select></div><div class="form-group" style="margin:0"><label>کارشناس</label><select name="owner"><option value="">همه</option><% owners.forEach(function (o) { %><option value="<%= o.id %>" <%= Number(filters.owner) === Number(o.id) ? 'selected' : '' %>><%= o.name %></option><% }); %></select></div><div class="form-group" style="margin:0"><label>ترتیب</label><select name="sort">
       <option value="new" <%= filters.sort === 'new' ? 'selected' : '' %>>جدیدترین</option>
       <option value="balance" <%= filters.sort === 'balance' ? 'selected' : '' %>>بیشترین موجودی</option>
       <option value="login" <%= filters.sort === 'login' ? 'selected' : '' %>>آخرین ورود</option>
@@ -35,7 +35,7 @@
 <div class="card flush">
   <div class="box-head" style="padding:11px 14px;margin:0"><span>مخاطبین</span><span class="tiny muted"><%= helpers.fa(total, 0) %> کاربر · صفحه <%= helpers.fa(page, 0) %> از <%= helpers.fa(pages, 0) %></span></div>
   <div class="table-wrap"><table class="table">
-    <thead><tr><th>#</th><th>کاربر</th><th>احراز هویت</th><th>سطح</th><th>گروه</th><th>موجودی تومانی</th><th>تیکت باز</th><th>یادداشت</th><th>وظیفه باز</th><th>آخرین ورود</th><th></th></tr></thead>
+    <thead><tr><th>#</th><th>کاربر</th><th>احراز هویت</th><th>سطح</th><th>گروه</th><th>موجودی تومانی</th><th>تماس</th><th>پیامک</th><th>پیگیری</th><th>تیکت باز</th><th>یادداشت</th><th>وظیفه باز</th><th>آخرین ورود</th><th></th></tr></thead>
     <tbody>
     <% rows.forEach(function (u) { var tags = u.crm_tags || []; %>
       <tr>
@@ -46,7 +46,7 @@
         <td><span class="badge <%= u.kyc_status === 'approved' ? 'success' : (u.kyc_status === 'rejected' ? 'danger' : 'warning') %>"><%= KYC_LABEL[u.kyc_status === 'pending' ? 'pending' : u.kyc_status] || u.kyc_status %></span></td>
         <td class="tiny">سطح <%= helpers.fa(u.level, 0) %></td>
         <td class="tiny"><%= u.group_name || '—' %></td>
-        <td class="num"><%= helpers.fa(u.irt_available, 0) %></td>
+        <td class="num"><%= helpers.fa(u.irt_available, 0) %></td><td class="tiny"><% var CM = { called: 'تماس گرفته شد', no_answer: 'پاسخ نداد', answered: 'پاسخ داد', wrong_number: 'شماره اشتباه' }; %><span class="badge <%= u.crm_call_status && u.crm_call_status !== 'none' ? 'info' : '' %>"><%= CM[u.crm_call_status] || '—' %></span></td><td class="tiny"><span class="badge <%= u.crm_sms_status === 'sent' ? 'success' : (u.crm_sms_status === 'failed' ? 'danger' : '') %>"><%= u.crm_sms_status === 'sent' ? 'ارسال شده' : (u.crm_sms_status === 'failed' ? 'ناموفق' : '—') %></span></td><td class="tiny"><% var FM = { open: 'باز', waiting: 'در انتظار', done: 'انجام شده' }; %><%= FM[u.crm_followup_state] || '—' %></td>
         <td class="num tiny"><%= u.open_tickets ? helpers.fa(u.open_tickets, 0) : '—' %></td>
         <td class="num tiny"><%= u.notes_count ? helpers.fa(u.notes_count, 0) : '—' %></td>
         <td class="num tiny"><%= u.open_tasks ? helpers.fa(u.open_tasks, 0) : '—' %></td>
@@ -54,7 +54,7 @@
         <td><a class="btn btn-sm btn-primary" href="/admin/crm/user/<%= u.id %>">پرونده</a></td>
       </tr>
     <% }); %>
-    <% if (!rows.length) { %><tr><td colspan="11"><div class="empty">کاربری با این فیلتر پیدا نشد.</div></td></tr><% } %>
+    <% if (!rows.length) { %><tr><td colspan="14"><div class="empty">کاربری با این فیلتر پیدا نشد.</div></td></tr><% } %>
     </tbody>
   </table></div>
   <% if (pages > 1) { %>

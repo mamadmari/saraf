@@ -1,0 +1,55 @@
+<%- include('../../partials/admin_head') %>
+
+<div class="kpi-row">
+  <div class="kpi"><span class="tiny muted">پیامک ۳۰ روز</span><b class="num"><%= helpers.fa(msgStats.c, 0) %></b></div>
+  <div class="kpi"><span class="tiny muted">ارسال موفق</span><b class="num"><%= helpers.fa(msgStats.sent, 0) %></b></div>
+  <div class="kpi"><span class="tiny muted">کمپین‌ها</span><b class="num"><%= helpers.fa(rows.length, 0) %></b></div>
+</div>
+
+<div class="card mb2">
+  <div class="box-head"><span>کمپین پیامکی جدید</span><span class="tiny muted">بخش‌بندی از CRM، ارسال دسته‌ای تا ۳۰۰ مخاطب در هر بار</span></div>
+  <form method="post" action="/admin/crm/campaigns" style="padding:14px">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="grid-form">
+      <div class="form-group"><label>عنوان کمپین</label><input name="title" required></div>
+      <div class="form-group"><label>احراز هویت</label><select name="seg_kyc"><option value="">همه</option><option value="approved">فقط تایید شده</option></select></div>
+      <div class="form-group"><label>چرخه عمر</label><select name="seg_lifecycle"><option value="">همه</option><option value="lead">سرنخ</option><option value="active">فعال</option><option value="vip">ویژه</option><option value="at_risk">در خطر ریزش</option><option value="churned">ریزش کرده</option></select></div>
+      <div class="form-group"><label>وضعیت تماس</label><select name="seg_call"><option value="">همه</option><option value="called">تماس گرفته شده</option><option value="no_answer">پاسخ نداد</option><option value="answered">پاسخ داد</option><option value="wrong_number">شماره اشتباه</option></select></div>
+      <div class="form-group"><label>برچسب</label><input name="seg_tag" placeholder="مثلاً VIP"></div>
+      <div class="form-group"><label>حداکثر گیرنده</label><input name="limit" type="number" value="200" min="1" max="300"></div>
+    </div>
+    <label class="row small" style="gap:6px;margin:8px 0"><input type="checkbox" name="seg_has_irt" style="width:auto"> فقط کاربران دارای موجودی تومانی</label>
+    <div class="form-group"><label>متن پیامک</label><textarea name="body" rows="3" required maxlength="480"></textarea></div>
+    <div style="margin-top:10px"><button class="btn btn-primary" type="submit"><svg><use href="#i-plus"/></svg>ساخت کمپین</button></div>
+  </form>
+</div>
+
+<div class="card flush">
+  <div class="box-head" style="padding:11px 14px;margin:0"><span>کمپین‌ها</span></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>#</th><th>عنوان</th><th>متن</th><th>گیرندگان</th><th>وضعیت</th><th>ساخت</th><th>اقدام</th></tr></thead>
+    <tbody>
+    <% rows.forEach(function (c) { %>
+      <tr>
+        <td class="num tiny"><%= c.id %></td>
+        <td class="right"><b><%= c.title %></b><div class="tiny muted"><%= c.creator || '—' %></div></td>
+        <td class="tiny" style="max-width:320px"><%= String(c.body || '').slice(0, 90) %></td>
+        <td class="num tiny"><%= helpers.fa(c.total, 0) %><div class="tiny muted">موفق <%= helpers.fa(c.sent, 0) %> / ناموفق <%= helpers.fa(c.failed, 0) %></div></td>
+        <td><span class="badge <%= c.status === 'sent' ? 'success' : (c.status === 'failed' ? 'danger' : 'warning') %>"><%= c.status === 'sent' ? 'ارسال شده' : (c.status === 'failed' ? 'ناموفق' : (c.status === 'sending' ? 'در حال ارسال' : 'پیش‌نویس')) %></span></td>
+        <td class="tiny muted"><%= helpers.relative(c.created_at) %></td>
+        <td>
+          <% if (c.status === 'draft' || c.status === 'failed') { %>
+            <form method="post" action="/admin/crm/campaigns/<%= c.id %>/send" style="display:inline">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <button class="btn btn-sm btn-primary" type="submit">ارسال</button>
+            </form>
+          <% } else { %><span class="tiny muted">—</span><% } %>
+        </td>
+      </tr>
+    <% }); %>
+    <% if (!rows.length) { %><tr><td colspan="7"><div class="empty">کمپینی ثبت نشده است.</div></td></tr><% } %>
+    </tbody>
+  </table></div>
+</div>
+
+<%- include('../../partials/admin_foot') %>

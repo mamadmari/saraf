@@ -138,16 +138,17 @@
     { key: 'kyc', href: '/admin/kyc', label: 'احراز هویت', icon: 'i-id', count: (c.kyc_docs || 0) + (c.kyc_req || 0) },
     { key: 'wallet', label: 'کیف پول', icon: 'i-wallet', items: [
       { key: 'deposits', href: '/admin/deposits', label: 'شارژ کیف پول', icon: 'i-down', count: c.deposits },
-      { key: 'withdrawals', href: '/admin/withdrawals', label: 'برداشت از کیف پول', icon: 'i-up', count: c.withdrawals },
+      { key: 'withdrawals', href: '/admin/withdrawals', label: 'برداشت از کیف پول', icon: 'i-up', count: c.withdrawals, badge: 'withdrawals' },
       { key: 'wallet', href: '/admin/wallet', label: 'تراکنش‌های مالی', icon: 'i-wallet' },
       { key: 'accounting', href: '/admin/accounting', label: 'حسابداری و گزارشات', icon: 'i-file' },
       { key: 'gateways', href: '/admin/gateways', label: 'درگاه‌های پرداخت', icon: 'i-card' }
     ] },
     { key: 'finance', label: 'حسابداری', icon: 'i-file', items: [
       { key: 'finance', href: '/admin/finance', label: 'داشبورد حسابداری', icon: 'i-chart' },
-      { key: 'finance-queue', href: '/admin/finance/queue', label: 'صف برداشت‌ها', icon: 'i-up', count: (c.finance_review2 || 0) + (c.finance_payable || 0) },
+      { key: 'finance-queue', href: '/admin/finance/queue', label: 'صف برداشت‌ها', icon: 'i-up', count: (c.withdrawals_op2 || 0) + (c.withdrawals_payable || 0), badge: 'finance_queue' },
       { key: 'finance-payments', href: '/admin/finance/payments', label: 'پرداخت‌های انجام‌شده', icon: 'i-check' },
       { key: 'finance-bank', href: '/admin/finance/bank', label: 'صورت حساب بانکی', icon: 'i-card' },
+      { key: 'finance-compensation', href: '/admin/finance/compensation', label: 'خسارت تاخیر پرداخت', icon: 'i-clock', count: c.compensation_pending, badge: 'compensation' },
     ] },
     { key: 'trade', label: 'معاملات', icon: 'i-swap', items: [
       { key: 'desk-sell', href: '/admin/desk?side=sell_to_user', label: 'فروش به کاربر', icon: 'i-cart', count: c.desk_sell },
@@ -162,9 +163,13 @@
     { key: 'crm', label: 'CRM مشتریان', icon: 'i-users', items: [
       { key: 'crm', href: '/admin/crm', label: 'داشبورد CRM', icon: 'i-pulse' },
       { key: 'crm-contacts', href: '/admin/crm/contacts', label: 'مخاطبین', icon: 'i-users' },
-      { key: 'crm-tasks', href: '/admin/crm/tasks', label: 'وظایف و پیگیری', icon: 'i-check', count: c.crm_tasks },
+      { key: 'crm-tasks', href: '/admin/crm/tasks', label: 'وظایف و پیگیری', icon: 'i-check', count: c.crm_tasks, badge: 'crm_tasks' },
+      { key: 'crm-campaigns', href: '/admin/crm/campaigns', label: 'کمپین و پیامک', icon: 'i-bell', count: c.campaigns_draft, badge: 'campaigns' },
+      { key: 'crm-inbox', href: '/admin/crm/inbox', label: 'اعلان‌های CRM', icon: 'i-bell', count: c.crm_followups, badge: 'crm_followups' },
+      { key: 'loyalty', href: '/admin/crm/loyalty', label: 'باشگاه وفاداری', icon: 'i-star', count: c.loyalty_pending, badge: 'loyalty' },
     ] },
     { key: 'system', label: 'سیستم', icon: 'i-gear', items: [
+      { key: 'access', href: '/admin/access', label: 'مدیران و دسترسی‌ها', icon: 'i-shield' },
       { key: 'monitoring', href: '/admin/monitoring', label: 'آمار و مانیتورینگ', icon: 'i-pulse' },
       { key: 'audit', href: '/admin/audit', label: 'رخدادها و لاگ‌ها', icon: 'i-shield' },
       { key: 'content', href: '/admin/content', label: 'صفحات و محتوا', icon: 'i-file' },
@@ -190,7 +195,7 @@
             <% item.items.forEach(function (sub) { %>
               <a href="<%= sub.href %>" class="<%= sub.key === active ? 'on' : '' %>">
                 <svg><use href="#<%= sub.icon %>"/></svg><%= sub.label %>
-                <% if (sub.count) { %><span class="nav-badge num" style="margin-inline-start:auto"><%= helpers.fa(sub.count, 0) %></span><% } %>
+                <% if (sub.badge) { %><span class="nav-badge num" data-badge="<%= sub.badge %>" style="margin-inline-start:auto;<%= sub.count ? '' : 'display:none' %>"><%= helpers.fa(sub.count || 0, 0) %></span><% } else if (sub.count) { %><span class="nav-badge num"><%= helpers.fa(sub.count, 0) %></span><% } %>
               </a>
             <% }); %>
           </div>
@@ -199,7 +204,7 @@
         <div class="nav-item">
           <a class="nav-link <%= isOn(item) ? 'on' : '' %>" href="<%= item.href %>">
             <svg><use href="#<%= item.icon %>"/></svg><%= item.label %>
-            <% if (item.count) { %><span class="nav-badge num"><%= helpers.fa(item.count, 0) %></span><% } %>
+            <% if (item.badge) { %><span class="nav-badge num" data-badge="<%= item.badge %>" style="<%= item.count ? '' : 'display:none' %>"><%= helpers.fa(item.count || 0, 0) %></span><% } else if (item.count) { %><span class="nav-badge num"><%= helpers.fa(item.count, 0) %></span><% } %>
           </a>
         </div>
       <% } %>
@@ -231,17 +236,21 @@
   </div>
   <div class="notif-list">
     <% var notifs = [
-      ['/admin/users?newnote=1', 'ثبت‌نام جدید (بدون نوت)', 'i-user', c.new_users],
-      ['/admin/kyc', 'احراز هویت در انتظار', 'i-id', (c.kyc_docs || 0) + (c.kyc_req || 0)],
-      ['/admin/tickets?status=open', 'تیکت منتظر پاسخ', 'i-ticket', c.tickets],
-      ['/admin/withdrawals', 'برداشت در انتظار', 'i-up', c.withdrawals],
-      ['/admin/desk?side=sell_to_user&amp;status=pending', 'فروش به کاربر (در انتظار)', 'i-cart', c.desk_sell],
-      ['/admin/desk?side=buy_from_user&amp;status=pending', 'خرید از کاربر (در انتظار)', 'i-tag', c.desk_buy],
+      ['/admin/users?newnote=1', 'ثبت‌نام جدید (بدون نوت)', 'i-user', c.new_users, 'new_users'],
+      ['/admin/kyc', 'احراز هویت در انتظار', 'i-id', (c.kyc_docs || 0) + (c.kyc_req || 0), 'kyc'],
+      ['/admin/tickets?status=open', 'تیکت منتظر پاسخ', 'i-ticket', c.tickets, 'tickets'],
+      ['/admin/withdrawals?stage=op1', 'برداشت در انتظار تایید اول', 'i-up', c.withdrawals_op1, 'withdrawals_op1'],
+      ['/admin/finance/queue?stage=op2', 'برداشت در انتظار تایید دوم', 'i-up', c.withdrawals_op2, 'withdrawals_op2'],
+      ['/admin/finance/queue?stage=payable', 'برداشت آماده پرداخت', 'i-card', c.withdrawals_payable, 'withdrawals_payable'],
+      ['/admin/desk?side=sell_to_user&amp;status=pending', 'فروش به کاربر (در انتظار)', 'i-cart', c.desk_sell, 'desk_sell'],
+      ['/admin/desk?side=buy_from_user&amp;status=pending', 'خرید از کاربر (در انتظار)', 'i-tag', c.desk_buy, 'desk_buy'],
+      ['/admin/finance/compensation', 'خسارت تاخیر در انتظار تایید', 'i-clock', c.compensation_pending, 'compensation'],
+      ['/admin/crm/tasks?status=open', 'پیگیری CRM', 'i-check', c.crm_followups, 'crm_followups'],
     ]; %>
     <% notifs.forEach(function (n) { var cnt = Number(n[3] || 0); %>
-      <a href="<%= n[0] %>" class="<%= cnt ? 'hot' : 'off' %>">
+      <a href="<%= n[0] %>" data-rail="<%= n[4] %>" class="<%= cnt ? 'hot' : 'off' %>">
         <svg><use href="#<%= n[2] %>"/></svg><span><%= n[1] %></span>
-        <span class="n num"><%= helpers.fa(cnt, 0) %></span>
+        <span class="n num" data-badge="<%= n[4] %>"><%= helpers.fa(cnt, 0) %></span>
       </a>
     <% }); %>
   </div>
