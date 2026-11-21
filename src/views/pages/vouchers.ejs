@@ -1,0 +1,72 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<div class="container mt3">
+  <%- include('../partials/account_nav', { active: 'vouchers' }) %>
+
+  <div class="wallet-band">
+    <div>
+      <div class="wb-label">ووچر دلاری فعال</div>
+      <div class="wb-amount num"><%= Number(activeUsd).toFixed(2) %><em>دلار</em></div>
+      <div class="wb-meta">
+        <% if (price && price.ok) { %>
+          <span>ارزش هر ووچر (نقد کردن): <b class="num"><%= helpers.fa(price.voucher_sell, 0) %></b> تومان</span>
+          <span>قیمت خرید ووچر از ما: <b class="num"><%= helpers.fa(price.voucher_buy, 0) %></b> تومان</span>
+        <% } else { %><span>نرخ ووچر در حال به‌روزرسانی است.</span><% } %>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mt2">
+    <div class="box-head"><span>نقد کردن یا فروش ووچر</span><span class="tiny muted">کد ۱۶ رقمی خود را وارد کنید</span></div>
+    <div class="grid-form" style="padding:14px">
+      <form method="post" action="/wallet/vouchers/redeem" style="display:contents">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="form-group"><label>نقد کردن به کیف پول تومانی</label><input name="code" class="ltr" placeholder="۱۶ رقم" maxlength="20" required></div>
+        <div style="display:flex;align-items:flex-end"><button class="btn btn-primary" type="submit">نقد کن</button></div>
+      </form>
+      <form method="post" action="/wallet/vouchers/sell" style="display:contents">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="form-group"><label>فروش به صرافی (با تایید کارشناس)</label><input name="code" class="ltr" placeholder="۱۶ رقم" maxlength="20" required></div>
+        <div style="display:flex;align-items:flex-end"><button class="btn" type="submit">درخواست فروش</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card mt2 flush">
+    <div class="box-head" style="padding:11px 14px;margin:0"><span>ووچرهای من</span><span class="tiny muted"><%= helpers.fa(rows.length, 0) %> کد</span></div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>کد</th><th>ارزش</th><th>وضعیت</th><th>تاریخ</th></tr></thead>
+      <tbody>
+      <% rows.forEach(function (v) { %>
+        <tr>
+          <td class="ltr"><b><%= v.code %></b></td>
+          <td class="num"><%= Number(v.value_usd).toFixed(2) %> USD</td>
+          <td><span class="badge <%= v.status === 'active' ? 'success' : (v.status === 'redeemed' ? 'info' : (v.status === 'sold' ? 'warning' : 'danger')) %>"><%= v.status === 'active' ? 'فعال' : (v.status === 'redeemed' ? 'نقد شده' : (v.status === 'sold' ? 'فروخته شده' : 'باطل')) %></span></td>
+          <td class="tiny muted"><%= helpers.relative(v.issued_at) %></td>
+        </tr>
+      <% }); %>
+      <% if (!rows.length) { %><tr><td colspan="4"><div class="empty">هنوز ووچری به حساب شما تخصیص نیافته است.</div></td></tr><% } %>
+      </tbody>
+    </table></div>
+  </div>
+
+  <% if (sales.length) { %>
+  <div class="card mt2 flush">
+    <div class="box-head" style="padding:11px 14px;margin:0"><span>درخواست‌های فروش</span></div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>کد</th><th>مبلغ</th><th>وضعیت</th><th>تاریخ</th></tr></thead>
+      <tbody>
+      <% sales.forEach(function (s) { %>
+        <tr>
+          <td class="ltr tiny"><%= s.code %></td>
+          <td class="num"><%= helpers.fa(s.amount, 0) %></td>
+          <td><span class="badge <%= s.status === 'paid' ? 'success' : (s.status === 'rejected' ? 'danger' : 'warning') %>"><%= s.status === 'paid' ? 'پرداخت شد' : (s.status === 'rejected' ? 'رد شد' : 'در انتظار تایید') %></span></td>
+          <td class="tiny muted"><%= helpers.relative(s.created_at) %></td>
+        </tr>
+      <% }); %>
+      </tbody>
+    </table></div>
+  </div>
+  <% } %>
+</div>
+<%- include('../partials/footer') %>

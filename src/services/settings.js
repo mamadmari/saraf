@@ -3,6 +3,8 @@
 const db = require('../db');
 
 const DEFAULTS = {
+  features: { desk: false, crypto_wallet: false, auto_orders: true },
+  rates: { enabled: true, source: 'bonbast', usdt_margin: 1000, voucher_margin: 2000, cache_seconds: 60 },
   site: {
     name: 'صرافی صراف',
     tagline: 'خرید و فروش امن رمزارز',

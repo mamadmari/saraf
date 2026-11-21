@@ -162,7 +162,7 @@ async function alertSwitch(kind, detail) {
 }
 
 async function refresh() {
-  const assets = await db.many('SELECT id, symbol, kind, price_source, irt_price, usd_price FROM assets WHERE enabled = TRUE');
+  const assets = await db.many("SELECT id, symbol, kind, price_source, irt_price, usd_price FROM assets WHERE enabled = TRUE AND kind <> 'voucher'");
   const notes = [];
 
   // --- نرخ تتری که مدیر تعریف می‌کند (price_source = MANUAL) یا نرخ مرجع بازار
@@ -170,6 +170,12 @@ async function refresh() {
     await db.one("SELECT id, symbol, price_source, irt_price FROM assets WHERE symbol = 'USDT'");
   let usdt = 0n;
   let usdtSource = 'previous';
+  // --- bonbast is the primary source for USD (USDT + voucher) when enabled
+  try {
+    const rates = require('./rates');
+    const q = await rates.prices(false);
+    if (q.ok) { usdt = q.usdt; usdtSource = 'bonbast'; }
+  } catch (err) { notes.push('bonbast:' + err.message); }
   try {
     const cfgPricing = await require('./settings').get('pricing');
     const manualRate = A.parse((cfgPricing && cfgPricing.usdt_toman) || 0);
@@ -316,6 +322,17 @@ async function refresh() {
       [asset.id, A.toDb(price.irt), A.toDb(price.usd), Number((Number(price.change) || 0).toFixed(4))]
     );
   }
+
+  // --- USD voucher price comes from bonbast with its own margin
+  try {
+    const rates = require('./rates');
+    const vp = await rates.prices(false);
+    if (vp.ok) {
+      await db.query("UPDATE assets SET irt_price = $1::numeric, usd_price = 1 WHERE symbol = 'VUSD'", [A.toDb(vp.voucher_buy)]);
+      resolved.set('VUSD', { irt: vp.voucher_buy, usd: A.parse(1), change: 0 });
+      state.prices.set('VUSD', { irt: vp.voucher_buy, usd: A.parse(1), change: 0 });
+    }
+  } catch (err) { notes.push('voucher:' + err.message); }
 
   try {
     await db.query(

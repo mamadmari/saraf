@@ -46,7 +46,9 @@ router.get('/', async (req, res, next) => {
 
 router.get('/deposit', async (req, res, next) => {
   try {
-    const rows = await db.many('SELECT * FROM assets WHERE enabled = TRUE AND lbank_listed = TRUE ORDER BY sort, id');
+    const features = Object.assign({ crypto_wallet: false }, await settings.get('features', {}).catch(function () { return {}; }));
+    const rows = (await db.many('SELECT * FROM assets WHERE enabled = TRUE AND lbank_listed = TRUE ORDER BY sort, id'))
+      .filter(function (r) { return features.crypto_wallet || r.symbol === 'IRT'; });
     const symbol = String(req.query.asset || 'IRT').toUpperCase();
     const asset = rows.find((r) => r.symbol === 'IRT');
     const payments = await settings.get('payments', {});
@@ -87,7 +89,12 @@ router.post('/deposit', uploadGuard(upload.single('receipt')), verifyUpload, asy
       res.locals.setFlash('error', 'استعلام شاهکار حساب شما ناموفق بوده است (تطبیق کد ملی و موبایل). برای ادامه با پشتیبانی تماس بگیرید.');
       return res.redirect('/account/kyc');
     }
+    const features = Object.assign({ crypto_wallet: false }, await settings.get('features', {}).catch(function () { return {}; }));
     const asset = await db.one('SELECT * FROM assets WHERE symbol = $1', [String(req.body.asset || '').toUpperCase()]);
+    if (!features.crypto_wallet && asset && asset.symbol !== 'IRT') {
+      res.locals.setFlash('error', 'واریز و برداشت رمزارز در حال حاضر فعال نیست؛ فقط تومان و ووچر دلاری.');
+      return res.redirect(req.path === '/withdraw' ? '/wallet/withdraw' : '/wallet/deposit');
+    }
     if (!asset) {
       res.locals.setFlash('error', 'رمزارز انتخاب شده معتبر نیست.');
       return res.redirect('/wallet/deposit');
@@ -158,7 +165,9 @@ router.post('/deposit', uploadGuard(upload.single('receipt')), verifyUpload, asy
 
 router.get('/withdraw', async (req, res, next) => {
   try {
-    const rows = await db.many('SELECT * FROM assets WHERE enabled = TRUE AND lbank_listed = TRUE ORDER BY sort, id');
+    const features = Object.assign({ crypto_wallet: false }, await settings.get('features', {}).catch(function () { return {}; }));
+    const rows = (await db.many('SELECT * FROM assets WHERE enabled = TRUE AND lbank_listed = TRUE ORDER BY sort, id'))
+      .filter(function (r) { return features.crypto_wallet || r.symbol === 'IRT'; });
     const balances = await wallet.list(req.user.id);
     const symbol = String(req.query.asset || 'IRT').toUpperCase();
     const asset = rows.find((r) => r.symbol === 'IRT');
@@ -188,7 +197,12 @@ router.post('/withdraw', async (req, res, next) => {
       res.locals.setFlash('error', 'استعلام شاهکار حساب شما ناموفق بوده است (تطبیق کد ملی و موبایل). برای ادامه با پشتیبانی تماس بگیرید.');
       return res.redirect('/account/kyc');
     }
+    const features = Object.assign({ crypto_wallet: false }, await settings.get('features', {}).catch(function () { return {}; }));
     const asset = await db.one('SELECT * FROM assets WHERE symbol = $1', [String(req.body.asset || '').toUpperCase()]);
+    if (!features.crypto_wallet && asset && asset.symbol !== 'IRT') {
+      res.locals.setFlash('error', 'واریز و برداشت رمزارز در حال حاضر فعال نیست؛ فقط تومان و ووچر دلاری.');
+      return res.redirect(req.path === '/withdraw' ? '/wallet/withdraw' : '/wallet/deposit');
+    }
     if (!asset) {
       res.locals.setFlash('error', 'دارایی انتخاب شده معتبر نیست.');
       return res.redirect('/wallet/withdraw');

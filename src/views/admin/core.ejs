@@ -1,0 +1,56 @@
+<%- include('../partials/admin_head') %>
+
+<div class="card mb2">
+  <div class="box-head"><span>مدل کاری هسته</span></div>
+  <div class="tiny" style="padding:12px 14px;line-height:2">
+    این پلتفرم <b>تماماً آنلاین</b> است: خرید حضوری (OTC) و کیف پول رمزارزی کاربر وجود ندارد؛ سفارش‌ها خودکار یا با تایید دستی کارشناس انجام می‌شوند و دارایی کاربران تومانی + ووچر دلاری است. این صفحه مرجع تصمیم‌های حسابداری و CRM است.
+  </div>
+</div>
+
+<div class="card mb2">
+  <div class="box-head"><span>کلیدهای هسته</span><span class="tiny muted">خاموش بودن یعنی آن بخش از پنل و سایت پنهان می‌شود</span></div>
+  <form method="post" action="/admin/core/features" style="padding:14px">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div style="display:grid;gap:10px">
+      <label class="row small" style="gap:8px"><input type="checkbox" name="desk" style="width:auto" <%= features.desk ? 'checked' : '' %>> خرید حضوری (OTC / دسک) فعال باشد</label>
+      <label class="row small" style="gap:8px"><input type="checkbox" name="crypto_wallet" style="width:auto" <%= features.crypto_wallet ? 'checked' : '' %>> کیف پول رمزارزی کاربران (واریز/برداشت رمزارز) فعال باشد</label>
+      <label class="row small" style="gap:8px"><input type="checkbox" name="auto_orders" style="width:auto" <%= features.auto_orders ? 'checked' : '' %>> سفارش‌ها خودکار انجام شوند (در غیر این صورت تایید دستی)</label>
+    </div>
+    <div class="tiny muted" style="margin:10px 0">داده‌های قبلی پاک نمی‌شوند؛ فقط مسیرها و منوها پنهان می‌شوند تا سابقهٔ حسابداری حفظ شود.</div>
+    <button class="btn btn-primary" type="submit">ذخیره سیاست هسته</button>
+  </form>
+</div>
+
+<div class="card mb2">
+  <div class="box-head"><span>سیاست نرخ دلار (بن‌بست)</span>
+    <% if (quote && quote.ok) { %><span class="badge success">نرخ فعال</span><% } else { %><span class="badge danger">در دسترس نیست</span><% } %>
+  </div>
+  <div class="row" style="gap:12px;padding:10px 14px;flex-wrap:wrap">
+    <% if (quote && quote.ok) { %>
+      <span class="chip">دلار (خرید از بازار): <b class="num"><%= helpers.fa(quote.usd.userBuy, 0) %></b></span>
+      <span class="chip">دلار (فروش به بازار): <b class="num"><%= helpers.fa(quote.usd.userSell, 0) %></b></span>
+      <span class="chip">تتر ما: <b class="num"><%= helpers.fa(quote.usdt, 0) %></b></span>
+      <span class="chip">ووچر (می‌فروشیم): <b class="num"><%= helpers.fa(quote.voucher_buy, 0) %></b></span>
+      <span class="chip">ووچر (می‌خریم): <b class="num"><%= helpers.fa(quote.voucher_sell, 0) %></b></span>
+    <% } else { %><span class="tiny muted">اتصال به بن‌بست برقرار نشد؛ آخرین نرخ ذخیره‌شده استفاده می‌شود.</span><% } %>
+  </div>
+  <form method="post" action="/admin/core/rates" class="grid-form" style="padding:0 14px 14px">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="form-group"><label>فعال بودن نرخ بن‌بست</label><label class="row small" style="gap:6px"><input type="checkbox" name="enabled" style="width:auto" <%= rateCfg.enabled ? 'checked' : '' %>> فعال</label></div>
+    <div class="form-group"><label>مارجین تتر (حداکثر ۱۰۰۰ تومان)</label><input name="usdt_margin" class="ltr" value="<%= rateCfg.usdt_margin %>"></div>
+    <div class="form-group"><label>مارجین ووچر (حداکثر ۲۰۰۰ تومان)</label><input name="voucher_margin" class="ltr" value="<%= rateCfg.voucher_margin %>"></div>
+    <div class="form-group"><label>مدت کش نرخ (ثانیه)</label><input name="cache_seconds" class="ltr" value="<%= rateCfg.cache_seconds %>"></div>
+    <div style="grid-column:1/-1"><button class="btn btn-primary" type="submit">ذخیره نرخ‌ها</button></div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="box-head"><span>وضعیت داده</span></div>
+  <div class="row" style="gap:14px;padding:12px 14px;flex-wrap:wrap">
+    <span class="chip">سفارش‌های حضوری ثبت‌شده: <b class="num"><%= helpers.fa(counts.desk_orders, 0) %></b></span>
+    <span class="chip">کل کدهای ووچر: <b class="num"><%= helpers.fa(counts.vouchers, 0) %></b></span>
+    <span class="chip">ووچر فعال: <b class="num"><%= helpers.fa(counts.vouchers_active, 0) %></b></span>
+  </div>
+</div>
+
+<%- include('../partials/admin_foot') %>

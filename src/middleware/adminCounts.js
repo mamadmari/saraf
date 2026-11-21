@@ -32,7 +32,9 @@ async function compute() {
        (SELECT COUNT(*)::int FROM users WHERE role = 'user' AND crm_followup_state = 'open') AS crm_followups,
        (SELECT COUNT(*)::int FROM withdrawal_compensations WHERE status = 'pending') AS compensation_pending,
        (SELECT COUNT(*)::int FROM loyalty_periods WHERE status = 'draft') AS loyalty_pending,
-       (SELECT COUNT(*)::int FROM crm_campaigns WHERE status = 'draft') AS campaigns_draft`
+       (SELECT COUNT(*)::int FROM crm_campaigns WHERE status = 'draft') AS campaigns_draft,
+       (SELECT COUNT(*)::int FROM voucher_sales WHERE status = 'pending') AS voucher_sales_pending,
+       (SELECT COUNT(*)::int FROM voucher_codes WHERE status = 'active') AS vouchers_active`
   );
 }
 

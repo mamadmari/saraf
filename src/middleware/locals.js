@@ -65,6 +65,8 @@ module.exports = () => async (req, res, next) => {
   try {
     const site = await settings.get('site', {});
     const maintenance = await settings.get('maintenance', {});
+    const features = await settings.get('features', {}).catch(function () { return {}; });
+    res.locals.features = Object.assign({ desk: false, crypto_wallet: false, auto_orders: true }, features || {});
     const announcements = await db.many(
       'SELECT * FROM announcements WHERE active = TRUE ORDER BY id DESC LIMIT 3'
     );

@@ -202,3 +202,34 @@ echo docs-updated
 - `/admin/login` used to 404 (staff were redirected to a missing page): it now forwards to the normal login with `next=/admin`.
 - Withdrawal counters are split into first approval / second approval / payable, so two pending withdrawals are no longer shown as one.
 - The customer dashboard hides «ارزش رمزارزها / ارزش کل دارایی‌ها» unless the crypto value is at least 1,000 IRT.
+---
+
+## 11. USD voucher (VUSD) and the online-only core
+
+### Core model
+
+- The platform is **online-only**: no in-person desk and no crypto wallet for users. Orders are automatic or approved manually by an operator.
+- `/admin/core` is the single place where this is encoded: `features.desk` + `features.crypto_wallet` (both **off** by default) hide the OTC group, the mobile «سفارش‌ها» tab and the crypto deposit/withdraw paths, while all historical rows stay in the database for accounting.
+- Every new voucher/sale action is written to `voucher_events`, so accounting can answer «who used this code?» without chasing logs.
+
+### Rates
+
+- `services/bonbast.js` is a port of the CRM project's `server/bonbast.cjs` (token from the home page + `POST /json`; `usd1` = market sell, `usd2` = market buy).
+- `services/rates.js` caches the quote (60 s) and derives:
+  - **USDT** = `usd1 + usdt_margin` (default **+1,000** toman, hard cap 1,000)
+  - **VUSD buy** (what a user pays us) = `usd1 + voucher_margin` (default **+2,000**, hard cap 2,000)
+  - **VUSD sell** (what we pay a user) = `usd2`
+- `services/prices.refresh()` uses bonbast as the primary USD source (falls back to the previous rate when bonbast is unreachable) and writes both `assets.irt_price` values (USDT and VUSD).
+
+### Codes
+
+- 16 random digits (`crypto.randomInt`), one code = 1 USD by default (`value_usd`), stored in `voucher_codes` with `owner_id`, `status` (`active` / `redeemed` / `sold` / `revoked`) and `payout_amount`.
+- Admin: `/admin/vouchers` — generate up to 200 codes per batch (optionally assigned to a phone number), lookup by code, revoke, and the «درخواست‌های فروش» tab to approve/reject selling a code to us.
+- Customer: `/wallet/vouchers` — list of own codes, **نقد کردن** (credit the IRT wallet at the `voucher_sell` rate) and **درخواست فروش** (pending admin approval).
+- Anti-abuse: redeeming or selling a code owned by another user is refused, logged as `foreign_attempt`, and every admin holding `voucher.redeem` / `voucher.sell_approve` gets an in-app + Telegram notification with both user ids and the code. Re-using an already redeemed code answers «این کد اعتباری ندارد؛ احتمالاً قبلاً استفاده شده است.»
+- Loyalty rewards are now issued as real 16-digit `voucher_codes` (source `loyalty`, batch `LOY-YYYY-MM`) instead of a free-text code.
+- Future voucher API: codes generated elsewhere can be imported with `vouchers.createBatch({ source: 'api' })`; the tables and lookup path stay the same.
+
+### Permissions added
+
+`voucher.view`, `voucher.generate`, `voucher.assign`, `voucher.redeem`, `voucher.sell_approve`, `voucher.revoke`, `voucher.export`, `voucher.settings` (catalog is now 223 keys).

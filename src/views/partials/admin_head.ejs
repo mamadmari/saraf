@@ -64,10 +64,11 @@
 </header>
 
 <% var act = (typeof active !== 'undefined') ? String(active) : ''; %>
+<% var __feat = (typeof features !== 'undefined' && features) ? features : { desk: false, crypto_wallet: false }; var __desk = Boolean(__feat.desk); %>
 <nav class="mbar" aria-label="ناوبری موبایل">
   <a href="/admin" class="<%= act === 'dashboard' ? 'on' : '' %>"><svg><use href="#i-home"/></svg>داشبورد</a>
   <a href="/admin/users" class="<%= act === 'users' ? 'on' : '' %>"><svg><use href="#i-users"/></svg>کاربران</a>
-  <a href="/admin/desk?side=sell_to_user" class="<%= act === 'desk-sell' ? 'on' : '' %>"><svg><use href="#i-cart"/></svg>سفارش‌ها</a>
+  <% if (__desk) { %>  <a href="/admin/desk?side=sell_to_user" class="<%= act === 'desk-sell' ? 'on' : '' %>"><svg><use href="#i-cart"/></svg>سفارش‌ها</a><% } %>
   <a href="/admin/tickets" class="<%= act === 'tickets' ? 'on' : '' %>"><svg><use href="#i-ticket"/></svg>تیکت‌ها</a>
   <button type="button" id="mbarMore" aria-label="همه بخش‌ها"><svg><use href="#i-grid"/></svg>بیشتر</button>
 </nav>
@@ -99,8 +100,10 @@
     </div>
     <div>
       <div class="gtitle">معاملات</div>
+      <% if (__desk) { %>
       <a href="/admin/desk?side=sell_to_user"><svg><use href="#i-cart"/></svg> فروش به کاربر</a>
       <a href="/admin/desk?side=buy_from_user"><svg><use href="#i-tag"/></svg> خرید از کاربر</a>
+      <% } %>
       <a href="/admin/orders"><svg><use href="#i-list"/></svg> سفارش‌ها</a>
       <a href="/admin/markets"><svg><use href="#i-swap"/></svg> بازارها</a>
       <a href="/admin/assets"><svg><use href="#i-layers"/></svg> رمزارزها</a>
@@ -148,6 +151,7 @@
       { key: 'finance-queue', href: '/admin/finance/queue', label: 'صف برداشت‌ها', icon: 'i-up', count: (c.withdrawals_op2 || 0) + (c.withdrawals_payable || 0), badge: 'finance_queue' },
       { key: 'finance-payments', href: '/admin/finance/payments', label: 'پرداخت‌های انجام‌شده', icon: 'i-check' },
       { key: 'finance-bank', href: '/admin/finance/bank', label: 'صورت حساب بانکی', icon: 'i-card' },
+      { key: 'vouchers', href: '/admin/vouchers', label: 'ووچر دلاری', icon: 'i-card', count: c.voucher_sales_pending, badge: 'voucher_sales' },
       { key: 'finance-compensation', href: '/admin/finance/compensation', label: 'خسارت تاخیر پرداخت', icon: 'i-clock', count: c.compensation_pending, badge: 'compensation' },
     ] },
     { key: 'trade', label: 'معاملات', icon: 'i-swap', items: [
@@ -169,6 +173,7 @@
       { key: 'loyalty', href: '/admin/crm/loyalty', label: 'باشگاه وفاداری', icon: 'i-star', count: c.loyalty_pending, badge: 'loyalty' },
     ] },
     { key: 'system', label: 'سیستم', icon: 'i-gear', items: [
+      { key: 'core', href: '/admin/core', label: 'هسته و سیاست‌ها', icon: 'i-gear' },
       { key: 'access', href: '/admin/access', label: 'مدیران و دسترسی‌ها', icon: 'i-shield' },
       { key: 'monitoring', href: '/admin/monitoring', label: 'آمار و مانیتورینگ', icon: 'i-pulse' },
       { key: 'audit', href: '/admin/audit', label: 'رخدادها و لاگ‌ها', icon: 'i-shield' },
@@ -177,6 +182,9 @@
       { key: 'telegram', href: '/admin/telegram', label: 'اعلان تلگرام', icon: 'i-bell' }
     ] }
   ];
+  // the platform is online-only by default: hide the in-person desk and any crypto wallet entry
+  var __features = (typeof features !== 'undefined' && features) ? features : { desk: false, crypto_wallet: false };
+  if (!__features.desk) nav = nav.filter(function (x) { return x.key !== 'trade'; });
   function isOn(item) {
     if (item.items) return item.items.some(function (x) { return x.key === active; });
     return item.key === active;
@@ -247,6 +255,7 @@
       ['/admin/finance/compensation', 'خسارت تاخیر در انتظار تایید', 'i-clock', c.compensation_pending, 'compensation'],
       ['/admin/crm/tasks?status=open', 'پیگیری CRM', 'i-check', c.crm_followups, 'crm_followups'],
     ]; %>
+    <% if (!__desk) { notifs = notifs.filter(function (n) { return n[4] !== 'desk_sell' && n[4] !== 'desk_buy'; }); } %>
     <% notifs.forEach(function (n) { var cnt = Number(n[3] || 0); %>
       <a href="<%= n[0] %>" data-rail="<%= n[4] %>" class="<%= cnt ? 'hot' : 'off' %>">
         <svg><use href="#<%= n[2] %>"/></svg><span><%= n[1] %></span>

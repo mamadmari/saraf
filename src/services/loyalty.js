@@ -11,6 +11,7 @@ const db = require('../db');
 const A = require('../lib/amount');
 const notify = require('./notify');
 const security = require('../lib/security');
+const vouchers = require('./vouchers');
 
 const VOUCHER_PREFIX = 'USDT';
 
@@ -124,7 +125,17 @@ async function approve(periodId, actorId) {
     const credits = creditsRes.rows;
     let issued = 0;
     for (const c of credits) {
-      const code = voucherCode(period.period);
+      // issue a real 16-digit voucher code inside the same transaction
+      let code = '';
+      for (let attempt = 0; attempt < 6 && !code; attempt += 1) {
+        const candidate = vouchers.generateCode();
+        const inserted = await client.query(
+          "INSERT INTO voucher_codes (code, value_usd, status, owner_id, source, batch_id) VALUES ($1,$2,'active',$3,'loyalty',$4) ON CONFLICT (code) DO NOTHING RETURNING code",
+          [candidate, '1', c.user_id, 'LOY-' + period.period]
+        ).catch(function () { return { rows: [] }; });
+        if (inserted.rows[0]) code = inserted.rows[0].code;
+      }
+      if (!code) code = 'LOY-' + period.period + '-' + c.id;
       const usd = usdt && A.parse(usdt.irt_price) > 0n
         ? A.div(A.mul(A.parse(c.amount), A.parse('1000')), A.parse(usdt.irt_price))
         : 0n;

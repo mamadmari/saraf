@@ -1,0 +1,102 @@
+<%- include('../../partials/admin_head') %>
+
+<div class="kpi-row">
+  <div class="kpi"><span class="tiny muted">کل کدها</span><b class="num"><%= helpers.fa(stats.total, 0) %></b></div>
+  <div class="kpi"><span class="tiny muted">فعال</span><b class="num"><%= helpers.fa(stats.active, 0) %></b><span class="tiny muted"><%= Number(stats.active_usd || 0).toFixed(2) %> USD</span></div>
+  <div class="kpi"><span class="tiny muted">استفاده شده</span><b class="num"><%= helpers.fa(stats.redeemed, 0) %></b></div>
+  <div class="kpi"><span class="tiny muted">فروخته شده به ما</span><b class="num"><%= helpers.fa(stats.sold, 0) %></b></div>
+  <div class="kpi"><span class="tiny muted">درخواست فروش باز</span><b class="num"><%= helpers.fa(stats.sales_pending, 0) %></b></div>
+</div>
+
+<div class="card mb2">
+  <div class="box-head"><span>نرخ لحظه‌ای (بن‌بست)</span>
+    <% if (price && price.ok) { %><span class="tiny muted"><%= price.stale ? 'نرخ ذخیره‌شده' : 'به‌روز' %></span><% } else { %><span class="badge danger">در دسترس نیست</span><% } %>
+  </div>
+  <div class="row" style="gap:14px;padding:12px 14px;flex-wrap:wrap">
+    <% if (price && price.ok) { %>
+      <span class="chip">دلار خرید: <b class="num"><%= helpers.fa(price.usd.userBuy, 0) %></b></span>
+      <span class="chip">دلار فروش: <b class="num"><%= helpers.fa(price.usd.userSell, 0) %></b></span>
+      <span class="chip">تتر ما: <b class="num"><%= helpers.fa(price.usdt, 0) %></b></span>
+      <span class="chip">ووچر (خرید کاربر): <b class="num"><%= helpers.fa(price.voucher_buy, 0) %></b></span>
+      <span class="chip">ووچر (فروش به ما): <b class="num"><%= helpers.fa(price.voucher_sell, 0) %></b></span>
+    <% } else { %><span class="tiny muted">نرخ بن‌بست در دسترس نیست.</span><% } %>
+  </div>
+</div>
+
+<div class="card mb2">
+  <div class="box-head"><span>تولید کد ووچر (۱۶ رقمی)</span><span class="tiny muted">هر کد = ۱ دلار به‌صورت پیش‌فرض</span></div>
+  <form method="post" action="/admin/vouchers/generate" class="grid-form" style="padding:14px">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="form-group"><label>تعداد</label><input name="count" type="number" min="1" max="200" value="1"></div>
+    <div class="form-group"><label>ارزش هر کد (دلار)</label><input name="value_usd" class="ltr" value="1"></div>
+    <div class="form-group"><label>موبایل کاربر (اختیاری)</label><input name="owner_phone" class="ltr" placeholder="09xxxxxxxxx"></div>
+    <div class="form-group"><label>یادداشت</label><input name="note" placeholder="مثلاً: دسته اول"></div>
+    <div style="grid-column:1/-1"><button class="btn btn-primary" type="submit">تولید کد</button></div>
+  </form>
+</div>
+
+<div class="row" style="gap:6px;margin-bottom:8px">
+  <a class="btn btn-sm <%= tab === 'codes' ? 'btn-primary' : '' %>" href="/admin/vouchers">کدها</a>
+  <a class="btn btn-sm <%= tab === 'sales' ? 'btn-primary' : '' %>" href="/admin/vouchers?tab=sales">درخواست‌های فروش</a>
+</div>
+
+<% if (tab === 'codes') { %>
+<div class="card mb2">
+  <form method="get" action="/admin/vouchers" class="form-row" style="padding:12px;align-items:flex-end;gap:8px">
+    <div class="form-group" style="margin:0;min-width:200px"><label>جستجوی کد</label><input name="q" class="ltr" value="<%= filters.q %>" placeholder="۱۶ رقم"></div>
+    <div class="form-group" style="margin:0"><label>وضعیت</label><select name="status">
+      <option value="all" <%= filters.status === 'all' ? 'selected' : '' %>>همه</option>
+      <option value="active" <%= filters.status === 'active' ? 'selected' : '' %>>فعال</option>
+      <option value="redeemed" <%= filters.status === 'redeemed' ? 'selected' : '' %>>استفاده شده</option>
+      <option value="sold" <%= filters.status === 'sold' ? 'selected' : '' %>>فروخته شده</option>
+      <option value="revoked" <%= filters.status === 'revoked' ? 'selected' : '' %>>باطل</option>
+    </select></div>
+    <button class="btn btn-sm btn-primary" type="submit">فیلتر</button>
+  </form>
+</div>
+<div class="card flush">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>#</th><th>کد</th><th>ارزش</th><th>وضعیت</th><th>صاحب</th><th>استفاده‌کننده</th><th>پرداخت</th><th>منبع</th><th>تاریخ</th><th>اقدام</th></tr></thead>
+    <tbody>
+    <% rows.forEach(function (v) { %>
+      <tr>
+        <td class="num tiny"><%= v.id %></td>
+        <td class="ltr"><b><%= v.code %></b></td>
+        <td class="num tiny"><%= Number(v.value_usd).toFixed(2) %> USD</td>
+        <td><span class="badge <%= v.status === 'active' ? 'success' : (v.status === 'redeemed' ? 'info' : (v.status === 'sold' ? 'warning' : 'danger')) %>"><%= v.status === 'active' ? 'فعال' : (v.status === 'redeemed' ? 'استفاده شده' : (v.status === 'sold' ? 'فروخته شده' : 'باطل')) %></span></td>
+        <td class="tiny"><% if (v.owner_id) { %><a href="/admin/crm/user/<%= v.owner_id %>"><%= v.owner_name || v.owner_phone %></a><% } else { %>—<% } %></td>
+        <td class="tiny"><% if (v.redeemed_by) { %><a href="/admin/crm/user/<%= v.redeemed_by %>"><%= v.redeemer_name %></a><% } else { %>—<% } %></td>
+        <td class="num tiny"><%= v.payout_amount && Number(v.payout_amount) > 0 ? helpers.fa(v.payout_amount, 0) : '—' %></td>
+        <td class="tiny"><%= v.source %></td>
+        <td class="tiny muted"><%= helpers.relative(v.issued_at) %></td>
+        <td><% if (v.status === 'active') { %><form method="post" action="/admin/vouchers/<%= v.id %>/revoke" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm" type="submit">باطل</button></form><% } else { %><span class="tiny muted">—</span><% } %></td>
+      </tr>
+    <% }); %>
+    <% if (!rows.length) { %><tr><td colspan="10"><div class="empty">کدی با این فیلتر نیست.</div></td></tr><% } %>
+    </tbody>
+  </table></div>
+</div>
+<% } else { %>
+<div class="card flush">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>#</th><th>کد</th><th>کاربر</th><th>ارزش</th><th>مبلغ پیشنهادی</th><th>وضعیت</th><th>زمان</th><th>اقدام</th></tr></thead>
+    <tbody>
+    <% sales.forEach(function (s) { %>
+      <tr>
+        <td class="num tiny"><%= s.id %></td>
+        <td class="ltr tiny"><b><%= s.code %></b></td>
+        <td class="right tiny"><a href="/admin/crm/user/<%= s.user_id %>"><b><%= s.full_name || s.phone %></b></a></td>
+        <td class="num tiny"><%= Number(s.value_usd).toFixed(2) %> USD</td>
+        <td class="num"><%= helpers.fa(s.amount, 0) %></td>
+        <td><span class="badge <%= s.status === 'paid' ? 'success' : (s.status === 'rejected' ? 'danger' : 'warning') %>"><%= s.status === 'paid' ? 'پرداخت شد' : (s.status === 'rejected' ? 'رد شد' : 'در انتظار') %></span></td>
+        <td class="tiny muted"><%= helpers.relative(s.created_at) %></td>
+        <td><% if (s.status === 'pending') { %><form method="post" action="/admin/vouchers/sales/<%= s.id %>/approve" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-primary" type="submit">تایید و واریز</button></form> <form method="post" action="/admin/vouchers/sales/<%= s.id %>/reject" style="display:inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm" type="submit">رد</button></form><% } else { %><span class="tiny muted"><%= s.reason || '—' %></span><% } %></td>
+      </tr>
+    <% }); %>
+    <% if (!sales.length) { %><tr><td colspan="8"><div class="empty">درخواستی نیست.</div></td></tr><% } %>
+    </tbody>
+  </table></div>
+</div>
+<% } %>
+
+<%- include('../../partials/admin_foot') %>

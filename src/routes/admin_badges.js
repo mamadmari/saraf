@@ -34,6 +34,8 @@ router.get('/api/badges', auth.adminAccess, async function (req, res, next) {
       crm_followups: perms.can(user, 'crm.followup'),
       campaigns: perms.canAny(user, ['campaigns.view', 'campaigns.send']),
       loyalty: perms.can(user, 'loyalty.view'),
+      voucher_sales: perms.can(user, 'voucher.sell_approve'),
+      vouchers_active: perms.can(user, 'voucher.view'),
       kyc: perms.canAny(user, ['kyc.view', 'kyc.review']),
       deposits: perms.can(user, 'deposits.view'),
       desk_sell: perms.canAny(user, ['desk.view_sell', 'desk.view']),
