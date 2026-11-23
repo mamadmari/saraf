@@ -139,6 +139,8 @@ app.use('/admin', require('./middleware/adminCounts'));
 app.use('/admin', require('./routes/admin_badges'));
 app.use('/admin/access', require('./routes/admin_access'));
 app.use('/admin/vouchers', require('./routes/admin_vouchers'));
+app.use('/admin/vault', require('./routes/admin_vault'));
+app.use('/admin/documents', require('./routes/documents'));
 app.use('/admin/core', require('./routes/admin_core'));
 app.use('/admin', require('./routes/admin_v2'));
 app.use('/admin', require('./routes/admin'));

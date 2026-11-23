@@ -1,0 +1,96 @@
+<%- include('../../partials/admin_head') %>
+
+<style>
+  .dv-wrap { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr); gap:14px; align-items:start; }
+  @media (max-width: 980px) { .dv-wrap { grid-template-columns:1fr; } }
+  .dv-stage { border:1px solid var(--line,#e6e6ef); border-radius:14px; background:#f3f4fa; min-height:320px; display:flex; align-items:center; justify-content:center; overflow:auto; padding:10px; }
+  .dv-stage img { max-width:100%; max-height:70vh; border-radius:8px; }
+  .dv-stage iframe { width:100%; height:70vh; border:0; border-radius:8px; background:#fff; }
+  .dv-kv { display:grid; grid-template-columns:auto 1fr; gap:6px 10px; font-size:12px; }
+  .dv-kv span { color:#6b6f8c; }
+  .dv-kv b { font-weight:600; word-break:break-word; }
+  .dv-acts { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+</style>
+
+<div class="row" style="gap:8px;margin-bottom:12px;align-items:center">
+  <a class="btn btn-sm" href="/admin/documents/<%= doc.entity_type %>/<%= doc.entity_id %>">‹ بازگشت به گالری</a>
+  <b style="font-size:15px"><%= doc.display_name %></b>
+  <span class="chip"><%= doc.entity_type === 'company' ? 'شرکت' : 'کاربر' %> #<%= doc.entity_id %></span>
+</div>
+
+<div class="dv-wrap">
+  <div>
+    <div class="dv-stage">
+      <% var ext = String(doc.display_name || '').split('.').pop().toLowerCase(); %>
+      <% if (/^(png|jpe?g|webp|gif|tiff?)$/.test(ext)) { %>
+        <img src="/admin/documents/<%= doc.id %>/view?raw=1" alt="<%= doc.display_name %>">
+      <% } else if (ext === 'pdf') { %>
+        <iframe src="/admin/documents/<%= doc.id %>/view?raw=1#toolbar=1" title="<%= doc.display_name %>"></iframe>
+      <% } else { %>
+        <div style="text-align:center;padding:30px">
+          <div style="font-size:44px">📄</div>
+          <p class="tiny muted">پیش‌نمایش این فرمت در مرورگر ممکن نیست؛ فایل را دانلود کنید.</p>
+        </div>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="box-head"><span>اطلاعات فایل</span></div>
+    <div style="padding:14px">
+      <div class="dv-kv">
+        <span>نام نمایشی</span><b><%= doc.display_name %></b>
+        <span>نام اصلی</span><b class="ltr"><%= doc.original_name || '—' %></b>
+        <span>عنوان</span><b><%= doc.title || '—' %></b>
+        <span>دسته</span><b><%= (categories.find(function (c) { return c.key === doc.category; }) || { label: doc.category }).label %></b>
+        <span>حجم</span><b class="num"><%= (Number(doc.size_bytes) / 1024).toFixed(1) %> KB</b>
+        <span>نوع</span><b class="ltr"><%= doc.mime || '—' %></b>
+        <span>تاریخ ثبت</span><b><%= helpers.faDateTime(doc.created_at) %></b>
+        <span>آخرین تغییر</span><b><%= helpers.faDateTime(doc.updated_at) %></b>
+        <span>یادداشت</span><b><%= doc.note || '—' %></b>
+        <span>SHA256</span><b class="ltr tiny" style="word-break:break-all"><%= (doc.sha256 || '').slice(0, 32) %>…</b>
+      </div>
+      <div class="dv-acts">
+        <a class="btn btn-sm btn-primary" href="/admin/documents/<%= doc.id %>/download">دانلود</a>
+        <a class="btn btn-sm" href="/admin/documents/<%= doc.id %>/view?raw=1" target="_blank" rel="noopener">باز کردن در تب جدید</a>
+      </div>
+
+      <div class="box-head" style="margin-top:16px;padding:0 0 8px"><span>تغییر نام</span></div>
+      <form method="post" action="/admin/documents/<%= doc.id %>/rename" class="grid-form" style="padding:0">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="form-group" style="grid-column:1/-1"><label>نام نمایشی</label><input name="display_name" value="<%= doc.display_name %>" required></div>
+        <div class="form-group" style="grid-column:1/-1"><label>عنوان</label><input name="title" value="<%= doc.title || '' %>"></div>
+        <div class="form-group"><label>دسته</label><select name="category">
+          <% categories.forEach(function (c) { %><option value="<%= c.key %>" <%= doc.category === c.key ? 'selected' : '' %>><%= c.label %></option><% }); %>
+        </select></div>
+        <div class="form-group"><label>یادداشت</label><input name="note" value="<%= doc.note || '' %>"></div>
+        <div style="grid-column:1/-1"><button class="btn btn-sm btn-primary" type="submit">ذخیره</button></div>
+      </form>
+
+      <form method="post" action="/admin/documents/<%= doc.id %>/delete" data-confirm="این فایل از گالری حذف شود؟ (قابل بازگردانی)" style="margin-top:10px">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn btn-sm" type="submit" style="color:#b42318">حذف از گالری</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:14px">
+  <div class="box-head"><span>تاریخچهٔ این فایل</span></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>زمان</th><th>کاربر</th><th>اقدام</th><th>جزئیات</th></tr></thead>
+    <tbody>
+      <% (timeline || []).forEach(function (e) { %>
+        <tr>
+          <td class="tiny muted"><%= helpers.faDateTime(e.created_at) %></td>
+          <td class="tiny"><%= e.actor_name || 'سیستم' %></td>
+          <td class="tiny"><%= ({ upload: 'بارگذاری', rename: 'تغییر نام', delete: 'حذف', restore: 'بازگردانی', download: 'دانلود' })[e.action] || e.action %></td>
+          <td class="tiny ltr"><%= e.meta ? JSON.stringify(e.meta) : '—' %></td>
+        </tr>
+      <% }); %>
+      <% if (!timeline || !timeline.length) { %><tr><td colspan="4"><div class="empty">رخدادی ثبت نشده است.</div></td></tr><% } %>
+    </tbody>
+  </table></div>
+</div>
+
+<%- include('../../partials/admin_foot') %>

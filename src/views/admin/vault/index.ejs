@@ -1,0 +1,262 @@
+<%- include('../../partials/admin_head') %>
+
+<style>
+  .vlt-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin-bottom:14px; }
+  .vlt-grid .kpi { padding:12px 14px; border-radius:12px; background:var(--card,#fff); border:1px solid var(--line,#e6e6ef); }
+  .vlt-item { border:1px solid var(--line,#e6e6ef); border-radius:12px; padding:10px 12px; margin-bottom:8px; background:var(--card,#fff); }
+  .vlt-row { display:flex; gap:10px; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; }
+  .vlt-t { display:flex; flex-direction:column; gap:2px; min-width:200px; }
+  .vlt-t b { font-size:13px; }
+  .vlt-state { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .vlt-prev { font-size:11px; background:#f1f2f9; padding:3px 7px; border-radius:6px; }
+  .vlt-out { font-size:12px; background:#fff8e6; border:1px solid #f2d489; padding:4px 8px; border-radius:6px; word-break:break-all; max-width:420px; }
+  .vlt-edit { margin-top:8px; }
+  .vlt-edit summary { cursor:pointer; font-size:11px; color:#4b6bd6; }
+  .vlt-edit form { display:grid; gap:6px; margin-top:8px; }
+  .vlt-edit textarea, .vlt-edit input { padding:7px 9px; border:1px solid var(--line,#e6e6ef); border-radius:8px; font-size:12px; width:100%; }
+  .vlt-cat { display:flex; align-items:center; gap:8px; margin:16px 0 8px; font-weight:700; }
+  .vlt-cat svg { width:16px; height:16px; }
+  .vlt-env { max-height:420px; overflow:auto; }
+  .vlt-note { font-size:11px; color:#6b6f8c; line-height:1.8; }
+</style>
+
+<div class="vlt-grid">
+  <div class="kpi"><span class="tiny muted">کلیدهای ثبت‌شده</span><b class="num"><%= helpers.fa(filled, 0) %> / <%= helpers.fa(total, 0) %></b></div>
+  <div class="kpi"><span class="tiny muted">کلید رمزنگاری</span><b class="tiny"><%= keyFile.exists ? 'موجود (' + keyFile.mode + ')' : 'هنوز ساخته نشده' %></b></div>
+  <div class="kpi"><span class="tiny muted">آیتم‌های ابطال باقی‌مانده</span><b class="num"><%= helpers.fa((revoke || []).filter(function (r) { return r.status !== 'done'; }).length, 0) %></b></div>
+  <div class="kpi"><span class="tiny muted">بکاپ‌های آماده</span><b class="num"><%= helpers.fa((bundles || []).filter(function (b) { return b.status === 'ready'; }).length, 0) %></b></div>
+</div>
+
+<div class="card mb2">
+  <div class="box-head"><span>کنسول سازنده — <%= meta.full_name || 'محمد معتمد' %></span><span class="badge success">فقط این حساب</span></div>
+  <div style="padding:12px 14px">
+    <p class="vlt-note">
+      این صفحه اطلاعات حساس را <b>رمزنگاری‌شده</b> (AES-256-GCM با کلید سرور) نگه می‌دارد؛ مقدار خام فقط با
+      <%= meta.totp_enabled ? 'کد تایید دو مرحله‌ای' : 'رمز عبور شما (چون 2FA فعال نیست)' %> و برای همین حساب نمایش داده می‌شود و هر بازدید در گزارش ثبت می‌گردد.
+      هیچ مقدار خامی در لاگ‌ها، پاسخ‌های API عمومی یا گیت نوشته نمی‌شود.
+    </p>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">
+      <a class="btn btn-sm" href="#env">متغیرهای سرور</a>
+      <a class="btn btn-sm" href="#revoke">چک‌لیست ابطال</a>
+      <a class="btn btn-sm" href="#inventory">فیلدهای خزانه</a>
+      <a class="btn btn-sm" href="#backups">بکاپ‌ها</a>
+      <a class="btn btn-sm" href="#log">گزارش دسترسی</a>
+    </div>
+  </div>
+</div>
+
+<div class="card mb2" id="env" style="margin-top:18px">
+  <div class="box-head"><span>متغیرهای موجود روی سرور (نام‌ها، مقدار ماسک‌شده)</span><span class="tiny muted"><%= helpers.fa(envTotal, 0) %> متغیر</span></div>
+  <div class="vlt-env">
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>فایل</th><th>نام متغیر</th><th>مقدار</th><th>طول</th><th>آخرین تغییر فایل</th></tr></thead>
+      <tbody>
+        <% env.forEach(function (e) { %>
+          <tr>
+            <td class="ltr tiny"><%= e.file %></td>
+            <td class="ltr tiny"><b><%= e.name %></b></td>
+            <td class="ltr tiny"><%= e.masked %></td>
+            <td class="num tiny"><%= e.length %></td>
+            <td class="tiny muted"><%= helpers.faDateTime(e.mtime) %></td>
+          </tr>
+        <% }); %>
+        <% if (!env.length) { %><tr><td colspan="5"><div class="empty">هیچ فایل .env قابل خواندن پیدا نشد.</div></td></tr><% } %>
+      </tbody>
+    </table></div>
+  </div>
+</div>
+
+<div class="card mb2" id="revoke">
+  <div class="box-head"><span>چک‌لیست ابطال و چرخش رمزها (چون تا امروز تستی بوده)</span>
+    <span class="tiny muted">با ثبت هر مورد، تاریخ و کاربر ذخیره می‌شود</span></div>
+  <div style="padding:8px 14px 14px">
+    <% (revoke || []).forEach(function (r) { %>
+      <div class="vlt-item" style="<%= r.status === 'done' ? 'opacity:.62' : '' %>">
+        <div class="vlt-row">
+          <div class="vlt-t">
+            <b><%= r.status === 'done' ? '✅ ' : '⬜️ ' %><%= r.title %></b>
+            <span class="tiny muted"><%= r.detail %></span>
+            <% if (r.status === 'done') { %><span class="tiny muted">انجام‌شده توسط <%= r.done_name || 'مدیر' %> — <%= helpers.faDateTime(r.done_at) %></span><% } %>
+          </div>
+          <div class="vlt-state">
+            <span class="badge <%= r.severity === 'high' ? 'danger' : (r.severity === 'medium' ? 'warning' : 'info') %>"><%= r.severity === 'high' ? 'مهم' : (r.severity === 'medium' ? 'متوسط' : 'کم' ) %></span>
+            <form method="post" action="/admin/vault/revoke/<%= r.id %>" style="display:inline">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <input type="hidden" name="action" value="<%= r.status === 'done' ? 'reopen' : 'done' %>">
+              <button class="btn btn-sm" type="submit"><%= r.status === 'done' ? 'برگشت به در انتظار' : 'انجام شد' %></button>
+            </form>
+          </div>
+        </div>
+      </div>
+    <% }); %>
+    <% if (!revoke || !revoke.length) { %><div class="empty">چک‌لیستی موجود نیست (پس از اجرای migration ساخته می‌شود).</div><% } %>
+  </div>
+</div>
+<div class="card mb2" id="backups">
+  <div class="box-head"><span>بکاپ کامل سرور (فایل‌بندی‌شده)</span>
+    <form method="post" action="/admin/vault/backup" style="margin:0">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn btn-sm btn-primary" type="submit">ساخت بکاپ جدید</button>
+    </form>
+  </div>
+  <div style="padding:10px 14px 4px" class="tiny muted">
+    خروجی: <code class="ltr">/opt/backups/bundles/&lt;name&gt;.tar.gz</code> — شامل دیتابیس‌ها، سورس پروژه‌ها، کانفیگ‌ها، فایل‌های .env، آپلودها و مستندات؛
+    به‌همراه <code class="ltr">manifest.json</code> و <code class="ltr">SHA256</code>. دانلود فقط با نشست شما یا لینک موقت.
+  </div>
+  <div class="table-wrap"><table class="table" id="bundleTable">
+    <thead><tr><th>#</th><th>نام بسته</th><th>وضعیت</th><th>حجم</th><th>ساخت</th><th>دانلود</th></tr></thead>
+    <tbody>
+      <% (bundles || []).forEach(function (b) { %>
+        <tr data-bundle="<%= b.id %>">
+          <td class="num tiny"><%= b.id %></td>
+          <td class="ltr tiny"><b><%= b.name %></b><div class="muted" style="font-size:10px"><%= (b.sha256 || '').slice(0, 16) %></div></td>
+          <td class="tiny"><span class="badge <%= b.status === 'ready' ? 'success' : 'warning' %>"><%= b.status === 'ready' ? 'آماده' : 'در حال ساخت' %></span></td>
+          <td class="num tiny"><%= b.size_bytes ? (Number(b.size_bytes) / 1024 / 1024).toFixed(1) + ' MB' : '—' %></td>
+          <td class="tiny muted"><%= helpers.faDateTime(b.created_at) %></td>
+          <td>
+            <% if (b.status === 'ready') { %>
+              <a class="btn btn-sm btn-primary" href="/admin/vault/bundle/<%= b.id %>/download">دانلود</a>
+              <form method="post" action="/admin/vault/bundle/<%= b.id %>/link" style="display:inline">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <input type="hidden" name="hours" value="24">
+                <button class="btn btn-sm" type="submit">ساخت لینک ۲۴ ساعته</button>
+              </form>
+            <% } else { %>
+              <span class="tiny muted">در صف…</span>
+            <% } %>
+          </td>
+        </tr>
+      <% }); %>
+      <% if (!bundles || !bundles.length) { %><tr><td colspan="6"><div class="empty">هنوز بکاپی ساخته نشده است.</div></td></tr><% } %>
+    </tbody>
+  </table></div>
+</div>
+<div class="card" id="log">
+  <div class="box-head"><span>گزارش دسترسی به خزانه</span><span class="tiny muted">آخرین ۴۰ رخداد</span></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>زمان</th><th>کاربر</th><th>اقدام</th><th>کلید</th><th>IP</th></tr></thead>
+    <tbody>
+      <% (events || []).forEach(function (e) { %>
+        <tr>
+          <td class="tiny muted"><%= helpers.faDateTime(e.created_at) %></td>
+          <td class="tiny"><%= e.actor_name || '—' %></td>
+          <td class="tiny"><%= ({ save: 'ذخیره', reveal: 'نمایش', reveal_denied: 'نمایش رد شد', remove: 'حذف', backup_start: 'شروع بکاپ' })[e.action] || e.action %></td>
+          <td class="ltr tiny"><%= e.secret_key || '—' %></td>
+          <td class="ltr tiny"><%= e.ip || '—' %></td>
+        </tr>
+      <% }); %>
+      <% if (!events || !events.length) { %><tr><td colspan="5"><div class="empty">رخدادی ثبت نشده است.</div></td></tr><% } %>
+    </tbody>
+  </table></div>
+</div>
+
+<script>
+(function () {
+  var CSRF = '<%= csrf %>';
+
+  document.querySelectorAll('[data-reveal]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var key = btn.getAttribute('data-reveal');
+      var code = window.prompt('کد تایید دو مرحله‌ای (یا رمز عبور) را وارد کنید:');
+      if (!code) return;
+      btn.disabled = true;
+      fetch('/admin/vault/reveal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-csrf-token': CSRF },
+        credentials: 'same-origin',
+        body: JSON.stringify({ key: key, code: code, totp: code })
+      }).then(function (r) { return r.json(); }).then(function (d) {
+        btn.disabled = false;
+        if (!d.ok) { window.alert(d.error || 'نمایش ممکن نشد.'); return; }
+        var out = document.querySelector('[data-out="' + key + '"]');
+        var copy = document.querySelector('[data-copy="' + key + '"]');
+        if (out) { out.textContent = d.value; out.hidden = false; }
+        if (copy) copy.hidden = false;
+        setTimeout(function () {
+          if (out) { out.textContent = ''; out.hidden = true; }
+          if (copy) copy.hidden = true;
+        }, 90000);
+      }).catch(function () { btn.disabled = false; window.alert('خطای شبکه.'); });
+    });
+  });
+
+  document.querySelectorAll('[data-copy]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var out = document.querySelector('[data-out="' + btn.getAttribute('data-copy') + '"]');
+      if (!out) return;
+      navigator.clipboard.writeText(out.textContent || '').then(function () {
+        btn.textContent = 'کپی شد';
+        setTimeout(function () { btn.textContent = 'کپی'; }, 1500);
+      });
+    });
+  });
+
+  var busy = false;
+  function tick() {
+    if (busy || document.hidden) return;
+    busy = true;
+    fetch('/admin/vault/api/bundles', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.ok) return;
+        (d.bundles || []).forEach(function (b) {
+          var cell = document.querySelector('[data-bundle="' + b.id + '"] td:nth-child(3) .badge');
+          if (cell) {
+            cell.textContent = b.status === 'ready' ? 'آماده' : 'در حال ساخت';
+            cell.className = 'badge ' + (b.status === 'ready' ? 'success' : 'warning');
+          }
+        });
+      })
+      .catch(function () { })
+      .then(function () { busy = false; });
+  }
+  setInterval(tick, 10000);
+  document.addEventListener('visibilitychange', tick);
+})();
+</script>
+
+<%- include('../../partials/admin_foot') %>
+
+<%# خزانهٔ رمز — هر فیلد جداگانه %>
+<div class="vlt-cat" id="inventory"><svg><use href="#i-shield"/></svg>خزانهٔ رمز — فیلدهایی که باید پر کنم</div>
+<% categories.forEach(function (cat) { var list = items.filter(function (i) { return i.category === cat.key; }); if (!list.length) return; %>
+  <div class="vlt-cat"><svg><use href="#<%= cat.icon %>"/></svg><%= cat.label %> <span class="tiny muted">(<%= helpers.fa(list.filter(function (i) { return i.filled; }).length, 0) %>/<%= helpers.fa(list.length, 0) %>)</span></div>
+  <% list.forEach(function (it) { %>
+    <div class="vlt-item" id="<%= it.key %>">
+      <div class="vlt-row">
+        <div class="vlt-t">
+          <b><%= it.label %></b>
+          <span class="tiny muted"><%= it.where %><%= it.updated_at ? ' — آخرین ثبت: ' + helpers.faDateTime(it.updated_at) : '' %></span>
+        </div>
+        <div class="vlt-state">
+          <% if (it.filled) { %>
+            <span class="badge success">ثبت شده</span>
+            <code class="vlt-prev"><%= it.preview %></code>
+            <button class="btn btn-sm" type="button" data-reveal="<%= it.key %>">نمایش</button>
+            <code class="vlt-out" data-out="<%= it.key %>" hidden></code>
+            <button class="btn btn-sm" type="button" data-copy="<%= it.key %>" hidden>کپی</button>
+          <% } else { %>
+            <span class="badge warning">خالی</span>
+          <% } %>
+        </div>
+      </div>
+      <details class="vlt-edit">
+        <summary><%= it.filled ? 'به‌روزرسانی مقدار / یادداشت' : 'پر کردن این فیلد' %></summary>
+        <form method="post" action="/admin/vault/save">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="hidden" name="key" value="<%= it.key %>">
+          <textarea name="value" rows="2" class="ltr" placeholder="<%= it.hint || '' %>" required></textarea>
+          <input name="note" value="<%= it.note || '' %>" placeholder="یادداشت (اختیاری)">
+          <div><button class="btn btn-sm btn-primary" type="submit">ذخیرهٔ رمزنگاری‌شده</button></div>
+        </form>
+        <% if (it.filled) { %>
+          <form method="post" action="/admin/vault/remove" data-confirm="این کلید از خزانه حذف شود؟" style="margin-top:6px">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <input type="hidden" name="key" value="<%= it.key %>">
+            <button class="btn btn-sm" type="submit" style="color:#b42318">حذف از خزانه</button>
+          </form>
+        <% } %>
+      </details>
+    </div>
+  <% }); %>
+<% }); %>

@@ -233,3 +233,38 @@ echo docs-updated
 ### Permissions added
 
 `voucher.view`, `voucher.generate`, `voucher.assign`, `voucher.redeem`, `voucher.sell_approve`, `voucher.revoke`, `voucher.export`, `voucher.settings` (catalog is now 223 keys).
+---
+
+## 12. کنسول سازنده، آرشیو مدارک و بکاپ کامل (۲۳ نوامبر)
+
+### 12.1 کنسول توسعه / خزانهٔ رمز — `/admin/vault`
+
+- فقط `superadmin` (یا دارندهٔ `vault.view`). خروجی همیشه `no-store`.
+- `src/services/vault.js`: کاتالوگ ۴۵ فیلد (SSH، گیت‌هاب، دامنه/DNS، تلگرام/بله، پیامک، درگاه و بانک، ایمیل، دیتابیس، صرافی‌ها، سایر) + ذخیرهٔ **AES-256-GCM** با کلید `data/vault.key` (mode 600، خودکار ساخته می‌شود؛ هرگز در گیت نیست).
+- جدول‌ها: `secret_vault`، `secret_events`، `revoke_items`، `backup_bundles`، `backup_tokens`.
+- **نمایش مقدار** فقط با کد 2FA (یا رمز عبور اگر 2FA خاموش است) و هر بازدید در `secret_events` ثبت می‌شود؛ مقدار خام در لاگ/پاسخ عمومی نمی‌رود.
+- «متغیرهای سرور»: اسکن فقط‌خواندنی `.env` پروژه‌های `/opt/*` و `/var/www/*` — **نام** متغیر + مقدار ماسک‌شده.
+- چک‌لیست ابطال (۱۲ مورد، از رمز root تا کلید صرافی‌ها) با ثبت «انجام شد/برگشت».
+
+### 12.2 آرشیو مدارک (گالری افراد و شرکت‌ها) — `/admin/documents`
+
+- جدول‌ها: `documents`، `document_events`، `companies`. فایل‌ها در `public/uploads/documents/<user|company>/<id>/`.
+- امکانات: بارگذاری چندفایلی (۲۵MB هر فایل؛ pdf/تصویر/Word/Excel/ZIP)، تغییر نام نمایشی و عنوان و دسته، مشاهده (تصویر/PDF داخل صفحه)، دانلود، حذف نرم + بازگردانی، تاریخ ثبت/آخرین تغییر، تاریخچهٔ هر فایل.
+- پروفایل کاربر: دکمهٔ «آرشیو مدارک و گالری این کاربر».
+- دسترسی‌ها: گروه `documents` (view/upload/rename/delete/download/companies/export).
+- ⚠️ فرم‌های multipart در این پروژه توکن CSRF را باید در **query** بفرستند (`action="...?_csrf=<%= csrf %>"`) چون body قبل از `csrfGuard` پارس نمی‌شود.
+
+### 12.3 بکاپ کامل فایل‌بندی‌شده
+
+- `scripts/backup-bundle.sh <name>` → `/opt/backups/bundles/<name>/` با پوشه‌های ۰۱ دیتابیس (saraf/wolf/crm)، ۰۲ سورس، ۰۳ کانفیگ (+`.env` با 600)، ۰۴ آپلود، ۰۵ مستندات، ۰۶ متادیتا؛ سپس `<name>.tar.gz` + `.sha256` + `manifest.json`. نگهداری ۵ بستهٔ آخر.
+- شروع از پنل: `POST /admin/vault/backup` (اجرای detached) — وضعیت با `GET /admin/vault/api/bundles` هر ۱۰ ثانیه، بدون رفرش.
+- دانلود: با نشست سازنده یا لینک موقت `POST /admin/vault/bundle/:id/link` → `/admin/vault/dl/<token>` (پیش‌فرض ۲۴ ساعت، حداکثر ۵ بار).
+- محدودیت: `svc`/رمزهای داخل `.env` هم داخل بسته هستند؛ بسته را جای عمومی نگذارید.
+
+### 12.4 اصلاح باگ‌های این دور
+
+- پروفایل کاربر (`/admin/users/:id`): فرم «بارگذاری مدرک توسط ادمین» همیشه با «خطای امنیتی» رد می‌شد؛ توکن CSRF به query اضافه شد.
+- کارت تراکنش تلگرام در CRM (`/var/www/crm/server/routes/api.cjs`):
+  - `transactionCardText` فقط ۱۵ رخداد آخر را می‌نوشت → حالا تا سقف بودجهٔ پیام (≈۳۹۰۰ نویسه) همهٔ رخدادها می‌آید و تعداد حذف‌شده‌ها در انتهای کارت نوشته می‌شود.
+  - خطای ویرایش کارت (`message is too long` / شبکه) بی‌صدا بلعیده می‌شد → حالا `console.warn` با شناسهٔ تراکنش و طول متن.
+  - بکاپ فایل اصلی: `/root/backups/crm-api.cjs-*.bak`.

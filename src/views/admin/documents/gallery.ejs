@@ -1,0 +1,134 @@
+<%- include('../../partials/admin_head') %>
+
+<style>
+  .doc-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(215px,1fr)); gap:12px; }
+  .doc-card { border:1px solid var(--line,#e6e6ef); border-radius:14px; overflow:hidden; background:var(--card,#fff); display:flex; flex-direction:column; scroll-margin-top:90px; }
+  .doc-card .thumb { height:140px; display:flex; align-items:center; justify-content:center; background:#f3f4fa; overflow:hidden; }
+  .doc-card .thumb img { width:100%; height:100%; object-fit:cover; }
+  .doc-card .thumb .ico { font-size:12px; font-weight:700; letter-spacing:1px; color:#5b5f7a; text-transform:uppercase; }
+  .doc-body { padding:10px 12px; display:flex; flex-direction:column; gap:4px; }
+  .doc-body b { font-size:13px; word-break:break-word; }
+  .doc-meta { font-size:11px; color:#6b6f8c; line-height:1.75; }
+  .doc-acts { display:flex; gap:6px; flex-wrap:wrap; padding:8px 12px 12px; margin-top:auto; }
+  .doc-acts .btn { padding:5px 9px; font-size:11px; }
+  .doc-rename { padding:0 12px 12px; }
+  .doc-rename summary { cursor:pointer; font-size:11px; color:#4b6bd6; }
+  .doc-rename form { display:flex; flex-direction:column; gap:6px; margin-top:8px; }
+  .doc-rename input, .doc-rename select { padding:6px 8px; border:1px solid var(--line,#e6e6ef); border-radius:8px; font-size:12px; }
+  .doc-up { border:1px dashed #c9cde0; border-radius:14px; padding:14px; margin-bottom:14px; background:#fafbff; }
+  .doc-up .row2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; }
+  .doc-up input[type=file] { border:1px solid var(--line,#e6e6ef); border-radius:8px; padding:8px; background:#fff; width:100%; }
+  .doc-ent { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
+</style>
+
+<div class="doc-ent">
+  <a class="btn btn-sm" href="<%= backHref %>">‹ بازگشت</a>
+  <b style="font-size:15px"><%= entityLabel %></b>
+  <% if (entityType === 'user') { %>
+    <span class="chip">کاربر #<%= entity.id %></span>
+    <span class="chip ltr"><%= entity.phone || '—' %></span>
+    <span class="chip">وضعیت: <%= helpers.statusFa(entity.status) %></span>
+    <span class="chip">احراز هویت: <%= helpers.statusFa(entity.kyc_status) %></span>
+    <span class="chip">عضویت: <%= helpers.faDate(entity.created_at) %></span>
+  <% } else { %>
+    <span class="chip">شرکت #<%= entity.id %></span>
+    <span class="chip ltr"><%= entity.national_id || '—' %></span>
+    <span class="chip ltr"><%= entity.phone || '—' %></span>
+  <% } %>
+  <span class="chip">تعداد مدارک: <b class="num"><%= helpers.fa(files.length, 0) %></b></span>
+</div>
+
+<% if (typeof profileHref !== 'undefined' && profileHref) { %>
+  <div style="margin-bottom:10px"><a class="btn btn-sm" href="<%= profileHref %>">پروفایل کامل کاربر</a></div>
+<% } %>
+
+<% if (entityType === 'company') { %>
+<div class="card mb2">
+  <details>
+    <summary style="cursor:pointer;padding:12px 14px;font-weight:700">ویرایش اطلاعات شرکت</summary>
+    <form method="post" action="/admin/documents/company/<%= entity.id %>" class="grid-form" style="padding:0 14px 14px">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="form-group"><label>نام شرکت *</label><input name="name" value="<%= entity.name || '' %>" required></div>
+      <div class="form-group"><label>نام حقوقی</label><input name="legal_name" value="<%= entity.legal_name || '' %>"></div>
+      <div class="form-group"><label>شناسه ملی</label><input name="national_id" class="ltr" value="<%= entity.national_id || '' %>"></div>
+      <div class="form-group"><label>شماره ثبت</label><input name="reg_no" class="ltr" value="<%= entity.reg_no || '' %>"></div>
+      <div class="form-group"><label>تلفن</label><input name="phone" class="ltr" value="<%= entity.phone || '' %>"></div>
+      <div class="form-group"><label>ایمیل</label><input name="email" class="ltr" value="<%= entity.email || '' %>"></div>
+      <div class="form-group" style="grid-column:1/-1"><label>آدرس</label><input name="address" value="<%= entity.address || '' %>"></div>
+      <div class="form-group" style="grid-column:1/-1"><label>یادداشت</label><input name="note" value="<%= entity.note || '' %>"></div>
+      <div style="grid-column:1/-1"><button class="btn btn-primary" type="submit">ذخیره تغییرات</button></div>
+    </form>
+  </details>
+</div>
+<% } %>
+<form class="doc-up" method="post" action="/admin/documents/upload?_csrf=<%= csrf %>" enctype="multipart/form-data">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <input type="hidden" name="entity_type" value="<%= entityType %>">
+  <input type="hidden" name="entity_id" value="<%= entity.id %>">
+  <div class="box-head" style="padding:0 0 10px"><span>بارگذاری مدرک (چند فایل همزمان)</span><span class="tiny muted">PDF، تصویر، Word/Excel، ZIP — حداکثر ۲۵MB هر فایل</span></div>
+  <div class="row2">
+    <div class="form-group" style="margin:0"><label>فایل‌ها</label><input type="file" name="files" multiple required></div>
+    <div class="form-group" style="margin:0"><label>دسته</label><select name="category">
+      <% categories.forEach(function (c) { %><option value="<%= c.key %>"><%= c.label %></option><% }); %>
+    </select></div>
+    <div class="form-group" style="margin:0"><label>عنوان (اختیاری)</label><input name="title" placeholder="مثلاً قرارداد همکاری"></div>
+    <div class="form-group" style="margin:0"><label>یادداشت</label><input name="note"></div>
+  </div>
+  <div style="margin-top:10px"><button class="btn btn-primary" type="submit">بارگذاری در گالری</button></div>
+</form>
+
+<div class="row" style="gap:6px;margin-bottom:10px;align-items:center">
+  <b>گالری مدارک</b>
+  <form method="get" action="/admin/documents/<%= entityType %>/<%= entity.id %>" class="row" style="gap:6px;margin-inline-start:auto">
+    <input name="q" value="<%= q %>" placeholder="جستجو در نام/عنوان/یادداشت…" style="padding:6px 10px;border:1px solid var(--line,#e6e6ef);border-radius:8px">
+    <button class="btn btn-sm" type="submit">جستجو</button>
+  </form>
+</div>
+<% if (!files.length) { %>
+  <div class="card"><div class="empty">هنوز مدرکی برای این پرونده ثبت نشده است. از فرم بالا فایل بارگذاری کنید.</div></div>
+<% } else { %>
+<div class="doc-grid">
+  <% files.forEach(function (f) { %>
+    <div class="doc-card" id="<%= f.id %>">
+      <div class="thumb">
+        <% if (f.is_image) { %>
+          <a href="/admin/documents/<%= f.id %>/view?raw=1" target="_blank" rel="noopener"><img src="/admin/documents/<%= f.id %>/view?raw=1" alt="<%= f.display_name %>" loading="lazy"></a>
+        <% } else { %>
+          <span class="ico"><%= f.ext || 'file' %></span>
+        <% } %>
+      </div>
+      <div class="doc-body">
+        <b><%= f.display_name %></b>
+        <% if (f.title && f.title !== f.display_name) { %><span class="doc-meta">عنوان: <%= f.title %></span><% } %>
+        <span class="doc-meta">دسته: <%= (categories.find(function (c) { return c.key === f.category; }) || { label: f.category }).label %> — <%= f.size_text %></span>
+        <span class="doc-meta">ثبت: <%= helpers.faDateTime(f.created_at) %></span>
+        <span class="doc-meta">آخرین تغییر: <%= helpers.faDateTime(f.updated_at) %></span>
+        <span class="doc-meta">بارگذار: <%= f.uploader_name || '—' %></span>
+      </div>
+      <div class="doc-acts">
+        <a class="btn btn-sm" href="/admin/documents/<%= f.id %>/view">مشاهده</a>
+        <a class="btn btn-sm" href="/admin/documents/<%= f.id %>/download">دانلود</a>
+      </div>
+      <details class="doc-rename">
+        <summary>تغییر نام / جزئیات</summary>
+        <form method="post" action="/admin/documents/<%= f.id %>/rename">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input name="display_name" value="<%= f.display_name %>" required>
+          <input name="title" value="<%= f.title || '' %>" placeholder="عنوان">
+          <select name="category">
+            <% categories.forEach(function (c) { %><option value="<%= c.key %>" <%= f.category === c.key ? 'selected' : '' %>><%= c.label %></option><% }); %>
+          </select>
+          <input name="note" value="<%= f.note || '' %>" placeholder="یادداشت">
+          <button class="btn btn-sm btn-primary" type="submit">ذخیره نام</button>
+        </form>
+        <form method="post" action="/admin/documents/<%= f.id %>/delete" data-confirm="این فایل از گالری حذف شود؟ (قابل بازگردانی)" style="margin-top:8px">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="btn btn-sm" type="submit" style="color:#b42318">حذف از گالری</button>
+        </form>
+      </details>
+    </div>
+  <% }); %>
+</div>
+<% } %>
+
+<%- include('../../partials/admin_foot') %>

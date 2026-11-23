@@ -116,7 +116,8 @@
         </div>
         <div class="card mt2">
           <div class="card-title"><svg><use href="#i-file"/></svg>بارگذاری مدرک توسط ادمین</div>
-          <form method="post" action="/admin/users/<%= user.id %>/documents" enctype="multipart/form-data" class="grid-form">
+          <div style="padding:8px 12px 0"><a class="btn btn-sm btn-primary" href="/admin/documents/user/<%= user.id %>"><svg><use href="#i-file"/></svg> آرشیو مدارک و گالری این کاربر</a></div>
+          <form method="post" action="/admin/users/<%= user.id %>/documents?_csrf=<%= csrf %>" enctype="multipart/form-data" class="grid-form">
             <input type="hidden" name="_csrf" value="<%= csrf %>">
             <div class="form-group"><label>فایل (jpg / png / webp / pdf)</label><input type="file" name="doc" required accept=".jpg,.jpeg,.png,.webp,.pdf"></div>
             <div class="form-group"><label>نوع مدرک</label>
