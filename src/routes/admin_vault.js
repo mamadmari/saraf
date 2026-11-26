@@ -25,12 +25,83 @@ const router = express.Router();
  * Token download (public by design: the token itself is the credential, valid for
  * a limited time and a limited number of uses). It must be declared before the
  * session middlewares so it can work without a logged-in browser.
+ *
+ * Large archives are delivered as byte ranges (40 MB each) because the CDN in front
+ * of this domain rejects a single huge response; the small HTML page below stitches
+ * the parts back together in the browser and saves one file.
  */
+const PART_BYTES = 40 * 1024 * 1024;
+
+function downloadPage(token, row, size) {
+  const parts = Math.ceil(size / PART_BYTES);
+  const fileName = row.name + '.tar.gz';
+  const total = (size / 1024 / 1024).toFixed(1);
+  return `<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>دانلود بکاپ ${fileName}</title>
+<style>
+ body{font-family:Vazirmatn,system-ui,sans-serif;background:#0f1424;color:#e8eefb;margin:0;display:grid;place-items:center;min-height:100vh}
+ .box{width:min(560px,92vw);background:#161d33;border:1px solid #2a3452;border-radius:18px;padding:22px}
+ h1{font-size:16px;margin:0 0 6px} p{font-size:12px;color:#93a2c4;line-height:2;margin:0 0 14px}
+ .bar{height:10px;background:#0b1220;border-radius:99px;overflow:hidden;margin:12px 0}
+ .bar>i{display:block;height:100%;width:0;background:#12d18e;transition:width .3s}
+ button{background:#12d18e;color:#062015;border:0;border-radius:12px;padding:11px 18px;font-weight:800;font-size:13px;cursor:pointer}
+ button:disabled{opacity:.6;cursor:default}
+ code{background:#0b1220;border-radius:8px;padding:2px 6px;font-size:11px;direction:ltr;display:inline-block}
+ .ok{color:#12d18e}.warn{color:#f5c451}
+</style></head><body><div class="box">
+<h1>بستهٔ پشتیبان — ${fileName}</h1>
+<p>حجم: <b>${total} MB</b> · تعداد بخش: <b>${parts}</b><br>
+این فایل بزرگ است و در ${parts} بخش دانلود و در پایان به یک فایل کامل تبدیل می‌شود. تا پایان صفحه را نبندید.
+<br>مسیر مستقیم روی سرور: <code>/opt/backups/bundles/${fileName}</code></p>
+<div class="bar"><i id="bar"></i></div>
+<p id="msg">آمادهٔ شروع.</p>
+<button id="go">شروع دانلود (${total} MB)</button>
+<script>
+(function(){
+  var TOKEN='${token}', PARTS=${parts}, NAME='${fileName}';
+  var bar=document.getElementById('bar'), msg=document.getElementById('msg'), btn=document.getElementById('go');
+  btn.addEventListener('click', async function(){
+    btn.disabled=true; var chunks=[];
+    for(var i=1;i<=PARTS;i++){
+      msg.textContent='در حال دریافت بخش '+i+' از '+PARTS+' …';
+      try{
+        var res=await fetch(location.pathname+'?part='+i,{cache:'no-store'});
+        if(!res.ok) throw new Error('HTTP '+res.status);
+        chunks.push(await res.arrayBuffer());
+      }catch(e){ msg.innerHTML='<span class="warn">خطا در بخش '+i+' — دوباره تلاش کنید.</span>'; btn.disabled=false; return; }
+      bar.style.width=Math.round(i/PARTS*100)+'%';
+    }
+    msg.innerHTML='<span class="ok">در حال ساخت فایل…</span>';
+    var blob=new Blob(chunks,{type:'application/gzip'});
+    var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=NAME; a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},10000);
+    msg.innerHTML='<span class="ok">دانلود کامل شد.</span>'; btn.textContent='دانلود دوباره'; btn.disabled=false; chunks=[];
+  });
+})();
+</script></div></body></html>`;
+}
+
 router.get('/dl/:token', async function (req, res, next) {
   try {
     const row = await backup.bundleByToken(req.params.token);
     if (!row) return res.status(404).send('این لینک منقضی شده یا معتبر نیست.');
-    res.download(row.path, row.name + '.tar.gz');
+    if (!fs.existsSync(row.path)) return res.status(404).send('فایل بکاپ روی سرور موجود نیست.');
+    const size = fs.statSync(row.path).size;
+    const part = Number(req.query.part || 0);
+    if (part > 0) {
+      const start = (part - 1) * PART_BYTES;
+      const end = Math.min(size - 1, start + PART_BYTES - 1);
+      if (start >= size) return res.status(416).end();
+      res.set('Content-Type', 'application/octet-stream');
+      res.set('Cache-Control', 'no-store');
+      res.set('Content-Length', String(end - start + 1));
+      return fs.createReadStream(row.path, { start: start, end: end }).pipe(res);
+    }
+    if (size <= PART_BYTES) return res.download(row.path, row.name + '.tar.gz');
+    res.set('Content-Type', 'text/html; charset=utf-8');
+    res.set('Cache-Control', 'no-store');
+    res.send(downloadPage(req.params.token, row, size));
   } catch (err) { next(err); }
 });
 

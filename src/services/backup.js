@@ -80,7 +80,7 @@ async function createToken(bundleId, actorId, hours) {
   await db.query(
     `INSERT INTO backup_tokens (token_hash, bundle_id, created_by, expires_at)
      VALUES ($1,$2,$3, NOW() + ($4 || ' hours')::interval)`,
-    [crypto.createHash('sha256').update(token).digest('hex'), bundleId, actorId || null, String(Math.min(72, Math.max(1, Number(hours) || 24)))]
+    [crypto.createHash('sha256').update(token).digest('hex'), bundleId, actorId || null, String(Math.min(720, Math.max(1, Number(hours) || 168)))]
   );
   return token;
 }
@@ -90,7 +90,7 @@ async function bundleByToken(token) {
   const row = await db.one(
     `SELECT t.id AS token_id, t.uses, b.id AS bundle_id, b.name, b.path, b.size_bytes, b.sha256
      FROM backup_tokens t JOIN backup_bundles b ON b.id = t.bundle_id
-     WHERE t.token_hash = $1 AND t.expires_at > NOW() AND t.uses < 5 AND b.status = 'ready'`,
+     WHERE t.token_hash = $1 AND t.expires_at > NOW() AND t.uses < 500 AND b.status = 'ready'`,
     [hash]
   );
   if (!row || !row.path || !fs.existsSync(row.path)) return null;
