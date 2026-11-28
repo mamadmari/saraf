@@ -6,6 +6,39 @@
 
 **[فارسی](#فارسی)** · **[English](#english)** · **[مستندات](docs/README.md)**
 
+![نمای سایت صرافی](docs/assets/screenshot-home.jpg)
+
+### 🚀 نصب یک‌دستوری / One-command install
+
+```bash
+git clone git@github.com:mamadmari/saraf.git && cd saraf && sudo bash install.sh
+```
+
+<details>
+<summary>نصب دستی</summary>
+
+```bash
+git clone git@github.com:mamadmari/saraf.git && cd saraf
+cp .env.example .env       # DATABASE_URL، SESSION_SECRET، ADMIN_PATH، API_IR_TOKEN، ...
+npm install
+npm run migrate
+pm2 start ecosystem.config.js && pm2 save
+```
+</details>
+
+### 🖥 سرور پیشنهادی / Recommended server
+
+| مورد | حداقل | پیشنهادی |
+| --- | --- | --- |
+| CPU | ۱ vCPU | ۲ vCPU |
+| RAM | ۱GB | ۲GB (PostgreSQL + Node + بکاپ) |
+| دیسک | ۲۰GB SSD | ۴۰–۵۰GB SSD (مدارک KYC + بکاپ) |
+| OS | Ubuntu 22.04+ | Ubuntu 24.04 LTS |
+| نرم‌افزار | Node 20+, PostgreSQL 14+, Nginx, PM2 | همان + certbot و بکاپ شبانهٔ `pg_dump` |
+
+> تجربهٔ عملیاتی: روی VPS ۲vCPU/4GB همراه CRM پایدار است (~۱۴۸MB RAM برای پروسهٔ صراف). برای دامنهٔ ایرانی سرور داخل ایران + CDN توصیه می‌شود؛ برای کاربران خارج Hetzner CX22 کافی است.
+
+
 [![Node.js](https://img.shields.io/badge/Node.js-20.x-339933?logo=node.js&logoColor=white)](#)
 [![Express](https://img.shields.io/badge/Express-4.x-000000?logo=express&logoColor=white)](#)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-14%2B-4169E1?logo=postgresql&logoColor=white)](#)
